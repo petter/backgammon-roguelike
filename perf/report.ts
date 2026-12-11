@@ -58,12 +58,42 @@ function change(before: number, after: number): string {
   return ratio >= 1 ? `${ratio.toFixed(1)}x less` : `${(1 / ratio).toFixed(1)}x more`;
 }
 
-/** Two builds side by side: a table per scenario, a metric per row. */
+/** The metrics that are rates, and so can be averaged over a whole playthrough. */
+const RATES = COLUMNS.filter((column) => column.key !== "gap95" && column.key !== "longestTask");
+
+/** What a metric came to over every scenario together: each counts for as long as it ran. */
+function overall(results: Results, key: keyof Metrics): number {
+  let total = 0;
+  let seconds = 0;
+  for (const name of names) {
+    const scenario = results.scenarios[name];
+    total += scenario[key] * scenario.seconds;
+    seconds += scenario.seconds;
+  }
+  return total / seconds;
+}
+
+/** Two builds side by side: the whole playthrough first, then a table per scenario. */
 export function compareTable(before: Results, after: Results): string {
   const lines = [
     `## ${before.label} (${before.commit}) → ${after.label} (${after.commit})`,
     "",
     setup(after),
+    "",
+    "### The whole playthrough",
+    "",
+    row(["metric", before.label, after.label, "change"]),
+    row(["---", "---:", "---:", "---:"]),
+    ...RATES.map((column) => {
+      const was = Number(overall(before, column.key).toFixed(column.digits));
+      const is = Number(overall(after, column.key).toFixed(column.digits));
+      return row([
+        column.title,
+        was.toFixed(column.digits),
+        is.toFixed(column.digits),
+        change(was, is),
+      ]);
+    }),
   ];
   for (const name of names) {
     lines.push(

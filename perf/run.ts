@@ -29,10 +29,14 @@ const { values: options } = parseArgs({
     runs: { type: "string", default: "3" },
     /** The built game to measure. */
     dist: { type: "string", default: "dist" },
+    /** The commit that build was made from, when it is not the one checked out. */
+    commit: { type: "string" },
     /** Where to write the results as JSON. */
     out: { type: "string" },
     /** Earlier results to set these beside. */
     compare: { type: "string" },
+    /** Measure nothing: set the results in this file beside those of `--compare`. */
+    show: { type: "string" },
     /** Fail if a budget in `budgets.ts` is broken. */
     check: { type: "boolean", default: false },
     /** A folder for a picture of the page at the end of each scenario, from the first run. */
@@ -56,6 +60,15 @@ function middle(runs: Metrics[]): Metrics {
 }
 
 if (options.shots) mkdirSync(options.shots, { recursive: true });
+if (options.show) {
+  const shown = JSON.parse(readFileSync(options.show, "utf8")) as Results;
+  const beside = options.compare
+    ? (JSON.parse(readFileSync(options.compare, "utf8")) as Results)
+    : null;
+  console.log(beside ? compareTable(beside, shown) : resultTable(shown));
+  process.exit(0);
+}
+
 const port = Number(options.port);
 const url = `http://127.0.0.1:${port}`;
 const server = await serve(options.dist, port);
@@ -80,7 +93,9 @@ try {
 const names = Object.keys(SCENARIOS) as Scenario[];
 const results: Results = {
   label: options.label,
-  commit: execFileSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim(),
+  commit:
+    options.commit ??
+    execFileSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim(),
   date: new Date().toISOString(),
   machine: { cpu: cpus()[0]?.model ?? "unknown", chrome, graphics },
   phone: { ...PHONE, cpuSlowdown: CPU_SLOWDOWN },

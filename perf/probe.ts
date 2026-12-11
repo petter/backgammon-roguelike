@@ -284,17 +284,22 @@ export function installProbe(seed: number): void {
     uniformMatrix4fv.call(this, location, transpose, data);
   };
 
+  // Each way of calling these is passed on as it came, without gathering the arguments
+  // up: that would be garbage per call, and be counted as the game's.
   const flat = CanvasRenderingContext2D.prototype;
-  const fill = flat.fill;
-  flat.fill = function (this: CanvasRenderingContext2D) {
+  type Draw = (this: CanvasRenderingContext2D, ...given: unknown[]) => void;
+  const fill = flat.fill as Draw;
+  flat.fill = function (this: CanvasRenderingContext2D, first?: unknown, second?: unknown) {
     probe.counters.canvasOps++;
-    // oxlint-disable-next-line prefer-rest-params -- a rest parameter would be garbage per call
-    fill.apply(this, arguments as unknown as [Path2D]);
+    if (first === undefined) fill.call(this);
+    else if (second === undefined) fill.call(this, first);
+    else fill.call(this, first, second);
   };
   const stroke = flat.stroke;
-  flat.stroke = function (this: CanvasRenderingContext2D) {
+  const nothing: [] = [];
+  flat.stroke = function (this: CanvasRenderingContext2D, path?: Path2D) {
     probe.counters.canvasOps++;
-    // oxlint-disable-next-line prefer-rest-params -- a rest parameter would be garbage per call
-    stroke.apply(this, arguments as unknown as [Path2D]);
+    if (path === undefined) Reflect.apply(stroke, this, nothing);
+    else stroke.call(this, path);
   };
 }

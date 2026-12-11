@@ -125,7 +125,13 @@ export async function open(url: string, seed: number): Promise<Session> {
   const browser: Browser = await chromium.launch({
     channel: process.env.PERF_CHANNEL ?? "chrome",
     headless: true,
-    args: ["--enable-precise-memory-info", "--enable-gpu", "--ignore-gpu-blocklist"],
+    args: [
+      "--enable-precise-memory-info",
+      "--enable-gpu",
+      "--ignore-gpu-blocklist",
+      // Where there is no GPU, as in CI, WebGL is drawn in software instead of refused.
+      "--enable-unsafe-swiftshader",
+    ],
   });
   const context = await browser.newContext({
     viewport: { width: PHONE.width, height: PHONE.height },
