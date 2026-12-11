@@ -157,6 +157,19 @@
   },
   "overrides": [
     {
+      "files": ["perf/**"],
+      "rules": {
+        "no-console": "off"
+      }
+    },
+    {
+      "files": ["perf/probe.ts"],
+      "rules": {
+        "unicorn/consistent-function-scoping": "off",
+        "typescript/unbound-method": "off"
+      }
+    },
+    {
       "files": ["tests/**"],
       "rules": {
         "max-lines": "off",
