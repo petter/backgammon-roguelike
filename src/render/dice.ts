@@ -1,17 +1,12 @@
-import { gsap } from "gsap";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 import { must } from "../core/must.ts";
+import { type DiceShow, drawDice, type HeldDie, type Leg, poseDice } from "./dice.hot.ts";
 import { planShift } from "./diceShift.ts";
-import {
-  DIE_HALF,
-  type DiceThrow,
-  FACE_NORMALS,
-  type Obstacle,
-  SIM_DT,
-  simulateThrow,
-} from "./diceSim.ts";
+import { DIE_HALF, FACE_NORMALS, type Obstacle, SIM_DT, simulateThrow } from "./diceSim.ts";
+import { redraw } from "./frame.hot.ts";
+import { easing, moves } from "./motion.ts";
 import type { Lens } from "./stage.ts";
 
 /** Pip positions on a 3 by 3 grid, per face value. */
@@ -121,31 +116,16 @@ const HELD_SIZE = 0.22;
 const FACING_VIEWER = new THREE.Vector3(0, 0, 1);
 const VERTICAL = new THREE.Vector3(0, 1, 0);
 
-interface Die {
-  /** Moves and tumbles as simulated. */
+interface Die extends HeldDie {
   body: THREE.Group;
   /** The painted cube, turned inside the body so the right value ends on top. */
   cube: THREE.Mesh;
-  /** The faces it shows while held: the value thrown, then each pip it rolls to. */
-  faces: number[];
-  /** Its index among the dice played, or null when it is dropped while held. */
-  end: number | null;
-  /** Whether it was not thrown but appears while held. */
-  added: boolean;
 }
 
-/** One die's way from the board to the camera, and on to its slot at the top of the screen. */
-interface Leg {
-  from: THREE.Vector3;
-  fromTurn: THREE.Quaternion;
-  near: THREE.Vector3;
-  /** Held, showing each of the die's faces in turn. */
-  nearTurns: THREE.Quaternion[];
-  nearScale: number;
-  slot: THREE.Vector3;
-  slotTurn: THREE.Quaternion;
-  slotScale: number;
-}
+/** How a held die rolls over to its next face, pops in, and shrinks away. */
+const ROLL = easing("back.out(1.6)");
+const POP = easing("back.out(2)");
+const DROP = easing("back.in(1.6)");
 
 /**
  * The dice of a throw. They tumble across the board, are held up to the camera for a moment
@@ -204,9 +184,10 @@ export class DiceView {
     }
     this.shown = [...played];
     const clock = { step: 0 };
-    const place = () => this.pose(thrown, Math.round(clock.step));
+    const frames = thrown.dice.map((path) => path.frames);
+    const place = () => poseDice(this.dice, frames, Math.round(clock.step));
     place();
-    this.playback = gsap.timeline({
+    this.playback = moves({
       onComplete: () => {
         this.playback = null;
         this.group.clear();
@@ -239,6 +220,7 @@ export class DiceView {
     this.group.clear();
     this.dice = [];
     this.shown = [];
+    redraw();
   }
 
   private spawn(cubeTurn: THREE.Quaternion, faces: number[], end: number | null, added: boolean) {
@@ -252,17 +234,6 @@ export class DiceView {
     return { body, cube, faces, end, added } satisfies Die;
   }
 
-  /** Places the thrown dice at one step of the simulation. Added dice are not on the board. */
-  private pose(thrown: DiceThrow, step: number): void {
-    thrown.dice.forEach((path, i) => {
-      const body = this.dice[i]?.body;
-      if (!body) return;
-      const o = step * 7;
-      body.position.fromArray(path.frames, o);
-      body.quaternion.fromArray(path.frames, o + 3);
-    });
-  }
-
   /**
    * Adds the rise to the camera, the pause there, any change to the dice and the flight to
    * the top of the screen. Where everything goes is worked out only once the dice have
@@ -270,8 +241,18 @@ export class DiceView {
    */
   private showOff(timeline: gsap.core.Timeline): void {
     const legs: Leg[] = [];
-    const turn = new THREE.Quaternion();
-    const t = { rise: 0, sway: 0, shift: 0, leave: 0 };
+    const t: DiceShow = {
+      dice: this.dice,
+      legs,
+      rise: 0,
+      sway: 0,
+      shift: 0,
+      leave: 0,
+      turn: new THREE.Quaternion(),
+      roll: ROLL,
+      pop: POP,
+      drop: DROP,
+    };
     const steps = Math.max(0, ...this.dice.map((die) => die.faces.length - 1));
     const changes = steps > 0 || this.dice.some((die) => die.added || die.end === null);
     // Dice only dropped or added still take one step to go or come.
@@ -335,54 +316,7 @@ export class DiceView {
       });
     };
 
-    /** The held turn of a die partway through rolling over its faces. */
-    const heldTurn = (leg: Leg, out: THREE.Quaternion) => {
-      const top = leg.nearTurns.length - 1;
-      const k = Math.min(t.shift, top);
-      const from = Math.floor(k);
-      const a = must(leg.nearTurns[from], "a turn");
-      const b = leg.nearTurns[Math.min(from + 1, top)] ?? a;
-      return out.slerpQuaternions(a, b, gsap.parseEase("back.out(1.6)")(k - from));
-    };
-
-    const draw = () => {
-      this.dice.forEach((die, i) => {
-        const { body } = die;
-        const leg = legs[i];
-        if (!leg) return;
-        if (t.leave > 0) {
-          if (die.end === null) return;
-          body.position.lerpVectors(leg.near, leg.slot, t.leave);
-          body.quaternion.slerpQuaternions(heldTurn(leg, turn), leg.slotTurn, t.leave);
-          body.scale.setScalar(THREE.MathUtils.lerp(leg.nearScale, leg.slotScale, t.leave));
-          return;
-        }
-        if (die.added) {
-          const grow = Math.min(t.shift, 1);
-          body.visible = grow > 0;
-          body.quaternion.copy(heldTurn(leg, turn));
-          body.scale.setScalar(leg.nearScale * gsap.parseEase("back.out(2)")(grow));
-          return;
-        }
-        body.position.lerpVectors(leg.from, leg.near, t.rise);
-        body.quaternion.slerpQuaternions(leg.fromTurn, heldTurn(leg, turn), t.rise);
-        let scale = THREE.MathUtils.lerp(1, leg.nearScale, t.rise);
-        if (die.end === null) {
-          // Dropped: it shrinks away.
-          const gone = Math.min(t.shift, 1);
-          scale *= 1 - gsap.parseEase("back.in(1.6)")(gone);
-          body.visible = gone < 1;
-        } else if (die.faces.length > 1 && t.shift < die.faces.length - 1) {
-          // A small hop as it rolls over to the next face.
-          scale *= 1 + 0.12 * Math.sin((t.shift % 1) * Math.PI);
-        }
-        body.scale.setScalar(Math.max(scale, 0));
-        // A half turn that unwinds on the way up, then a gentle sway while held.
-        const direction = i % 2 === 0 ? 1 : -1;
-        const angle = (1 - t.rise) * Math.PI * direction + Math.sin(t.sway * Math.PI * 2) * 0.1;
-        body.quaternion.premultiply(turn.setFromAxisAngle(VERTICAL, angle));
-      });
-    };
+    const draw = () => drawDice(t);
 
     const hold = changes ? SHIFT_AFTER + shiftSteps * SHIFT_STEP + SHIFT_HOLD : HOLD;
     timeline

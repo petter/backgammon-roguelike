@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 import type { Player } from "../core/board.ts";
+import { redraw, redrawNow, stageFrames } from "./frame.hot.ts";
 import { type PickTarget, pickAt, TRAY_W, TRAY_X } from "./layout.ts";
 import { clothTexture, vignetteTexture } from "./textures.ts";
 
@@ -119,15 +120,24 @@ export function createStage(container: HTMLElement): Stage {
 
   const world = new THREE.Group();
   scene.add(world);
+  // Whatever is put on the board or taken off it shows in the next frame.
+  world.addEventListener("childadded", redraw);
+  world.addEventListener("childremoved", redraw);
 
   const viewDir = new THREE.Vector3();
   let side = 1;
   let backdrop = false;
 
+  let sizedW = -1;
+  let sizedH = -1;
   const resize = () => {
     viewDir.set(0, 1, 0.4 * side).normalize();
     const { clientWidth: w, clientHeight: h } = container;
-    renderer.setSize(w, h);
+    // Setting the size clears the canvas, so it is set only when it has changed.
+    const resized = w !== sizedW || h !== sizedH;
+    if (resized) renderer.setSize(w, h);
+    sizedW = w;
+    sizedH = h;
     camera.aspect = w / h;
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const fitWidth = VIEW_HALF_W / (tan * camera.aspect);
@@ -139,14 +149,23 @@ export function createStage(container: HTMLElement): Stage {
     camera.updateProjectionMatrix();
     // Now rather than at the next frame, so `toScreen` is right straight after a change.
     camera.updateMatrixWorld();
+    // A canvas just cleared is drawn before the browser can show it empty.
+    if (resized) redrawNow();
+    else redraw();
   };
+  stageFrames(renderer, scene, camera);
   resize();
   // On a window resize at once, ahead of anything that places itself with `toScreen` then;
   // and whenever the container changes size on its own, such as when the start screen hands
   // the whole window to the board behind it.
   window.addEventListener("resize", resize);
   new ResizeObserver(resize).observe(container);
-  renderer.setAnimationLoop(() => renderer.render(scene, camera));
+  // A browser may throw away the picture of a page left in the background, and the
+  // graphics context with it. Nothing else would draw the board again once it is back.
+  renderer.domElement.addEventListener("webglcontextrestored", redraw);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) redraw();
+  });
 
   const raycaster = new THREE.Raycaster();
   const playfield = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);

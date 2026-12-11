@@ -1,9 +1,11 @@
-import { gsap } from "gsap";
 import * as THREE from "three";
 
 import type { BoardEvent, BoardState, Player } from "../core/board.ts";
+import { fadeContact } from "./checkers.hot.ts";
 import { hopToRest, setLifted, setRest } from "./effects.ts";
-import { CHECKER_H, CHECKER_R, type Place, slotPosition, type Vec3 } from "./layout.ts";
+import { redraw } from "./frame.hot.ts";
+import { CHECKER_H, CHECKER_R, type Place, slotPosition } from "./layout.ts";
+import { halt } from "./motion.ts";
 import { contactShadowTexture, stoneTexture } from "./textures.ts";
 
 const H = CHECKER_H / 2;
@@ -92,9 +94,6 @@ const contactShadow = new THREE.MeshBasicMaterial({
   transparent: true,
   depthWrite: false,
 });
-const CONTACT_OPACITY = 0.55;
-/** Height above its rest at which a lifted checker's contact shadow has faded out. */
-const CONTACT_FADE = 0.25;
 
 const PLAYERS = ["white", "black"] as const;
 
@@ -128,7 +127,7 @@ export class CheckersView {
   /** Rebuilds every checker from a board, with no animation. */
   reset(board: BoardState): void {
     for (const mesh of this.all()) {
-      gsap.killTweensOf([mesh.position, mesh.rotation]);
+      halt([mesh.position, mesh.rotation]);
       this.group.remove(mesh);
     }
     this.stacks.clear();
@@ -141,6 +140,7 @@ export class CheckersView {
       for (let i = 0; i < board.bar[player]; i++) this.spawn(player, { kind: "bar", player });
       for (let i = 0; i < board.off[player]; i++) this.spawn(player, { kind: "off", player });
     }
+    redraw();
   }
 
   /** Whether the checkers on screen agree with a board, place by place and colour by colour. */
@@ -214,11 +214,7 @@ export class CheckersView {
     contact.position.y = -H + 0.02;
     contact.renderOrder = -1;
     // The shadow belongs on the surface below: it fades as the checker lifts away.
-    contact.onBeforeRender = () => {
-      const lift = mesh.position.y - (mesh.userData.rest as Vec3).y;
-      contact.material.opacity =
-        CONTACT_OPACITY * THREE.MathUtils.clamp(1 - lift / CONTACT_FADE, 0, 1);
-    };
+    contact.onBeforeRender = () => fadeContact(contact, mesh);
     mesh.add(inlay, contact);
     const stack = this.stack(place);
     const rest = slotPosition(place, stack.length);
