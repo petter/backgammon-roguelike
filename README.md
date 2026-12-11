@@ -2,6 +2,8 @@
 
 Backgammon with cards, played against a friend or a stranger. Three.js + TypeScript + Vite.
 
+Play it at <https://backgammon.pmoen.me/>.
+
 - [ADR 0001](docs/adr/0001-engine-and-stack.md): engine and stack
 - [ADR 0002](docs/adr/0002-multiplayer-architecture.md): multiplayer architecture
 - [Design notes](docs/design.md): how screens should look and behave, and how to check them
@@ -164,7 +166,8 @@ dice, except where the card says "never doubles".
 
 ## Deployment
 
-Hosted on Vercel as one project. `pnpm build` produces the client in `dist` and bundles the
+Hosted on Vercel as one project, at <https://backgammon.pmoen.me/>; the older
+`backgammon-roguelike.vercel.app` address redirects there. `pnpm build` produces the client in `dist` and bundles the
 game server into `dist-server/vercel.js`, which `api/server.js` exposes as a single Vercel
 Function. `vercel.json` routes every `/api/*` request to it and serves the app for `/g/*`.
 
