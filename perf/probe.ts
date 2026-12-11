@@ -42,6 +42,8 @@ export interface Probe {
   camera: Camera;
   /** Whether the camera is still being read; turned off before anything is measured. */
   watchCamera: boolean;
+  /** Shadow passes since the page loaded, never reset: stands still while nothing moves. */
+  shadowPassesEver: number;
   reset: () => void;
   /** Takes in the GPU timings that have come back since the last frame. */
   collect: () => void;
@@ -90,6 +92,7 @@ export function installProbe(seed: number): void {
     counters: fresh(),
     camera: { projection: null, view: null },
     watchCamera: true,
+    shadowPassesEver: 0,
     reset() {
       probe.counters = fresh();
       lastFrame = -1;
@@ -236,6 +239,7 @@ export function installProbe(seed: number): void {
       if (shadowAt !== frame) {
         shadowAt = frame;
         c.shadowPasses++;
+        probe.shadowPassesEver++;
       }
     } else if (renderedAt !== frame) {
       renderedAt = frame;

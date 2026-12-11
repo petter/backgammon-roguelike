@@ -26,6 +26,15 @@ export type Scenario = keyof typeof SCENARIOS;
 const IDLE_MS = 8000;
 /** Time for whatever just happened on screen to finish before a state counts as idle. */
 const SETTLE_MS = 2000;
+/**
+ * The longest a state is waited on to come to rest. Drawn in software, as in CI, a frame
+ * can take most of a second and an animation many times its length.
+ */
+const SETTLE_LIMIT_MS = 30_000;
+/** How long nothing may happen for a state to count as come to rest. */
+const QUIET_MS = 1000;
+/** How long the dice are given to land. */
+const THROW_LIMIT_MS = 120_000;
 
 /**
  * Where a spot on the playfield is on the page, worked out from the camera the game last
@@ -56,6 +65,11 @@ async function toScreen(page: Page, x: number, z: number): Promise<{ x: number; 
     },
     [x, z],
   );
+}
+
+/** How many times the shadow map has been drawn since the page loaded. */
+function shadowPasses(page: Page): Promise<number> {
+  return page.evaluate(() => window.perfProbe.shadowPassesEver);
 }
 
 /** Where to press for a point, the bar's entry or the tray: well inside each. */
@@ -91,8 +105,25 @@ export async function play(
     ({ state } = applyCommand(state, state.current, command));
   };
   const diceDown = async () => {
-    await page.waitForSelector("#dice .face:not(.pending)", { timeout: 20_000 });
+    await page.waitForSelector("#dice .face:not(.pending)", { timeout: THROW_LIMIT_MS });
     await page.waitForFunction(() => !document.querySelector("#dice .face.pending"));
+  };
+  /**
+   * Waits for what just happened on screen to finish: at least the usual time, then until
+   * nothing solid has moved for a while, which is when the shadows stop being drawn. A
+   * build that draws them every frame regardless is waited on to the limit.
+   */
+  const settle = async () => {
+    await sleep(SETTLE_MS);
+    const until = performance.now() + SETTLE_LIMIT_MS;
+    let seen = await shadowPasses(page);
+    let quietSince = performance.now();
+    while (performance.now() < until && performance.now() - quietSince < QUIET_MS) {
+      await sleep(250);
+      const now = await shadowPasses(page);
+      if (now !== seen) quietSince = performance.now();
+      seen = now;
+    }
   };
   const moveOnce = async () => {
     const move = legalMoves(view()).find((candidate) => candidate.to !== "off");
@@ -105,14 +136,14 @@ export async function play(
 
   await page.goto(`${url}/?seed=${SEED}`);
   await page.waitForSelector('[data-go="local"]');
-  await sleep(SETTLE_MS + 1000);
+  await settle();
   const menu = await measure(IDLE_MS);
   await shoot("menu");
 
   await page.click('[data-go="local"]');
   if (state.phase !== "pick") throw new Error(`Seed ${SEED} does not open on a card pick`);
   await page.waitForSelector("#offer-cards button");
-  await sleep(SETTLE_MS);
+  await settle();
   const pick = await measure(IDLE_MS);
   await shoot("pick");
 
@@ -125,7 +156,7 @@ export async function play(
     await diceDown();
   });
   await shoot("roll");
-  await sleep(SETTLE_MS);
+  await settle();
   // The camera stays put from here on in a game on one screen.
   await page.evaluate(() => {
     window.perfProbe.watchCamera = false;
@@ -140,7 +171,7 @@ export async function play(
     await moveOnce();
     await sleep(700);
   }
-  await sleep(SETTLE_MS);
+  await settle();
   const rest = await measure(IDLE_MS);
   await shoot("rest");
 

@@ -60,5 +60,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Plays a scripted game in the runner's own Chrome and fails if a state does more
       # work than its budget in perf/budgets.ts: a still board must draw nothing.
+      # The runner has no GPU and draws in software, so it draws a quarter of the pixels.
       - name: Performance budgets
         run: pnpm perf:check
+        env:
+          PERF_SCALE: 1

@@ -43,6 +43,11 @@ use, so any commit can be measured as it stands: check it out, `pnpm perf`.
 - **frame gap p95 ms**: how evenly frames came while animating. 16.7 is a steady 60.
 - **longest task ms**: the longest single hold-up of the main thread.
 
+`PERF_GRAPHICS=software pnpm perf:check` draws in software, as CI does on a runner
+without a GPU, where a frame takes a good part of a second; CI also sets `PERF_SCALE=1`
+to draw fewer pixels. The script waits for each state to come to rest instead of
+trusting the clock, so it holds there too.
+
 Counts of work (frames, draw calls, triangles) come out the same on any machine. Timings
 do not: compare them only between runs on the same machine, close together.
 

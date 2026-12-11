@@ -6,8 +6,16 @@ import { type Browser, type CDPSession, chromium, type Page } from "playwright-c
 
 import { type Counters, installProbe } from "./probe.ts";
 
-/** A phone held upright: the screen the game drains fastest. */
-export const PHONE = { width: 390, height: 844, scale: 3 } as const;
+/**
+ * A phone held upright: the screen the game drains fastest. `PERF_SCALE` lowers its pixel
+ * density, for where the scene is drawn in software and a full-size frame takes a second:
+ * the counts of work that budgets are held to do not depend on it.
+ */
+export const PHONE = {
+  width: 390,
+  height: 844,
+  scale: Number(process.env.PERF_SCALE ?? 3),
+} as const;
 /** How many times slower than this machine the page's main thread is made to run. */
 export const CPU_SLOWDOWN = 4;
 
@@ -127,10 +135,13 @@ export async function open(url: string, seed: number): Promise<Session> {
     headless: true,
     args: [
       "--enable-precise-memory-info",
-      "--enable-gpu",
       "--ignore-gpu-blocklist",
       // Where there is no GPU, as in CI, WebGL is drawn in software instead of refused.
       "--enable-unsafe-swiftshader",
+      // `PERF_GRAPHICS=software` draws in software on any machine, to see what CI sees.
+      ...(process.env.PERF_GRAPHICS === "software"
+        ? ["--use-angle=swiftshader"]
+        : ["--enable-gpu"]),
     ],
   });
   const context = await browser.newContext({
