@@ -29,6 +29,8 @@ export interface Metrics {
   mainThread: number;
   /** Share of it spent running JavaScript. */
   script: number;
+  /** Share of the time the GPU was busy drawing the 3D scene, in percent, by its own timer. */
+  gpu: number;
   /** CPU time of the GPU process, in percent of one core of this machine. */
   gpuProcess: number;
   /** JavaScript memory allocated, in kilobytes per second. All of it is garbage sooner or later. */
@@ -170,7 +172,9 @@ export async function open(url: string, seed: number): Promise<Session> {
       const { profile } = (await cdp.send("HeapProfiler.stopSampling")) as {
         profile: { head: HeapNode };
       };
+      // The GPU timings of the last couple of frames are still on their way, and are left out.
       const counters = await page.evaluate(() => {
+        window.perfProbe.collect();
         const c = window.perfProbe.counters;
         return { ...c, gaps: Array.from(c.gaps.subarray(0, c.gapCount)) };
       });
@@ -203,6 +207,7 @@ function rates(
     canvasOps: per(counters.canvasOps),
     mainThread: per(spent.task) * 100,
     script: per(spent.script) * 100,
+    gpu: per(counters.gpuTime) / 1e7,
     gpuProcess: per(spent.gpu) * 100,
     allocated: per(spent.allocated) / 1024,
     collections: counters.collections,

@@ -17,6 +17,8 @@ export interface Counters {
   triangles: number;
   /** Pixels of the 3D canvas drawn over, one count per rendered frame. */
   pixels: number;
+  /** Nanoseconds the GPU spent on the 3D scene, as its own timer reports them. */
+  gpuTime: number;
   /** Fills and strokes on 2D canvases: the result screen's particles. */
   canvasOps: number;
   /** Times the JavaScript heap shrank between frames: garbage collections, near enough. */
@@ -41,6 +43,8 @@ export interface Probe {
   /** Whether the camera is still being read; turned off before anything is measured. */
   watchCamera: boolean;
   reset: () => void;
+  /** Takes in the GPU timings that have come back since the last frame. */
+  collect: () => void;
 }
 
 declare global {
@@ -74,6 +78,7 @@ export function installProbe(seed: number): void {
     drawCalls: 0,
     triangles: 0,
     pixels: 0,
+    gpuTime: 0,
     canvasOps: 0,
     collections: 0,
     longTasks: 0,
@@ -88,7 +93,10 @@ export function installProbe(seed: number): void {
     reset() {
       probe.counters = fresh();
       lastFrame = -1;
+      // Timings still on their way belong to what came before.
+      era++;
     },
+    collect: () => collect(),
   };
   window.perfProbe = probe;
 
@@ -96,6 +104,54 @@ export function installProbe(seed: number): void {
   let frame = -1;
   let lastFrame = -1;
   let heap = memory?.usedJSHeapSize ?? 0;
+  // The GPU's own stopwatch, where the browser offers one: started at a frame's first draw
+  // and stopped as the frame ends. Its answers come back some frames later.
+  const TIME_ELAPSED = 0x88bf;
+  const QUERY_RESULT = 0x8866;
+  const QUERY_RESULT_AVAILABLE = 0x8867;
+  const GPU_DISJOINT = 0x8fbb;
+  let timed: WebGL2RenderingContext | null = null;
+  let untimed: WebGL2RenderingContext | null = null;
+  let timing: WebGLQuery | null = null;
+  let era = 0;
+  const spare: WebGLQuery[] = [];
+  const sent: WebGLQuery[] = [];
+  const sentEra: number[] = [];
+  const startTimer = (context: WebGL2RenderingContext) => {
+    if (timing || context === untimed) return;
+    if (context !== timed) {
+      if (timed || !context.getExtension("EXT_disjoint_timer_query_webgl2")) {
+        untimed = context;
+        return;
+      }
+      timed = context;
+    }
+    timing = spare.pop() ?? context.createQuery();
+    context.beginQuery(TIME_ELAPSED, timing);
+  };
+  const stopTimer = () => {
+    if (!timing || !timed) return;
+    timed.endQuery(TIME_ELAPSED);
+    sent.push(timing);
+    sentEra.push(era);
+    timing = null;
+  };
+  function collect(): void {
+    if (!timed) return;
+    // A timing interrupted by something else on the GPU says nothing; so the browser reports.
+    const spoiled = Boolean(timed.getParameter(GPU_DISJOINT));
+    while (sent.length > 0) {
+      const query = sent[0];
+      if (!query || !timed.getQueryParameter(query, QUERY_RESULT_AVAILABLE)) return;
+      if (!spoiled && sentEra[0] === era) {
+        probe.counters.gpuTime += Number(timed.getQueryParameter(query, QUERY_RESULT));
+      }
+      spare.push(query);
+      sent.shift();
+      sentEra.shift();
+    }
+  }
+
   // One browser callback per frame runs every callback the page asked for, out of two
   // lists that swap places, so the counting itself leaves no garbage behind to be mistaken
   // for the game's.
@@ -133,6 +189,8 @@ export function installProbe(seed: number): void {
     }
     callbacks.length = 0;
     ids.length = 0;
+    stopTimer();
+    collect();
   };
   window.requestAnimationFrame = (callback) => {
     waiting.push(callback);
@@ -171,6 +229,7 @@ export function installProbe(seed: number): void {
 
   const drew = (context: WebGL2RenderingContext, mode: number, count: number, copies: number) => {
     const c = probe.counters;
+    startTimer(context);
     c.drawCalls++;
     if (mode === TRIANGLES) c.triangles += (count / 3) * copies;
     if (offscreen) {

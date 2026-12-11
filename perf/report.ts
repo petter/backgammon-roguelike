@@ -11,7 +11,7 @@ const COLUMNS: Array<{ key: keyof Metrics; title: string; digits: number }> = [
   { key: "kiloTriangles", title: "k triangles/s", digits: 0 },
   { key: "megapixels", title: "Mpx/s", digits: 1 },
   { key: "mainThread", title: "main thread %", digits: 1 },
-  { key: "gpuProcess", title: "GPU process %", digits: 1 },
+  { key: "gpu", title: "GPU busy %", digits: 1 },
   { key: "allocated", title: "garbage kB/s", digits: 1 },
   { key: "gap95", title: "frame gap p95 ms", digits: 1 },
   { key: "longestTask", title: "longest task ms", digits: 0 },
