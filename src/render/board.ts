@@ -1,8 +1,9 @@
-import { gsap } from "gsap";
 import * as THREE from "three";
 
 import { type Player, POINT_COUNT } from "../core/board.ts";
+import { beatHints, type HintPulse, sizeRings } from "./board.hot.ts";
 import { box, flat, mitredFrame, shade, triangle } from "./boardParts.ts";
+import { glow } from "./frame.hot.ts";
 import { createGuide, type Guide } from "./guide.ts";
 import {
   BAR_W,
@@ -18,6 +19,7 @@ import {
   TRAY_X,
   type Vec3,
 } from "./layout.ts";
+import { shine } from "./motion.ts";
 import {
   clothTexture,
   crispRingTexture,
@@ -101,16 +103,14 @@ leavingRing.depthTest = false;
 /** The usual halo, held very low while some checker can leave, so that one is what stands out. */
 const quietRing = sourceRing.clone();
 quietRing.opacity = 0.15;
-// One slow pulse shared by every hint, so they draw the eye without flickering.
-for (const [material, low] of [
+/** How low each hint dims at the far end of the pulse they share. */
+const PULSED = [
   [targetFill, 0.22],
   [targetSpot, 0.45],
   [sourceRing, 0.5],
   [leavingRing, 0.75],
   [quietRing, 0.05],
-] as const) {
-  gsap.to(material, { opacity: low, duration: 0.7, ease: "sine.inOut", yoyo: true, repeat: -1 });
-}
+] as const;
 
 const MAX_TARGETS = 8;
 const MAX_SOURCES = 16;
@@ -265,29 +265,39 @@ export function createBoard(): BoardView {
     marker.renderOrder = 4;
     return marker;
   });
-  // The ring swells and settles: the one moving thing among steady lights, so the eye
+  // One slow pulse shared by every hint, so they draw the eye without flickering. The ring
+  // also swells and settles with it: the one moving thing among steady lights, so the eye
   // goes to it first.
   // A phone draws the board small: the ring keeps closer to its checker there, clear of
   // the stacks beside it.
   const narrow = window.matchMedia("(max-width: 640px)");
-  const ringScale = (scale: number) => (narrow.matches ? scale * 0.88 : scale);
-  const swell = { scale: LEAVING_SCALE * 1.08 };
-  const applySwell = () => {
-    for (const marker of leavingMarkers) marker.scale.setScalar(ringScale(swell.scale));
+  const pulse: HintPulse = {
+    at: 0,
+    lights: PULSED.map(([material, low]) => ({ material, high: material.opacity, low })),
+    rings: leavingMarkers,
+    ringSmall: LEAVING_SCALE * 1.08,
+    ringLarge: LEAVING_SCALE * 1.16,
+    ringFit: narrow.matches ? 0.88 : 1,
+    // Held still for a player who asks for less motion.
+    swells: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   };
-  applySwell();
+  sizeRings(pulse);
   // A phone turned on its side crosses the width line: the ring follows, held still or not.
-  narrow.addEventListener("change", applySwell);
-  // Held still for a player who asks for less motion.
-  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-    gsap.to(swell, {
-      scale: LEAVING_SCALE * 1.16,
-      duration: 0.7,
-      ease: "sine.inOut",
-      yoyo: true,
-      repeat: -1,
-      onUpdate: applySwell,
-    });
+  narrow.addEventListener("change", () => {
+    pulse.ringFit = narrow.matches ? 0.88 : 1;
+    sizeRings(pulse);
+    glow();
+  });
+  // It runs only while a hint is lit: with nothing to pulse, nothing is drawn.
+  const beat = shine(pulse, {
+    at: 1,
+    duration: 0.7,
+    ease: "sine.inOut",
+    yoyo: true,
+    repeat: -1,
+    paused: true,
+    onUpdate: () => beatHints(pulse),
+  });
   group.add(...targetMarkers, ...sourceMarkers, ...leavingMarkers);
   const guide = createGuide();
   group.add(guide.group);
@@ -326,6 +336,8 @@ export function createBoard(): BoardView {
         // Down on the surface the checker stands on, so its neighbours cover the overlap.
         if (at) marker.position.set(at.x, at.y - CHECKER_H / 2 + 0.024, at.z);
       });
+      beat.paused(hints.sources.length === 0 && hints.targets.length === 0 && !hints.off);
+      glow();
     },
   };
 }

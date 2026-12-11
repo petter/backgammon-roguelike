@@ -6,7 +6,9 @@ Play it at <https://backgammon.pmoen.me/>.
 
 - [ADR 0001](docs/adr/0001-engine-and-stack.md): engine and stack
 - [ADR 0002](docs/adr/0002-multiplayer-architecture.md): multiplayer architecture
+- [ADR 0003](docs/adr/0003-frame-loop-on-demand.md): draw on demand, hot files
 - [Design notes](docs/design.md): how screens should look and behave, and how to check them
+- [Performance](docs/performance.md): what the game costs a phone, how to measure it, and the rules for code that runs every frame
 
 ## Commands
 
@@ -14,11 +16,13 @@ Play it at <https://backgammon.pmoen.me/>.
 - `pnpm dev --host`: same, reachable from other devices on your network
 - `pnpm gate`: lint, format check, typecheck, tests, build
 - `pnpm fix`: apply oxlint fixes, then format with oxfmt
+- `pnpm perf`: play a scripted game on an emulated phone and report what each state costs
+- `pnpm perf:check`: the same once, failing if a state does more work than its budget
 
 A pre-commit hook (installed by `pnpm install`) runs `oxlint --fix` and `oxfmt` on staged
 files. Lint rules live in `.oxlintrc.json`; type-aware rules run via `oxlint-tsgolint`.
 CI (`.github/workflows/ci.yml`) runs the same checks on every PR and push to `main`, with
-a Redis service so the Redis store tests run too.
+a Redis service so the Redis store tests run too, and `pnpm perf:check` beside them.
 
 ## Playing locally
 

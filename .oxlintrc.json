@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["./lint/hot.ts"],
   "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "promise", "node", "vitest"],
   "options": {
     "typeAware": true
@@ -156,6 +157,49 @@
     ]
   },
   "overrides": [
+    {
+      "files": ["**/*.hot.ts"],
+      "rules": {
+        "hot/no-allocation": "error",
+        "hot/only-hot-imports": ["error", { "allow": ["three"] }]
+      }
+    },
+    {
+      "files": ["src/render/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "gsap",
+                "message": "Start animations of the 3D scene through render/motion.ts: the scene is drawn only when asked, and an animation started with GSAP directly would run unseen.",
+                "allowTypeImports": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/render/motion.ts"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": ["perf/**"],
+      "rules": {
+        "no-console": "off"
+      }
+    },
+    {
+      "files": ["perf/probe.ts"],
+      "rules": {
+        "unicorn/consistent-function-scoping": "off",
+        "typescript/unbound-method": "off"
+      }
+    },
     {
       "files": ["tests/**"],
       "rules": {

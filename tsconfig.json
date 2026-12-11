@@ -16,5 +16,13 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "tests", "vite.config.ts", "vitest.config.ts", "vite.server.config.ts"]
+  "include": [
+    "src",
+    "tests",
+    "perf",
+    "lint",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "vite.server.config.ts"
+  ]
 }

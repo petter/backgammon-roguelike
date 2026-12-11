@@ -1,8 +1,9 @@
-import { gsap } from "gsap";
 import * as THREE from "three";
 
 import type { Player } from "../core/board.ts";
 import { flat } from "./boardParts.ts";
+import { glow } from "./frame.hot.ts";
+import { type GuideLights, paintGuide } from "./guide.hot.ts";
 import {
   type Area,
   backArea,
@@ -13,6 +14,7 @@ import {
   TRAY_X,
   trayWell,
 } from "./layout.ts";
+import { halt, shine, shines } from "./motion.ts";
 import { along, ROUTE_END, routeOf, type Waypoint } from "./route.ts";
 import { chevronTexture, type FrameGap, frameGlowTexture } from "./textures.ts";
 
@@ -68,7 +70,7 @@ const START_CLEAR = 0.6;
 /** Seconds for the flow to move one chevron along. */
 const FLOW = 0.32;
 
-const glow = (map: THREE.Texture) =>
+const lamp = (map: THREE.Texture) =>
   new THREE.MeshBasicMaterial({
     color: GOLD,
     map,
@@ -139,7 +141,7 @@ function ribbon(points: Waypoint[], width: number, lift = 0): THREE.BufferGeomet
 function frame(area: Area, gap?: FrameGap): THREE.Mesh {
   const w = area.x1 - area.x0;
   const d = area.z1 - area.z0;
-  const mesh = flat(w + SPREAD * 2, d + SPREAD * 2, glow(frameGlowTexture(w, d, SPREAD, gap)), {
+  const mesh = flat(w + SPREAD * 2, d + SPREAD * 2, lamp(frameGlowTexture(w, d, SPREAD, gap)), {
     x: 0,
     y: 0.019,
     z: 0,
@@ -180,7 +182,7 @@ export function createGuide(): GuideView {
   });
   const chevronMap = chevronTexture();
   const chevrons = Array.from({ length: MAX_CHEVRONS }, () => {
-    const mesh = flat(CHEVRON, CHEVRON, glow(chevronMap), { x: 0, y: 0, z: 0 });
+    const mesh = flat(CHEVRON, CHEVRON, lamp(chevronMap), { x: 0, y: 0, z: 0 });
     mesh.renderOrder = 3;
     mesh.visible = false;
     return mesh;
@@ -193,6 +195,9 @@ export function createGuide(): GuideView {
       opacity: 0,
       depthWrite: false,
       side: THREE.DoubleSide,
+      // The strip lies flat and never covers itself, so both sides can be drawn in one go.
+      // Drawn in two, three.js looks up its shader again twice a frame.
+      forceSinglePass: true,
     }),
   );
   line.renderOrder = 2;
@@ -205,6 +210,9 @@ export function createGuide(): GuideView {
       opacity: 0,
       depthWrite: false,
       side: THREE.DoubleSide,
+      // The strip lies flat and never covers itself, so both sides can be drawn in one go.
+      // Drawn in two, three.js looks up its shader again twice a frame.
+      forceSinglePass: true,
     }),
   );
   under.renderOrder = 1;
@@ -215,50 +223,32 @@ export function createGuide(): GuideView {
   const origin = frame(backArea("white"));
   group.add(home, tray, homeMark, origin, line, ...chevrons);
   const frameMeshes = [home, tray, open.white, open.black];
+  // Nothing is lit yet, so nothing is drawn: an unseen frame would still cost a draw.
+  for (const mesh of [...frameMeshes, homeMark, origin, line, under]) mesh.visible = false;
   const frames = frameMeshes.map(material);
   let loops: gsap.core.Animation[] = [];
-  /** How far the flow has moved along the route, in chevrons. */
-  const flow = { at: 0 };
-  /** How many chevrons have been revealed from the start of the route; fractional fades. */
-  const reveal = { at: 0, level: 1 };
-  let placed = 0;
-  /** How strongly the route's line is drawn. */
-  let strength = 0.7;
-
-  /** Each chevron is brightest just as the flow passes it, then fades behind it. */
-  const paint = () => {
-    // The line draws on with the chevrons, from the start of the route.
-    const drawn = placed > 0 ? Math.min(1, reveal.at / placed) : 0;
-    const count = line.geometry.getAttribute("position").count;
-    line.geometry.setDrawRange(0, Math.floor((count * drawn) / 3) * 3);
-    material(line).opacity = strength * reveal.level;
-    material(under).opacity = 0.35 * reveal.level;
-    under.geometry.setDrawRange(
-      0,
-      Math.floor((under.geometry.getAttribute("position").count * drawn) / 3) * 3,
-    );
-    material(origin).opacity = origin.visible ? 0.9 * reveal.level : 0;
-    for (let i = 0; i < placed; i++) {
-      const chevron = chevrons[i];
-      if (!chevron) continue;
-      const behind = (((flow.at - i) % 8) + 8) % 8;
-      const shown = Math.min(1, Math.max(0, reveal.at - i)) * reveal.level;
-      // The arrowhead stays at full strength: it marks where the route ends.
-      const pulse = i === placed - 1 ? 1 : Math.max(0, 1 - behind / 3.5);
-      material(chevron).opacity = shown * (0.65 + 0.35 * pulse);
-    }
+  const lights: GuideLights = {
+    line,
+    under,
+    origin: origin as GuideLights["origin"],
+    chevrons: chevrons as GuideLights["chevrons"],
+    placed: 0,
+    strength: 0.7,
+    flow: { at: 0 },
+    reveal: { at: 0, level: 1 },
   };
+  const { flow, reveal } = lights;
+  const paint = () => paintGuide(lights);
 
   const stop = () => {
     for (const loop of loops) loop.kill();
     loops = [];
-    gsap.killTweensOf([...frames, flow, reveal]);
+    halt([...frames, flow, reveal]);
   };
 
   const breathe = (target: THREE.MeshBasicMaterial, high: number, low: number, delay = 0) => {
     loops.push(
-      gsap
-        .timeline({ delay })
+      shines({ delay })
         .to(target, { opacity: high, duration: 0.5, ease: "sine.out" })
         .to(target, { opacity: low, duration: 0.9, ease: "sine.inOut", yoyo: true, repeat: -1 }),
     );
@@ -267,7 +257,8 @@ export function createGuide(): GuideView {
   return {
     group,
     mark(player, now = false) {
-      gsap.killTweensOf(material(homeMark));
+      halt(material(homeMark));
+      glow();
       if (now && !player) {
         material(homeMark).opacity = 0;
         homeMark.visible = false;
@@ -278,7 +269,7 @@ export function createGuide(): GuideView {
         const at = centre(homeArea(player));
         homeMark.position.set(at.x, homeMark.position.y, at.z);
       }
-      gsap.to(material(homeMark), {
+      shine(material(homeMark), {
         opacity: player ? MARK : 0,
         duration: 0.6,
         ease: "sine.inOut",
@@ -289,6 +280,7 @@ export function createGuide(): GuideView {
     },
     show(guide, still = false, scale = 1) {
       stop();
+      glow();
       if (!guide && still) {
         for (const target of frames) target.opacity = 0;
         for (const mesh of frameMeshes) mesh.visible = false;
@@ -304,7 +296,7 @@ export function createGuide(): GuideView {
       // Slower out than in: the light lingers a moment after the card has gone.
       if (!guide) {
         loops.push(
-          gsap.to(reveal, {
+          shine(reveal, {
             level: 0,
             duration: 1,
             ease: "sine.in",
@@ -313,10 +305,11 @@ export function createGuide(): GuideView {
               for (const chevron of chevrons) chevron.visible = false;
               line.visible = false;
               under.visible = false;
+              origin.visible = false;
             },
           }),
         );
-        gsap.to(frames, {
+        shine(frames, {
           opacity: 0,
           duration: 1,
           ease: "sine.in",
@@ -339,7 +332,7 @@ export function createGuide(): GuideView {
       line.visible = true;
       under.visible = true;
       // The short bear-off route is drawn brighter, with the same fine stroke as the long one.
-      strength = guide.kind === "bearOff" ? 0.95 : 0.7;
+      lights.strength = guide.kind === "bearOff" ? 0.95 : 0.7;
       const stroke = RIBBON * scale;
       line.geometry = ribbon(route, stroke);
       under.geometry = ribbon(route, stroke * 2.2, -0.002);
@@ -364,7 +357,7 @@ export function createGuide(): GuideView {
       origin.visible = guide.kind === "home";
       const backAt = centre(backArea(guide.player));
       origin.position.set(backAt.x, origin.position.y, backAt.z);
-      placed = spots.length;
+      lights.placed = spots.length;
       chevrons.forEach((chevron, i) => {
         const spot = spots[i];
         chevron.visible = spot !== undefined;
@@ -394,7 +387,7 @@ export function createGuide(): GuideView {
         homeLight.opacity = homeLevel;
         trayLight.opacity = trayLevel;
         flow.at = 0;
-        reveal.at = placed;
+        reveal.at = lights.placed;
         reveal.level = 1;
         paint();
         return;
@@ -407,10 +400,10 @@ export function createGuide(): GuideView {
       paint();
       // The chevrons light up one after another from the start of the route, then keep
       // flowing; the destination lights as the first of them gets there.
-      const arrive = placed * 0.05;
+      const arrive = lights.placed * 0.05;
       loops.push(
-        gsap.to(reveal, { at: placed + 1, duration: arrive, ease: "none", onUpdate: paint }),
-        gsap.to(flow, {
+        shine(reveal, { at: lights.placed + 1, duration: arrive, ease: "none", onUpdate: paint }),
+        shine(flow, {
           at: "+=8",
           duration: FLOW * 8,
           ease: "none",
@@ -421,9 +414,9 @@ export function createGuide(): GuideView {
       // The destination lights at once, with the card that names it.
       if (guide.kind === "home") {
         breathe(homeLight, 1, 0.6);
-        gsap.to(trayLight, { opacity: trayLevel, duration: 0.5 });
+        shine(trayLight, { opacity: trayLevel, duration: 0.5 });
       } else {
-        gsap.to(homeLight, { opacity: homeLevel, duration: 0.5 });
+        shine(homeLight, { opacity: homeLevel, duration: 0.5 });
         breathe(trayLight, 0.75, 0.4);
       }
     },
