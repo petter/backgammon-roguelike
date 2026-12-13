@@ -953,6 +953,7 @@ describe("playing", () => {
         extraOffer: _extraOffer,
         bonusDice: _bonusDice,
         reversing: _reversing,
+        turn: _turn,
         ...old
       } = room.game as NonNullable<Room["game"]>;
       await store.save(
@@ -964,6 +965,7 @@ describe("playing", () => {
         hexes: { white: [], black: [] },
         traps: [],
         reversing: false,
+        turn: 0,
       });
       await first.send({ type: "pickCard", index: 0 });
       await first.send({ type: "roll" });

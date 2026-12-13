@@ -23,6 +23,7 @@ export function game(partial: Partial<GameState> = {}): GameState {
     extraOffer: { white: false, black: false },
     bonusDice: { white: 0, black: 0 },
     reversing: false,
+    turn: 1,
     wins: { white: 0, black: 0 },
     rematch: { white: false, black: false },
     rng: 1,

@@ -117,6 +117,12 @@ describe("newGame", () => {
 });
 
 describe("turn flow", () => {
+  it("counts turns from 1, both players' alike", () => {
+    expect(newGame(5).state.turn).toBe(1);
+    const ended = applyCommand(game({ turn: 3 }), "white", { type: "endTurn" }).state;
+    expect(ended).toMatchObject({ current: "black", turn: 4 });
+  });
+
   it("goes pick, roll, move, end turn", () => {
     let { state } = newGame(5);
     const player = state.current;
@@ -276,6 +282,7 @@ describe("rematch", () => {
     expect(state.winner).toBeNull();
     expect(state.phase).not.toBe("over");
     expect(state.wins).toEqual({ white: 2, black: 2 });
+    expect(state.turn).toBe(1);
     expect(state.rematch).toEqual({ white: false, black: false });
     expect(state.shielded).toEqual({ white: false, black: false });
     expect(events[0]).toEqual({ type: "gameStarted", first: state.current });
