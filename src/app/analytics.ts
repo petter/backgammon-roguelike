@@ -1,6 +1,7 @@
 import { inject } from "@vercel/analytics";
 import type { CaptureResult, PostHog, PostHogConfig, Properties } from "posthog-js";
 
+import type { Player } from "../core/board.ts";
 import type { CardId, Rarity } from "../core/cards.ts";
 import type { CharacterId } from "../core/characters.ts";
 import type { WinReason } from "../core/game.ts";
@@ -9,6 +10,18 @@ import type { WinReason } from "../core/game.ts";
 export type GameMode = "local" | "friend" | "matched" | "online";
 /** How a guest reached a friend's table: typing the code, or opening the invite link. */
 export type JoinVia = "code" | "invite_link";
+
+/**
+ * When and by whom a card was seen or taken. `game` counts from 1 within the match; `turn`
+ * from 1 within the game, both players' turns alike; `side` tells two players on one
+ * screen apart.
+ */
+export interface CardMoment {
+  mode: GameMode;
+  game: number;
+  turn: number;
+  side: Player;
+}
 
 /**
  * Every product event and what it carries. Never a room code or a chat line: only which
@@ -27,13 +40,12 @@ export interface Events {
   search_cancelled: { waited_s: number };
   game_started: { mode: GameMode };
   /** One per card shown at a pick: against `card_picked`, how often each card is taken. */
-  card_offered: { mode: GameMode; card: CardId; rarity: Rarity };
+  card_offered: CardMoment & { card: CardId; rarity: Rarity };
   /**
    * `offered_rarities` lines up with `offered`. `rarest_offered` and `picked_rarest` are
    * `null` when the offer was not seen.
    */
-  card_picked: {
-    mode: GameMode;
+  card_picked: CardMoment & {
     card: CardId;
     rarity: Rarity;
     offered: CardId[];

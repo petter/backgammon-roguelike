@@ -66,11 +66,14 @@ test("a fresh game is reported as started once; a return to one under way is not
   expect(tracked).not.toHaveBeenCalled();
 });
 
-test("online, only this seat's cards are reported, with what was on offer", () => {
+test("online, only this seat's cards are reported, with what was on offer and when", () => {
+  // Turn 7 of the match's second game.
+  const later = viewFor(game({ phase: "roll", turn: 7, wins: { white: 1, black: 0 } }), "white");
+  const at = { mode: "friend", game: 2, turn: 7, side: "white" } as const;
   const report = gameReporter("friend");
-  report(update(underWay));
+  report(update(later));
   report(
-    update(underWay, [
+    update(later, [
       { type: "cardsOffered", player: "white", cards: ["shield", "charm", "quake"] },
       { type: "cardsOffered", player: "black", cards: null },
       { type: "cardPicked", player: "white", card: "charm" },
@@ -80,13 +83,13 @@ test("online, only this seat's cards are reported, with what was on offer", () =
     ]),
   );
   expect(tracked.mock.calls).toEqual([
-    ["card_offered", { mode: "friend", card: "shield", rarity: "uncommon" }],
-    ["card_offered", { mode: "friend", card: "charm", rarity: "rare" }],
-    ["card_offered", { mode: "friend", card: "quake", rarity: "epic" }],
+    ["card_offered", { ...at, card: "shield", rarity: "uncommon" }],
+    ["card_offered", { ...at, card: "charm", rarity: "rare" }],
+    ["card_offered", { ...at, card: "quake", rarity: "epic" }],
     [
       "card_picked",
       {
-        mode: "friend",
+        ...at,
         card: "charm",
         rarity: "rare",
         offered: ["shield", "charm", "quake"],
@@ -99,7 +102,7 @@ test("online, only this seat's cards are reported, with what was on offer", () =
   ]);
 });
 
-test("on one screen, both sides' cards are reported", () => {
+test("on one screen, both sides' cards are reported, each with its side", () => {
   const report = gameReporter("local");
   report(update(underWay));
   report(
@@ -109,8 +112,8 @@ test("on one screen, both sides' cards are reported", () => {
     ]),
   );
   expect(tracked.mock.calls).toEqual([
-    ["card_picked", expect.objectContaining({ card: "charm" })],
-    ["card_picked", expect.objectContaining({ card: "quake" })],
+    ["card_picked", expect.objectContaining({ card: "charm", side: "white" })],
+    ["card_picked", expect.objectContaining({ card: "quake", side: "black" })],
   ]);
 });
 
@@ -141,7 +144,13 @@ test("a pick after a reload reports the offer the snapshot showed", () => {
   report(update(picking));
   report(update(underWay, [{ type: "cardPicked", player: "white", card: "quake" }]));
   expect(tracked.mock.calls).toEqual([
-    ["card_picked", pickDetails("matched", "quake", ["shield", "quake"])],
+    [
+      "card_picked",
+      pickDetails({ mode: "matched", game: 1, turn: 1, side: "white" }, "quake", [
+        "shield",
+        "quake",
+      ]),
+    ],
   ]);
 });
 
@@ -155,27 +164,35 @@ test("on one screen, both sides' offers are reported card by card", () => {
     ]),
   );
   expect(tracked.mock.calls).toEqual([
-    ["card_offered", { mode: "local", card: "reroll", rarity: "common" }],
-    ["card_offered", { mode: "local", card: "loaded", rarity: "legendary" }],
+    [
+      "card_offered",
+      { mode: "local", game: 1, turn: 1, side: "white", card: "reroll", rarity: "common" },
+    ],
+    [
+      "card_offered",
+      { mode: "local", game: 1, turn: 1, side: "black", card: "loaded", rarity: "legendary" },
+    ],
   ]);
 });
 
+const moment = { mode: "online", game: 1, turn: 3, side: "black" } as const;
+
 test("a pick says whether it took the rarest card on offer, ties included", () => {
-  expect(pickDetails("online", "quake", ["shield", "quake", "reroll"])).toMatchObject({
+  expect(pickDetails(moment, "quake", ["shield", "quake", "reroll"])).toMatchObject({
     rarity: "epic",
     rarest_offered: "epic",
     picked_rarest: true,
   });
-  expect(pickDetails("online", "reroll", ["reroll", "loaded"])).toMatchObject({
+  expect(pickDetails(moment, "reroll", ["reroll", "loaded"])).toMatchObject({
     rarest_offered: "legendary",
     picked_rarest: false,
   });
-  expect(pickDetails("online", "reroll", ["reroll", "reroll"]).picked_rarest).toBe(true);
+  expect(pickDetails(moment, "reroll", ["reroll", "reroll"]).picked_rarest).toBe(true);
 });
 
 test("a pick whose offer went unseen leaves the comparison empty", () => {
-  expect(pickDetails("local", "charm", [])).toEqual({
-    mode: "local",
+  expect(pickDetails(moment, "charm", [])).toEqual({
+    ...moment,
     card: "charm",
     rarity: "rare",
     offered: [],
