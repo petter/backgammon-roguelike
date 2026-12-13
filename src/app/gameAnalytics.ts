@@ -2,7 +2,7 @@ import type { Player } from "../core/board.ts";
 import type { CardId } from "../core/cards.ts";
 import { isUntouched } from "../core/view.ts";
 import type { SessionUpdate } from "../net/session.ts";
-import { type GameMode, track } from "./analytics.ts";
+import { type GameMode, identify, track } from "./analytics.ts";
 
 /** On one screen both sides are the same people, so there is no winning or losing to report. */
 function outcomeOf(mode: GameMode, won: boolean): "won" | "lost" | "local" {
@@ -20,10 +20,15 @@ export function gameReporter(mode: GameMode): (update: SessionUpdate) => void {
   const offers: Partial<Record<Player, CardId[]>> = {};
   let seen = false;
 
-  return ({ view, events }) => {
+  return ({ lobby, view, events }) => {
     if (!view) return;
-    // A fresh game, not a return to one under way after a reload.
-    if (!seen && isUntouched(view)) track("game_started", { mode });
+    if (!seen) {
+      // Online, the name this seat plays under, as the server keeps it. One screen has none.
+      const name = lobby.players[lobby.you]?.name;
+      if (mode !== "local" && name) identify(name);
+      // A fresh game, not a return to one under way after a reload.
+      if (isUntouched(view)) track("game_started", { mode });
+    }
     seen = true;
     const mine = (player: Player) => mode === "local" || player === view.you;
     for (const event of events) {

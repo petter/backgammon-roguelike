@@ -8,6 +8,7 @@ vi.mock("@vercel/analytics", () => ({ inject: vi.fn<() => void>() }));
 const posthog = vi.hoisted(() => ({
   init: vi.fn<(token: string, config: unknown) => void>(),
   capture: vi.fn<(name: string, properties: unknown) => void>(),
+  identify: vi.fn<(id: string, properties: unknown) => void>(),
 }));
 vi.mock("posthog-js", () => ({ default: posthog }));
 
@@ -26,6 +27,7 @@ async function fresh() {
 beforeEach(() => {
   posthog.init.mockClear();
   posthog.capture.mockClear();
+  posthog.identify.mockClear();
 });
 afterEach(() => vi.resetModules());
 
@@ -96,14 +98,41 @@ test("events tracked while PostHog loads are sent once it has", async () => {
   ]);
 });
 
+test("a visit's person is named once PostHog loads, and renamed under the same id", async () => {
+  const analytics = await fresh();
+  const started = analytics.startAnalytics(PROD);
+  analytics.identify("Ada");
+  expect(posthog.identify).not.toHaveBeenCalled();
+  await started;
+  analytics.identify("Grace");
+  const ids = posthog.identify.mock.calls.map(([id]) => id);
+  const properties = posthog.identify.mock.calls.map(([, named]) => named);
+  expect(properties).toEqual([{ name: "Ada" }, { name: "Grace" }]);
+  expect(ids[0]).toMatch(/^[\da-f-]{36}$/);
+  expect(ids[1]).toBe(ids[0]);
+});
+
+test("each page load is a new person", async () => {
+  for (const name of ["Ada", "Ada"]) {
+    const analytics = await fresh();
+    await analytics.startAnalytics(PROD);
+    analytics.identify(name);
+  }
+  const ids = posthog.identify.mock.calls.map(([id]) => id);
+  expect(ids).toHaveLength(2);
+  expect(ids[1]).not.toBe(ids[0]);
+});
+
 test("nothing is sent outside production, or without a project token", async () => {
   for (const env of [{ ...PROD, PROD: false }, { PROD: true }]) {
     const analytics = await fresh();
     await analytics.startAnalytics(env);
     analytics.track("menu_choice", { choice: "local" });
+    analytics.identify("Ada");
   }
   expect(posthog.init).not.toHaveBeenCalled();
   expect(posthog.capture).not.toHaveBeenCalled();
+  expect(posthog.identify).not.toHaveBeenCalled();
 });
 
 test("waits are reported in whole seconds", () => {

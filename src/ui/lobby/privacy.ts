@@ -8,8 +8,8 @@ import "./privacy.css";
 export const PRIVACY_TITLE = "Privacy";
 
 export const PRIVACY_INTRO: readonly string[] = [
-  "We collect anonymous usage statistics with PostHog (hosted in the US) and Vercel Web Analytics to understand how the game is played and improve it (legitimate interest).",
-  "There are no cookies, nothing is stored on your device for analytics, and IP addresses are not stored. Each visit is anonymous, so we cannot recognise you across visits.",
+  "We collect usage statistics with PostHog (hosted in the US) and Vercel Web Analytics to understand how the game is played and improve it (legitimate interest).",
+  "There are no cookies, nothing is stored on your device for analytics, and IP addresses are not stored. Each visit is counted on its own, so we cannot link your visits together.",
 ];
 
 export interface PrivacyPoint {
@@ -20,11 +20,11 @@ export interface PrivacyPoint {
 export const PRIVACY_POINTS: readonly PrivacyPoint[] = [
   {
     label: "What is recorded:",
-    text: "pages visited, which menu option you choose, whether you join by code or invite link, matchmaking wait time, characters and cards picked or played, game results, and that chat was used.",
+    text: "the name you play under in online games, pages visited, which menu option you choose, whether you join by code or invite link, matchmaking wait time, characters and cards picked or played, game results, and that chat was used.",
   },
   {
     label: "Never recorded for analytics:",
-    text: "your name, chat messages, or game codes.",
+    text: "chat messages or game codes.",
   },
   {
     label: "On your device:",
