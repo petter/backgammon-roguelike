@@ -44,6 +44,7 @@ describe("viewFor", () => {
         "reversing",
         "shielded",
         "traps",
+        "turn",
         "wards",
         "winReason",
         "winner",

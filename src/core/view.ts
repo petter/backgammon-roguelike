@@ -25,6 +25,8 @@ export interface PlayerView {
   bonusDice: Record<Player, number>;
   /** The player on turn is under Backstep: their next checker move goes backwards. */
   reversing: boolean;
+  /** Turns begun this game, both players' counted. */
+  turn: number;
   /** Games won in this match so far. */
   wins: Record<Player, number>;
   /** Who has asked to play again, once the game is over. */
@@ -58,6 +60,7 @@ export function viewFor(state: GameState, viewer: Player): PlayerView {
     extraOffer: state.extraOffer,
     bonusDice: state.bonusDice,
     reversing: state.reversing,
+    turn: state.turn,
     wins: state.wins,
     rematch: state.rematch,
     hand: state.cards[viewer].hand,

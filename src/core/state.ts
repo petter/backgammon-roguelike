@@ -44,6 +44,8 @@ export interface GameState {
   bonusDice: Record<Player, number>;
   /** A Backstep hex has bitten: the player's next checker move must go backwards if it can. */
   reversing: boolean;
+  /** Turns begun this game, both players' counted: 1 is the first player's first turn. */
+  turn: number;
   /** Games won in this match so far. Carried over by a rematch. */
   wins: Record<Player, number>;
   /** Who has asked to play again. Only ever set once the game is over. */

@@ -10,12 +10,14 @@ type Added =
   | "traps"
   | "extraOffer"
   | "bonusDice"
-  | "reversing";
+  | "reversing"
+  | "turn";
 
 /**
  * Brings a saved game up to date. One saved before matches kept a score has none; if it
  * is already won, the win is the one thing known about the match, so it is counted, and
  * treated as a normal bear-off. One saved before curses, wards and traps has none of them.
+ * One saved before turns were counted starts counting at 0 from where it stands.
  */
 export function upToDate(
   game: Omit<GameState, Added> & Partial<Pick<GameState, Added>>,
@@ -33,5 +35,6 @@ export function upToDate(
     extraOffer: game.extraOffer ?? no,
     bonusDice: game.bonusDice ?? { white: 0, black: 0 },
     reversing: game.reversing ?? false,
+    turn: game.turn ?? 0,
   };
 }
