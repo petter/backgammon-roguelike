@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { applyCommand, type Command, canPlayCard, legalMoves, newGame } from "../src/core/game.ts";
+import { cardTargets, needsTarget } from "../src/core/targets.ts";
 import { isRoomCode, type ServerMessage } from "../src/net/protocol.ts";
 import { createMemoryStore } from "../src/server/memoryStore.ts";
 import {
@@ -173,11 +174,16 @@ describe("playing", () => {
       const playable =
         mine.hand.length > 3 ? mine.hand.findIndex((c) => canPlayCard(mine, c, mine.traps)) : -1;
       if (mine.phase === "pick") await mover.send({ type: "pickCard", index: 0 });
+      else if (mine.phase === "split") await mover.send({ type: "splitOffer", index: 0 });
+      else if (mine.phase === "choose") await mover.send({ type: "choosePile", pile: "pair" });
       else if (mine.phase === "roll") await mover.send({ type: "roll" });
       else if (move)
         await mover.send({ type: "move", from: move.from, to: move.to, die: move.die });
-      else if (playable >= 0) await mover.send({ type: "playCard", index: playable });
-      else await mover.send({ type: "endTurn" });
+      else if (playable >= 0) {
+        const id = mine.hand[playable]!;
+        const target = needsTarget(id) ? cardTargets(mine, id)[0] : {};
+        await mover.send({ type: "playCard", index: playable, ...target });
+      } else await mover.send({ type: "endTurn" });
     }
     expect((await store.load(code))?.game?.phase).toBe("over");
     expect(white.last().view?.winner).toBe(black.last().view?.winner);
@@ -199,6 +205,46 @@ describe("playing", () => {
         }
       }
     }
+  });
+
+  it("resumes The Cut at the correct seat and keeps the unsplit offer private", async () => {
+    const { store, code, host, white, black } = await table();
+    const room = (await store.load(code))!;
+    const game = newGame(23).state;
+    game.current = "white";
+    game.phase = "move";
+    game.cards.white.offer = [];
+    game.cards.black.offer = [];
+    game.cards.white.hand = ["theCut", "charm"];
+    game.cards.black.hand = ["shield"];
+    game.cards.black.deck = ["loaded", "bribe", "tandem"];
+    await store.save({ ...room, version: room.version + 1, game }, room.version);
+    await white.send({ type: "playCard", index: 0 });
+    await white.send({ type: "endTurn" });
+    expect(white.last().view?.offer).toEqual([]);
+    expect(black.last().view?.offer).toEqual(["tandem", "bribe", "loaded"]);
+    await black.send({ type: "splitOffer", index: 2 });
+    await black.send({ type: "choosePile", pile: "single" });
+    expect(black.errors()).toEqual(["It is not your turn"]);
+    white.connection.close();
+    const resumed = await client(store, code, host.token);
+    expect(resumed.last().view).toMatchObject({
+      phase: "choose",
+      current: "white",
+      hand: ["charm"],
+      offer: ["tandem", "bribe", "loaded"],
+      cut: { by: "white", single: 2 },
+    });
+    await resumed.send({ type: "choosePile", pile: "pair" });
+    expect(resumed.last().view?.hand).toEqual(["charm", "tandem", "bribe"]);
+    expect(black.last().view).toMatchObject({
+      phase: "roll",
+      current: "black",
+      hand: ["shield", "loaded"],
+      offer: [],
+    });
+    await black.send({ type: "roll" });
+    expect(resumed.last().view?.phase).toBe("move");
   });
 
   it("answers a rule violation with an error to the sender only, and changes nothing", async () => {
@@ -950,8 +996,11 @@ describe("playing", () => {
         hexes: _hexes,
         wards: _wards,
         traps: _traps,
-        extraOffer: _extraOffer,
-        bonusDice: _bonusDice,
+        cut: _cut,
+        runners: _runners,
+        running: _running,
+        dare: _dare,
+        stolenPips: _stolenPips,
         reversing: _reversing,
         turn: _turn,
         ...old
@@ -964,6 +1013,7 @@ describe("playing", () => {
       expect(first.last().view).toMatchObject({
         hexes: { white: [], black: [] },
         traps: [],
+        stolenPips: { white: 0, black: 0 },
         reversing: false,
         turn: 0,
       });

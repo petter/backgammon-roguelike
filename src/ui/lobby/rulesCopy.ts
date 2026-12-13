@@ -70,10 +70,10 @@ export const ROGUELIKE_RULES: readonly RulesSection[] = [
   {
     title: "Your turn",
     body: [
-      "Cards fold straight into your turn, which runs in four steps:",
+      "You can play cards between checker moves.",
       [
-        "Pick one card from those offered, usually three. A hand holds at most five cards: while yours is full, you skip the pick until you play one.",
-        "Roll the dice. They roll by themselves, unless you hold a cleansing ward you could play first.",
+        "Pick one of three different cards. With five in hand, you skip the pick.",
+        "The dice roll automatically after the pick.",
         "Move checkers and play cards from your hand, in any order.",
         "End your turn once no checker move is left.",
       ],
@@ -82,7 +82,7 @@ export const ROGUELIKE_RULES: readonly RulesSection[] = [
   {
     title: "Your deck and hand",
     body: [
-      "Each player brings a shuffled 54-card deck. Stronger cards are rarer: it holds 4 copies of each common card, 3 of each uncommon, 2 of each rare, and 1 of each epic or legendary.",
+      "Each player brings a shuffled 54-card deck with 4 copies of each common card, 3 of each uncommon, 2 of each rare, and 1 of each epic or legendary.",
       "Passed cards go to your discard pile, which reshuffles when the deck runs dry. Your hand holds up to five cards; you see only the backs of your opponent's.",
       [
         "Uncommon: pinstripe stock.",
@@ -95,9 +95,10 @@ export const ROGUELIKE_RULES: readonly RulesSection[] = [
   {
     title: "Hexes, wards and traps",
     body: [
-      "Curses lay a hex on your opponent that bites on their next roll. Most clear then, though a lasting hex bites every roll until they hit you, roll doubles, or lift it. You cannot cast a hex they already bear.",
-      "Standing wards wait in plain sight to block the next hex or rebound it onto the caster. Only a blocking ward stops a rebound: mirrors do not volley. Cleansing wards lift hexes already on you.",
-      "Traps sit face down, up to two different kinds: your opponent sees one is set, never which, until it springs.",
+      "A curse takes effect when your opponent next rolls. You cannot cast a hex they already bear. Iron Horseshoe blocks the next hex or brings you in from the bar.",
+      "Runaway marks an enemy checker with a red ring. They must keep moving it while legal, even after it joins a stack. They choose the dice. Bar entry, Backstep and using as many dice as possible take priority. Once a different checker moves from a point, the chase ends.",
+      "Set up to two different traps face down. Glass Mirror reflects a hex before Iron Horseshoe can block it. Only the caster's Horseshoe can stop the rebound. To dodge Counterpunch, hit with your last die or play Bulwark first.",
+      "A reflected Runaway marks your rearmost checker on the board. Lead Weight takes half the high die after doubles and traps resolve. Any stolen die you banked arrives last.",
     ],
   },
   {
@@ -115,12 +116,21 @@ export const ROGUELIKE_RULES: readonly RulesSection[] = [
   {
     title: "Playing cards",
     body: [
-      "Most cards are played after rolling, mixed freely with checker moves. Cleansing wards may also be played before you roll while a hex waits on you.",
-      'A card that would change nothing stays in your hand, and the game tells you why. If a dice card leaves exactly two matching dice, they play four times as doubles, unless the card says "Never doubles".',
+      "Play cards between moves after rolling. For Tandem and Bribe, choose a glowing checker and then a destination. Cancel or press Escape to put the card back.",
+      "Second Wind can roll doubles when you reroll exactly two dice. Lucky Charm can match your last die if you have just one left. Other cards never turn a pair into four moves.",
+      "Free moves still respect bar entry and Backstep. A card with no legal effect stays in your hand, and the game tells you why.",
       [
         "Touch screens: tap a card once to read, again to play.",
         "Keyboard: press Space to roll, and E to end your turn.",
       ],
+    ],
+  },
+  {
+    title: "Bets, bargains and the cut",
+    body: [
+      "Bribe moves an enemy toward their home using a copy of one of your remaining dice. Both players must be off the bar. Bulwark blocks Bribe. A bribed checker can join its own stack, but cannot hit or bear off.",
+      "At the end of your turn, Daredevil can mark a lone checker outside your home that your opponent could hit with one die. Confirm the bet to end your turn. If the gold-ringed checker stays put, it bears off before your next pick. A hit or Bribe spoils the bet.",
+      "The Cut waits until both players have room for two cards. On your opponent's next pick, they set one card apart from the other two. You see both piles and take one. They get the rest and roll.",
     ],
   },
   {
@@ -140,7 +150,7 @@ export const KIND_LINES: Record<CardKind, string> = {
   Dice: "Changes the dice you have left to play.",
   Tactic: "Changes the board or protects your checkers.",
   Curse: "Hexes your opponent, biting on their next roll.",
-  Ward: "Blocks, rebounds, or lifts hexes cast on you.",
+  Ward: "Guards you against the next hex.",
   Trap: "Set face down: springs on what your opponent does.",
   Tempo: "Works on your card picks and hand.",
   Wild: "A gamble that can cut either way.",

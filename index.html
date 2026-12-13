@@ -35,6 +35,12 @@
           ></button>
         </div>
         <div id="hand"></div>
+        <section id="aim" aria-label="Choose a checker" hidden>
+          <div id="aim-art" aria-hidden="true"></div>
+          <div aria-live="polite"><strong id="aim-name"></strong><span id="aim-detail"></span></div>
+          <button id="aim-confirm" type="button">Bet &amp; end turn</button>
+          <button id="aim-cancel" type="button">Cancel</button>
+        </section>
       </div>
     </div>
 
@@ -134,6 +140,7 @@
     <div id="offer" class="overlay" hidden>
       <div class="panel wide">
         <h2>Pick a card</h2>
+        <p id="offer-instructions" hidden></p>
         <div id="offer-cards"></div>
       </div>
     </div>

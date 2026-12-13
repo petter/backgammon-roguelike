@@ -1,4 +1,4 @@
-import { type BoardState, initialBoard, type Player } from "./board.ts";
+import { type BoardState, initialBoard, opponent, type Player } from "./board.ts";
 import type { CardId, HexId, TrapId, WardId } from "./cards.ts";
 import type { GameEvent, GameState, Phase, WinReason } from "./game.ts";
 
@@ -21,8 +21,11 @@ export interface PlayerView {
   wards: Record<Player, WardId[]>;
   /** Your own traps. The opponent's are only counted, in `counts`. */
   traps: TrapId[];
-  extraOffer: Record<Player, boolean>;
-  bonusDice: Record<Player, number>;
+  cut: GameState["cut"];
+  dare: GameState["dare"];
+  runners: GameState["runners"];
+  running: number | null;
+  stolenPips: Record<Player, number>;
   /** The player on turn is under Backstep: their next checker move goes backwards. */
   reversing: boolean;
   /** Turns begun this game, both players' counted. */
@@ -32,7 +35,7 @@ export interface PlayerView {
   /** Who has asked to play again, once the game is over. */
   rematch: Record<Player, boolean>;
   hand: CardId[];
-  /** Cards you may pick from. Empty unless it is your pick phase. */
+  /** Your own offer, or the two public piles after a split. */
   offer: CardId[];
   /** Pile sizes and set traps for both players. Contents stay hidden. */
   counts: Record<Player, { hand: number; deck: number; discard: number; traps: number }>;
@@ -57,14 +60,17 @@ export function viewFor(state: GameState, viewer: Player): PlayerView {
     hexes: state.hexes,
     wards: state.wards,
     traps: state.traps[viewer],
-    extraOffer: state.extraOffer,
-    bonusDice: state.bonusDice,
+    cut: state.cut,
+    dare: state.dare,
+    runners: state.runners,
+    running: state.running,
+    stolenPips: state.stolenPips,
     reversing: state.reversing,
     turn: state.turn,
     wins: state.wins,
     rematch: state.rematch,
     hand: state.cards[viewer].hand,
-    offer: state.cards[viewer].offer,
+    offer: state.cards[state.phase === "choose" ? opponent(state.current) : viewer].offer,
     counts: { white: count("white"), black: count("black") },
   };
 }

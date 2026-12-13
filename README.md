@@ -59,9 +59,8 @@ files. `engine.ts` holds the context, master bus, room reverb and building block
 
 ## How a turn works
 
-1. Pick one of three cards offered from your deck (skipped when your hand holds five).
-2. Roll. The dice are thrown for you a moment after the pick, unless you hold a card that
-   can be played before rolling (a cleansing ward while a hex waits on you); then press Roll.
+1. Pick one of three different cards. With five in hand, skip the pick.
+2. The dice roll automatically once the draft is settled.
 3. Move checkers and play cards from your hand, in any order.
 4. End the turn once no checker move is left.
 
@@ -70,7 +69,9 @@ it must be the higher one when either could be. Checkers that would waste a die 
 offered as moves; clicking one says why.
 
 On a touch screen, the first tap on a hand card raises it so it can be read, and the second
-plays it. Tap anywhere else to put it back.
+plays it. Tap a glowing checker for a targeted card, then a lit destination for Tandem
+or Bribe. Cancel or press Escape to put the card back. Daredevil asks for confirmation
+before ending the turn.
 
 Guides explain the goal as a game starts and bearing off once every checker is home. Any
 press closes one; "Don't show guides again" turns them off for good (kept in
@@ -97,66 +98,66 @@ lands on shows the server's value. Cards that change the dice throw them again.
 
 ## Cards
 
-Each player has their own deck of 54 cards. Rarity sets how many copies it holds (common 4,
-uncommon 3, rare 2, epic and legendary 1), so the strongest cards turn up least often.
+Each player has a shuffled 54-card deck. Each common has four copies, each uncommon three,
+each rare two, and each epic or legendary one. Every offer has different names. Extra copies
+go back on top in draw order. Unchosen cards go to the discard pile, which reshuffles
+when the deck runs out. See the [playtest notes](docs/card-playtest.md) for examples and
+how to replay the balance tests.
 
-| Card              | Kind   | Rarity    | Effect                                                                      |
-| ----------------- | ------ | --------- | --------------------------------------------------------------------------- |
-| Second Wind       | Dice   | Common    | Reroll your remaining dice                                                  |
-| Chisel            | Dice   | Common    | Split your highest die into two that add up to it; never doubles            |
-| Lead Weight       | Curse  | Common    | Their next roll: the highest die drops by 1                                 |
-| Iron Horseshoe    | Ward   | Common    | Blocks the next hex cast on you                                             |
-| Sage Smoke        | Ward   | Common    | Before or after rolling: lift one hex; if none, reroll your lowest die      |
-| Quiet Step        | Tactic | Common    | Your rearmost checker steps 1 point forward, using no die and never hitting |
-| Loose Board       | Trap   | Common    | When they get doubles, one of the four dice is lost                         |
-| Keen Eye          | Tempo  | Common    | Your next pick offers four cards                                            |
-| Coin Toss         | Wild   | Common    | Heads: an extra die. Tails: lose your lowest die                            |
-| Bulwark           | Tactic | Uncommon  | Your lone checkers cannot be hit until your next turn                       |
-| Lucky Charm       | Dice   | Rare      | Roll one extra die                                                          |
-| Backstep          | Curse  | Rare      | Next turn, their first checker move goes backwards if it can                |
-| Flip the Bones    | Dice   | Rare      | Turn each die over (1 for 6, 2 for 5, 3 for 4); never doubles               |
-| Glass Mirror      | Ward   | Rare      | The next hex cast on you rebounds onto the caster                           |
-| Counterpunch      | Trap   | Rare      | When they hit your checker, their hitter goes to the bar too                |
-| Quake             | Tactic | Epic      | Send every lone enemy checker in your home board to the bar                 |
-| Cracked Dice      | Curse  | Epic      | Their next roll is three dice with the highest dropped; never doubles       |
-| Curse Eater       | Ward   | Epic      | Before or after rolling: lift every hex on you and roll a die for each      |
-| Loaded Die        | Dice   | Legendary | Your lowest remaining die becomes a 6                                       |
-| Shackles of Greed | Curse  | Legendary | Their highest die drops by 1 every roll, until they hit you or roll doubles |
+| Card           | Kind   | Rarity    | Effect                                                                               |
+| -------------- | ------ | --------- | ------------------------------------------------------------------------------------ |
+| Second Wind    | Dice   | Common    | Reroll all dice left. Reroll exactly two for a chance at doubles.                    |
+| Chisel         | Dice   | Common    | Add 1 to your highest die, then split it as evenly as possible.                      |
+| Lead Weight    | Curse  | Common    | Steal half their high die next roll, rounded down. Gain it as a die on yours.        |
+| Tandem         | Tactic | Common    | Spend one die to move a stack of exactly two forward onto an empty point.            |
+| Quiet Step     | Tactic | Common    | Move your back checker up to 8 for free. Land on the furthest ally in reach.         |
+| Loose Board    | Trap   | Common    | Their next doubles play twice plus a 1, instead of four times.                       |
+| Coin Toss      | Wild   | Common    | Heads adds two 4s. Tails costs your lowest die.                                      |
+| Bulwark        | Tactic | Uncommon  | Protect your checkers from every hit until your next turn.                           |
+| Iron Horseshoe | Ward   | Uncommon  | On the bar, enter free as far as you can without hitting. Otherwise block a hex.     |
+| The Cut        | Tempo  | Uncommon  | They split their next offer into one and two. You choose a pile first.               |
+| Runaway        | Curse  | Uncommon  | Mark an enemy. Next turn it must keep moving while it can. They choose the dice.     |
+| Lucky Charm    | Dice   | Rare      | Roll an extra die. With just one die left, a match makes doubles.                    |
+| Backstep       | Curse  | Rare      | Their first move next turn goes backwards if possible. Bar entry comes first.        |
+| Flip the Bones | Dice   | Rare      | Flip your two lowest dice, or your last die. Opposite faces add to 7.                |
+| Glass Mirror   | Trap   | Rare      | Reflect the next hex back at its caster.                                             |
+| Bribe          | Tactic | Rare      | Copy a die to move an enemy forward. Keep the die. No hitting, entry or bearing off. |
+| Quake          | Tactic | Epic      | Hit one checker on each enemy point in your home, even on stacks.                    |
+| Counterpunch   | Trap   | Epic      | If they hit with dice left to play, send the hitter to the bar too.                  |
+| Loaded Die     | Dice   | Legendary | Replace your lowest die with a 6 and a 1. No doubles.                                |
+| Daredevil      | Wild   | Legendary | End turn on a threatened blot outside home. If unmoved next turn, bear it off.       |
 
-The fifteen added with curses were picked by a council of models from a pool of 54
-candidates, judged on how fun they are to play with and against.
+**Doubles** give four moves on a natural pair, a pair rolled by Second Wind with exactly
+two dice, or a Lucky Charm that matches the only remaining die. Fixed dice, splits and flips never create doubles.
 
-**Curses** (hexes) land on the opponent and bite when they next roll. All but Shackles are
-spent then. **Wards** answer them: Iron Horseshoe and Glass Mirror stand on the table in
-plain sight and wait for the next hex. A mirrored hex lands on its caster, where only a
-horseshoe can stop it, because mirrors do not volley. Sage Smoke and Curse Eater lift hexes
-and may be played before rolling, while a hex still waits. **Traps** are set face down: the
-opponent sees that one is set, never which, until it springs. A player may have two set, of
-different kinds. Counterpunch holds rather than spring when it would leave both players
-shut out on the bar for good.
+**The Cut** waits for both hands to have room for two. The opponent sets one card
+apart. Both piles become public, the caster takes one, and the opponent takes the rest
+and rolls. The cards now belong to their recipients, including on the next reshuffle.
 
-Whatever lies in front of a player is shown as cards on the table at their edge of the board
-(`src/ui/table.ts`): hexes on them, wards and boons face up, traps face down. Each is rimmed
-in its kind's ink: hexes violet, wards silver, traps rust, boons gold. Pressing one shows it
-up close with what it does; your own face-down trap shows its face to you alone.
+**Daredevil** marks a lone checker outside home that an opponent could hit with one
+die. The gold ring means it bears off before your next draft if it stays put. A hit or
+Bribe spoils the bet. Bribe follows the opponent's direction of travel and can land on
+their own stack. Both players must be off the bar. Bulwark prevents Bribe and Daredevil
+on the protected player's checkers.
 
-Every card played is held up over the board for both players for a moment; a trap being
-set is shown face down to the opponent.
+**Hexes** resolve on the target's roll. Runaway follows the red-ringed checker onto
+a stack. The player must still enter from the bar, obey Backstep and use as many
+dice as possible. Once another checker moves from a point, the obligation ends.
+A reflected Runaway marks the caster's rearmost checker on the board. Lead Weight
+takes half the high die after doubles and traps resolve. Banked dice arrive last.
 
-You see your opponent's hand face down: how many cards they hold, never which.
+**Traps** stay face down until triggered. You can set two different traps. Glass Mirror
+reflects a hex before Iron Horseshoe can block it. Only the caster's Horseshoe stops a
+rebound. Counterpunch waits through a last-die hit, a shielded attacker or a hit that
+would leave both sides permanently stuck on the bar.
 
-A card that would change nothing cannot be played: a second Bulwark while one is up, Quake
-with no lone enemy checker in your home board or against a Bulwark, a dice card with no dice
-to act on, a hex the opponent is already under. Trying one keeps it in your hand and tells
-you why.
+You see the size of your opponent's hand and the backs of their traps. Click a card at
+either edge of the board to read what it does. Only the owner can inspect a hidden trap.
+An unplayable card stays in your hand and tells you why.
 
-Cards are drawn in HTML, CSS and inline SVG as printed card stock (`src/ui/card.ts`,
-`src/ui/cardArt.ts`, `src/ui/cardArtTavern.ts`, the card section of `src/style.css`). Each
-rarity adds to the one below: a pinstripe, silver edging, violet foil, then gold leaf. How
-many copies a deck holds is not printed on the card.
-
-Doubles play four times. That also holds when a card leaves you with exactly two matching
-dice, except where the card says "never doubles".
+Card stock uses HTML, CSS and inline SVG (`src/ui/card.ts`, `src/ui/cardArt.ts`,
+`src/ui/cardArtTavern.ts`, `src/ui/cardArtGambits.ts` and `src/style.css`). Higher rarities add a pinstripe, silver
+edging, violet foil and gold leaf.
 
 ## Layout
 

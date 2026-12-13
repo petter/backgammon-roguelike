@@ -31,11 +31,13 @@ describe("viewFor", () => {
     expect(Object.keys(viewFor(state, "black")).toSorted()).toEqual(
       [
         "board",
-        "bonusDice",
+        "cut",
+        "dare",
         "counts",
         "current",
         "dice",
-        "extraOffer",
+        "running",
+        "runners",
         "hand",
         "hexes",
         "offer",
@@ -43,6 +45,7 @@ describe("viewFor", () => {
         "rematch",
         "reversing",
         "shielded",
+        "stolenPips",
         "traps",
         "turn",
         "wards",

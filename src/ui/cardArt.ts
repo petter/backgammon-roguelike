@@ -14,6 +14,7 @@ import {
   shadow,
   star,
 } from "./artKit.ts";
+import { GAMBIT_ART } from "./cardArtGambits.ts";
 import { TAVERN_ART } from "./cardArtTavern.ts";
 
 /** The core set's illustrations, drawn in the manner `artKit.ts` describes. */
@@ -82,7 +83,7 @@ ${shadow(73, 67, 27, 4.4, 0.4)}
 ${die([60, 40], 26, [6, 6, 6], GOLD)}`,
 };
 
-const ART: Record<CardId, string> = { ...CORE_ART, ...TAVERN_ART };
+const ART: Record<CardId, string> = { ...CORE_ART, ...TAVERN_ART, ...GAMBIT_ART };
 
 export function cardArt(card: CardId): string {
   return `<svg viewBox="0 0 120 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[card]}</svg>`;

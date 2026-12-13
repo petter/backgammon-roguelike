@@ -159,19 +159,26 @@ export function reverseMovesForDie(
   return moves;
 }
 
-/**
- * The step Quiet Step takes: the player's rearmost checker one point forward, onto an empty
- * point or one of their own. `null` if it cannot: a checker on the bar, the rearmost already
- * on the 1-point, or an opposing checker in the way.
- */
-export function quietStep(board: BoardState, player: Player): { from: number; to: number } | null {
+/** Quiet Step joins the furthest friendly point within eight spaces of the back checker. */
+export function quietStep(board: BoardState, player: Player): Move | null {
   if (board.bar[player] > 0) return null;
   const far = farthestDistance(board, player);
-  if (far <= 1) return null;
   const from = player === "white" ? far - 1 : POINT_COUNT - far;
-  const to = player === "white" ? from - 1 : from + 1;
-  const target = pointAt(board, to);
-  return target.owner === opponent(player) && target.count > 0 ? null : { from, to };
+  for (let die = Math.min(8, far - 1); die > 0; die--) {
+    const to = player === "white" ? from - die : from + die;
+    if (mineAt(board, player, to)) return { player, from, to, die };
+  }
+  return null;
+}
+
+/** A free entry never hits, and uses the largest possible face. */
+export function horseshoeEntry(board: BoardState, player: Player): Move | null {
+  if (!board.bar[player]) return null;
+  for (let die = 6; die > 0; die--) {
+    const [entry] = legalMovesForDie(board, player, die, true);
+    if (entry) return entry;
+  }
+  return null;
 }
 
 /** Applies a move without checking legality. Returns a new board and what happened. */
@@ -208,23 +215,25 @@ export function applyMove(
   return { board: next, events };
 }
 
-/** The points in the player's home board that hold a single opposing checker. */
-export function loneEnemiesAtHome(board: BoardState, player: Player): number[] {
+/** Enemy points in the player's home board, including anchors. */
+export function enemiesAtHome(board: BoardState, player: Player): number[] {
   const victim = opponent(player);
   return board.points.flatMap((point, index) =>
-    point.owner === victim && point.count === 1 && isHome(player, index) ? [index] : [],
+    point.owner === victim && isHome(player, index) ? [index] : [],
   );
 }
 
-/** Sends every lone opposing checker in the player's home board to the bar. */
+/** Quake shakes one checker off each enemy point, even an anchor. */
 export function sweepHome(
   board: BoardState,
   player: Player,
 ): { board: BoardState; events: BoardEvent[] } {
   const next = cloneBoard(board);
   const victim = opponent(player);
-  const events: BoardEvent[] = loneEnemiesAtHome(board, player).map((index) => {
-    next.points[index] = { owner: null, count: 0 };
+  const events: BoardEvent[] = enemiesAtHome(board, player).map((index) => {
+    const point = pointAt(next, index);
+    point.count -= 1;
+    if (point.count === 0) point.owner = null;
     next.bar[victim] += 1;
     return { type: "hit", player: victim, point: index };
   });

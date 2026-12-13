@@ -92,8 +92,6 @@ export interface DiceRoll {
   thrown: number[];
   /** The thrown values when nothing changed them. */
   played?: number[] | undefined;
-  /** How many of the highest thrown dice are dropped, as Cracked Dice drops one. */
-  dropped?: number | undefined;
 }
 
 /** World units in front of the camera at which the dice are held up to be read. */
@@ -162,7 +160,7 @@ export class DiceView {
    * shown or thrown again first.
    */
   throw(
-    { thrown: values, played = values, dropped = 0 }: DiceRoll,
+    { thrown: values, played = values }: DiceRoll,
     side: 1 | -1,
     obstacles: Obstacle[],
     random: () => number,
@@ -170,7 +168,7 @@ export class DiceView {
   ): void {
     this.clear();
     const thrown = simulateThrow(values, side, obstacles, random);
-    const shift = planShift(values, played, dropped);
+    const shift = planShift(values, played);
     this.dice = thrown.dice.map((path, i) => {
       const value = must(values[i], `value ${i}`);
       const plan = shift.thrown[i];

@@ -78,7 +78,7 @@ function spotFor(where: number | "off"): { x: number; z: number } {
   return { x: pointX(where), z: pointSide(where) * (FIELD_HALF_D - 1.2) };
 }
 
-async function press(page: Page, where: number | "off"): Promise<void> {
+export async function press(page: Page, where: number | "off"): Promise<void> {
   const spot = spotFor(where);
   const at = await toScreen(page, spot.x, spot.z);
   await page.mouse.click(at.x, at.y);
@@ -150,7 +150,7 @@ export async function play(
   const roll = await measure(7000, async () => {
     await page.click("#offer-cards button");
     apply({ type: "pickCard", index: 0 });
-    // The dice are thrown for the player when the card just taken cannot be played first.
+    // The turn owner rolls automatically after the draft.
     if (!rollsByItself(view())) throw new Error(`Seed ${SEED} holds the roll back; pick another`);
     apply({ type: "roll" });
     await diceDown();

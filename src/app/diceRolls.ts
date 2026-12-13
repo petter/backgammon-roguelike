@@ -5,9 +5,9 @@ import type { DiceRoll } from "../render/dice.ts";
 export const physical = (values: number[]) =>
   values.length === 4 && values.every((value) => value === values[0]) ? values.slice(0, 2) : values;
 
-/** Events hexes add between a roll and the change they make to it. */
+/** Effects resolved as part of the throw, before any card can be played. */
 const biting = (event: GameEvent | undefined) =>
-  event?.type === "hexStruck" || event?.type === "hexLifted";
+  event?.type === "hexStruck" || (event?.type === "trapSprung" && event.card === "looseBoard");
 
 /**
  * The change hexes made to a roll as it was thrown: the `diceChanged` that follows `rolled`
@@ -37,9 +37,7 @@ export function bitesRoll(events: GameEvent[], changed: GameEvent): boolean {
 export function throwFor(events: GameEvent[], event: GameEvent): DiceRoll | null {
   if (event.type === "diceRolled") {
     const played = rollBitten(events, event)?.dice;
-    // Two dice are kept from a throw: Cracked Dice throws a third and drops the highest.
-    const dropped = played ? Math.max(0, physical(event.dice).length - 2) : 0;
-    return { thrown: event.dice, played, dropped };
+    return { thrown: event.dice, played };
   }
   if (event.type === "diceChanged" && !bitesRoll(events, event)) return { thrown: event.dice };
   return null;

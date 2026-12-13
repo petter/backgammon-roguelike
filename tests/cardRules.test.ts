@@ -25,14 +25,17 @@ import {
   type TurnInfo,
 } from "../src/core/game.ts";
 import { createRng, rollDie } from "../src/core/rng.ts";
+import { cardTargets, needsTarget } from "../src/core/targets.ts";
 import { redactEvent, viewFor } from "../src/core/view.ts";
 import { checkersOf, game, hand } from "./helpers.ts";
 
 const players = ["white", "black"] as const;
 const byValue = (a: number, b: number) => a - b;
-const pack = starterDeck().toSorted();
+const pack = [...starterDeck(), ...starterDeck()].toSorted();
 const eventFields = new Set(
-  "type player from to point die dice card cards ward heads doubled next first winner".split(" "),
+  "type player from to point die dice card cards ward heads doubled next first winner single pile".split(
+    " ",
+  ),
 );
 const play = (state: GameState) =>
   applyCommand(state, state.current, { type: "playCard", index: 0 });
@@ -61,14 +64,16 @@ function checkSecrets(state: GameState, viewer: Player, events: GameEvent[]) {
         hand: mask(piles.hand),
         deck: mask(piles.deck),
         discard: mask(piles.discard),
-        offer: mask(piles.offer),
+        offer: state.phase === "choose" ? piles.offer : mask(piles.offer),
       },
     },
   };
   expect(viewFor(hidden, viewer)).toEqual(view);
   expect(view.hand).toEqual(state.cards[viewer].hand);
   expect(view.traps).toEqual(state.traps[viewer]);
-  expect(view.offer).toEqual(state.cards[viewer].offer);
+  expect(view.offer).toEqual(
+    state.cards[state.phase === "choose" ? opponent(state.current) : viewer].offer,
+  );
   for (const event of events) {
     expect(Object.keys(event).filter((key) => !eventFields.has(key))).toEqual([]);
     let visible = event;
@@ -89,13 +94,20 @@ function commandChoices(state: GameState): Command[] {
     const command = { type: "playCard", index } as const;
     const reason = cardBlock(view, card, view.traps);
     if (reason) expect(() => applyCommand(state, view.you, command)).toThrow(reason);
-    else {
+    else if (needsTarget(card)) {
+      expect(() => applyCommand(state, view.you, command)).toThrow(GameError);
+      for (const target of cardTargets(view, card)) choices.push({ ...command, ...target });
+    } else {
       expect(() => applyCommand(state, view.you, command)).not.toThrow();
       choices.push(command);
     }
   }
   if (view.phase === "pick")
     view.offer.forEach((_, index) => choices.push({ type: "pickCard", index }));
+  if (view.phase === "split")
+    view.offer.forEach((_, index) => choices.push({ type: "splitOffer", index }));
+  if (view.phase === "choose")
+    choices.push({ type: "choosePile", pile: "single" }, { type: "choosePile", pile: "pair" });
   if (view.phase === "roll") choices.push({ type: "roll" });
   if (view.phase === "move") {
     for (const m of moves) choices.push({ type: "move", from: m.from, to: m.to, die: m.die });
@@ -112,17 +124,20 @@ describe("seeded games with both seats playing from their own views", () => {
       const rng = createRng(0xabc000 + seed);
       let { state, events } = newGame(seed);
       for (let step = 0; step < 4000; step++) {
+        const combined: CardId[] = [];
         for (const player of players) {
           checkSecrets(state, player, events);
           const { deck, hand: held, discard, offer } = state.cards[player];
-          expect(
-            [...deck, ...held, ...discard, ...offer, ...state.traps[player]].toSorted(),
-          ).toEqual(pack);
+          combined.push(...deck, ...held, ...discard, ...offer, ...state.traps[player]);
           expect(checkersOf(state.board, player)).toBe(15);
           expect(held.length).toBeLessThanOrEqual(HAND_LIMIT);
+          expect(state.stolenPips[player]).toBeGreaterThanOrEqual(0);
+          expect(state.stolenPips[player]).toBeLessThanOrEqual(3);
+          expect(new Set(offer).size).toBe(offer.length);
           expect(state.traps[player].length).toBeLessThanOrEqual(2);
           expect(new Set(state.traps[player]).size).toBe(state.traps[player].length);
         }
+        expect(combined.toSorted()).toEqual(pack);
         if (state.winner) {
           expect(state.phase).toBe("over");
           expect(state.board.off[state.winner]).toBe(15);
@@ -233,30 +248,14 @@ describe("card combinations", () => {
       expect(cardBlock(viewFor(set, current), card, set.traps[current])).toBeTruthy();
       expect(() => applyCommand(set, current, { type: "playCard", index })).toThrow(GameError);
     }
-    for (const card of [
-      "horseshoe",
-      "mirror",
-      "leadWeight",
-      "backstep",
-      "crackedDice",
-      "shackles",
-    ] as const) {
+    for (const card of ["horseshoe", "mirror", "leadWeight", "backstep", "theCut"] as const) {
       const first = play(game({ current, cards: hand(current, card, card) })).state;
       expect(() => play(first)).toThrow(GameError);
     }
   });
 
-  it("allows only Lucky Charm among dice changers when there are no dice or hexes", () => {
-    const diceCards: CardId[] = [
-      "reroll",
-      "charm",
-      "loaded",
-      "sageSmoke",
-      "chisel",
-      "coinToss",
-      "flipBones",
-      "curseEater",
-    ];
+  it("can still roll a Charm with no dice", () => {
+    const diceCards: CardId[] = ["reroll", "charm", "loaded", "chisel", "coinToss", "flipBones"];
     const allowed = diceCards.filter((card) => !cardBlock(game(), card, []));
     expect(allowed).toEqual(["charm"]);
     expect(play(game({ cards: hand("white", "charm") })).state.dice).toHaveLength(1);
@@ -266,13 +265,10 @@ describe("card combinations", () => {
     for (const dice of [[1], [2], [6], [1, 2, 4], [2, 2, 6, 6]]) {
       const use = (card: CardId, rng = 1) => play(game({ dice, rng, cards: hand("white", card) }));
       const high = Math.max(...dice);
-      if (high === 1) expect(() => use("chisel")).toThrow(GameError);
-      else {
-        const cut = [...dice];
-        cut.splice(dice.indexOf(high), 1, Math.ceil(high / 2), Math.floor(high / 2));
-        expect(use("chisel").state.dice.toSorted(byValue)).toEqual(cut.toSorted(byValue));
-      }
-      expect(use("flipBones").state.dice).toEqual(dice.map((die) => 7 - die));
+      const cut = [...dice];
+      cut.splice(dice.indexOf(high), 1, Math.ceil((high + 1) / 2), Math.floor((high + 1) / 2));
+      expect(use("chisel").state.dice.toSorted(byValue)).toEqual(cut.toSorted(byValue));
+      expect(use("flipBones").state.dice).toEqual(dice.map((die, i) => (i < 2 ? 7 - die : die)));
       const tails = use("coinToss");
       expect(tails.events).toContainEqual({ type: "coinFlipped", player: "white", heads: false });
       const lost = [...dice];
@@ -280,39 +276,21 @@ describe("card combinations", () => {
       expect(tails.state.dice).toEqual(lost);
     }
   });
-
-  it("Cracked Dice prevents matching kept dice from springing Loose Board or breaking Shackles", () => {
-    const state = game({
-      phase: "roll",
-      hexes: { white: ["crackedDice", "shackles"], black: [] },
-      traps: { white: [], black: ["looseBoard"] },
-    });
-    const rng = createRng(0);
-    const seeds = Array.from({ length: 80 }, () => rng.int(1_000_000));
-    let matching = 0;
-    for (const seed of seeds) {
-      const draw = createRng(seed);
-      const kept = [rollDie(draw), rollDie(draw), rollDie(draw)].toSorted(byValue);
-      if (kept[0] !== kept[1]) continue;
-      matching++;
-      const after = applyCommand({ ...state, rng: seed }, "white", { type: "roll" }).state;
-      expect(after.dice.toSorted(byValue)).toEqual([Math.max(1, kept[0]! - 1), kept[1]]);
-      expect(after.hexes.white).toEqual(["shackles"]);
-      expect(after.traps.black).toEqual(["looseBoard"]);
-    }
-    expect(matching).toBeGreaterThan(0);
-  });
 });
 
 describe("rule conflicts, resolved", () => {
-  it("Sage Smoke follows the doubles rule, so a pair it leaves springs Loose Board", () => {
+  it("steals pips before paying out the previous theft", () => {
     const state = game({
-      dice: [1, 4],
-      rng: 1,
-      cards: hand("white", "sageSmoke"),
-      traps: { white: [], black: ["looseBoard"] },
+      phase: "roll",
+      rng: 88,
+      cards: hand("white", "shield", "charm", "chisel"),
+      hexes: { white: ["leadWeight"], black: [] },
+      stolenPips: { white: 3, black: 0 },
     });
-    expect(play(state).state.dice).toEqual([4, 4, 4]);
+    const after = applyCommand(state, "white", { type: "roll" }).state;
+    expect(after.dice).toEqual([3, 5, 3]);
+    expect(after.stolenPips).toEqual({ white: 0, black: 3 });
+    expect(after.hexes.white).toEqual([]);
   });
 
   it.each([
@@ -341,7 +319,7 @@ describe("rule conflicts, resolved", () => {
     place(board, "black", 14, 2);
     place(board, "black", 10, 1);
     const state = move(
-      game({ board, dice: [2], traps: { white: [], black: ["counterpunch"] } }),
+      game({ board, dice: [2, 2], traps: { white: [], black: ["counterpunch"] } }),
       12,
       10,
       2,
@@ -356,38 +334,13 @@ describe("rule conflicts, resolved", () => {
     expect(state.phase === "over" || canEscape).toBe(true);
   });
 
-  it("Sage Smoke lifts just one of an active and a newly reflected Backstep", () => {
-    const state = game({
-      reversing: true,
-      wards: { white: [], black: ["mirror"] },
-      cards: hand("white", "backstep", "sageSmoke"),
-    });
-    const reflected = play(state).state;
-    const lifted = play(reflected).state;
-    const count = (s: GameState) => s.hexes.white.length + Number(s.reversing);
-    expect(count(lifted)).toBe(count(reflected) - 1);
-  });
-
-  it("a shackled defender's Counterpunch breaks their Shackles when it hits the caster", () => {
-    const board = emptyBoard();
-    place(board, "white", 10, 1);
-    place(board, "black", 8, 1);
-    const state = game({
-      board,
-      dice: [2],
-      hexes: { white: [], black: ["shackles"] },
-      traps: { white: [], black: ["counterpunch"] },
-    });
-    expect(move(state, 10, 8, 2).state.hexes.black).toEqual([]);
-  });
-
   it("Quiet Step cannot make the first checker move forward while Backstep can be obeyed", () => {
     const board = emptyBoard();
     place(board, "white", 10, 1);
+    place(board, "white", 9, 1);
     const state = game({ board, dice: [1], reversing: true, cards: hand("white", "quietStep") });
-    if (cardBlock(state, "quietStep", [])) return;
-    const after = play(state).state;
-    expect(after.board.points[9]?.count).toBe(0);
+    expect(cardBlock(state, "quietStep", [])).toContain("Backstep first");
+    expect(() => play(state)).toThrow(GameError);
   });
 
   it("recomputes playable dice after a secret Counterpunch interrupts a Backstep", () => {
