@@ -11,8 +11,8 @@ export type GameMode = "local" | "friend" | "matched" | "online";
 export type JoinVia = "code" | "invite_link";
 
 /**
- * Every product event and what it carries. Never a name, a room code or a chat line: only
- * which choices were made, so no event says who made them.
+ * Every product event and what it carries. Never a room code or a chat line: only which
+ * choices were made. Who made them is the visit's person, named by `identify`.
  */
 export interface Events {
   menu_choice: { choice: "seek" | "join" | "host" | "local" | "rules" };
@@ -80,8 +80,8 @@ export function scrubEvent(event: CaptureResult | null): CaptureResult | null {
 }
 
 /**
- * Cookieless and anonymous: nothing is stored in the browser, so each page load is a
- * stranger, and only the events in `Events` (plus page views) are sent. No replays,
+ * Cookieless: nothing is stored in the browser, so each page load is a new person, named
+ * only once they take a seat, and only the events in `Events` (plus page views) are sent. No replays,
  * autocapture, surveys or scripts fetched from PostHog later.
  */
 export function posthogConfig(apiHost: string): Partial<PostHogConfig> {
@@ -108,14 +108,18 @@ export function posthogConfig(apiHost: string): Partial<PostHogConfig> {
   };
 }
 
-type Queued = [name: string, properties: Properties];
+/** A call to make on PostHog, held while it loads. */
+type Queued = (posthog: PostHog) => void;
 
 /** Caps what is held while PostHog loads, should it never finish. */
 const QUEUE_LIMIT = 100;
 
 let client: PostHog | null = null;
-/** Events waiting for PostHog to load; `null` when nothing is to be sent at all. */
+/** Calls waiting for PostHog to load; `null` when nothing is to be sent at all. */
 let queue: Queued[] | null = null;
+
+/** This page load's person in PostHog: random and kept nowhere, so the next visit is new. */
+const visitId = crypto.randomUUID();
 
 interface AnalyticsEnv {
   PROD: boolean;
@@ -139,7 +143,7 @@ export async function startAnalytics(env: AnalyticsEnv = import.meta.env): Promi
     const { default: posthog } = await import("posthog-js");
     posthog.init(token, posthogConfig(env.VITE_POSTHOG_HOST ?? "https://us.i.posthog.com"));
     client = posthog;
-    for (const [name, properties] of queue) posthog.capture(name, properties);
+    for (const call of queue) call(posthog);
   } catch {
     // Blocked or offline: the game goes on without analytics.
   } finally {
@@ -147,10 +151,23 @@ export async function startAnalytics(env: AnalyticsEnv = import.meta.env): Promi
   }
 }
 
+/** Makes a call on PostHog now, or once it has loaded. Dropped outside production. */
+function send(call: Queued): void {
+  if (client) call(client);
+  else if (queue && queue.length < QUEUE_LIMIT) queue.push(call);
+}
+
 /** Reports a product event. Does nothing until `startAnalytics` has been called in production. */
 export function track<K extends keyof Events>(name: K, properties: Events[K]): void {
-  if (client) client.capture(name, properties);
-  else if (queue && queue.length < QUEUE_LIMIT) queue.push([name, properties]);
+  send((posthog) => posthog.capture(name, properties));
+}
+
+/**
+ * Names this visit's person after the player, so their events (those before too) show who
+ * played. Called again under another name, the person takes the new one.
+ */
+export function identify(name: string): void {
+  send((posthog) => posthog.identify(visitId, { name }));
 }
 
 /** Whole seconds since `start`, for how long a wait took. */

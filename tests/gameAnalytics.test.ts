@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
-import { track } from "../src/app/analytics.ts";
+import { identify, track } from "../src/app/analytics.ts";
 import { gameReporter } from "../src/app/gameAnalytics.ts";
 import type { GameEvent } from "../src/core/game.ts";
 import { newGame } from "../src/core/game.ts";
@@ -8,8 +8,12 @@ import { type PlayerView, viewFor } from "../src/core/view.ts";
 import type { SessionUpdate } from "../src/net/session.ts";
 import { game } from "./helpers.ts";
 
-vi.mock("../src/app/analytics.ts", () => ({ track: vi.fn<typeof track>() }));
+vi.mock("../src/app/analytics.ts", () => ({
+  identify: vi.fn<typeof identify>(),
+  track: vi.fn<typeof track>(),
+}));
 const tracked = vi.mocked(track);
+const identified = vi.mocked(identify);
 
 const lobby = { code: "abcde", you: "white", players: { white: null, black: null } } as const;
 const fresh = viewFor(newGame(1).state, "white");
@@ -22,7 +26,33 @@ const update = (view: PlayerView | null, events: GameEvent[] = []): SessionUpdat
   events,
 });
 
-beforeEach(() => tracked.mockClear());
+beforeEach(() => {
+  tracked.mockClear();
+  identified.mockClear();
+});
+
+const seated = {
+  ...lobby,
+  players: {
+    white: { name: "Ada", character: "gambler" },
+    black: { name: "Grace", character: "sentinel" },
+  },
+} as const;
+
+test("online, the visit is named after this seat as its game starts, or is returned to", () => {
+  for (const view of [fresh, underWay]) {
+    const report = gameReporter("friend");
+    report({ lobby: seated, view: null, events: [] });
+    report({ lobby: seated, view, events: [] });
+    report({ lobby: seated, view, events: [] });
+  }
+  expect(identified.mock.calls).toEqual([["Ada"], ["Ada"]]);
+});
+
+test("on one screen, nobody is named", () => {
+  gameReporter("local")({ lobby: seated, view: fresh, events: [] });
+  expect(identified).not.toHaveBeenCalled();
+});
 
 test("a fresh game is reported as started once; a return to one under way is not", () => {
   const report = gameReporter("matched");
