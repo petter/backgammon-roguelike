@@ -201,3 +201,14 @@ test("a pick whose offer went unseen leaves the comparison empty", () => {
     picked_rarest: null,
   });
 });
+
+test("The Cut reports one pile choice without inflating normal offer counts", () => {
+  const report = gameReporter("local");
+  report(
+    update({ ...underWay, phase: "split" }, [
+      { type: "cardsOffered", player: "white", cards: ["runaway", "bribe", "charm"] },
+    ]),
+  );
+  report(update(underWay, [{ type: "pileChosen", player: "black", pile: "single" }]));
+  expect(tracked.mock.calls).toEqual([["pile_chosen", { mode: "local", pile: "single" }]]);
+});

@@ -1,29 +1,28 @@
 import { gsap } from "gsap";
 
 import { sfx } from "../audio/sfx.ts";
-import { type Player, pointAt } from "../core/board.ts";
-import { CARDS } from "../core/cards.ts";
-import { diceToPlay, type GameEvent, HAND_LIMIT, legalMoves, possibleMoves } from "../core/game.ts";
+import { type Player } from "../core/board.ts";
+import { diceToPlay, legalMoves, possibleMoves } from "../core/game.ts";
+import { cardTargets, needsTarget } from "../core/targets.ts";
 import { isUntouched, type PlayerView } from "../core/view.ts";
 import type { LobbyView } from "../net/protocol.ts";
 import type { Session, SessionHandlers, SessionUpdate } from "../net/session.ts";
 import type { BoardView } from "../render/board.ts";
 import { CheckersView } from "../render/checkers.ts";
 import { type DiceRoll, type DieSlot, DiceView } from "../render/dice.ts";
-import { shake, tossAll } from "../render/effects.ts";
-import { obstaclesOf, slotPosition } from "../render/layout.ts";
+import { obstaclesOf } from "../render/layout.ts";
 import type { Stage } from "../render/stage.ts";
 import type { Coach } from "../ui/coach.ts";
-import { IMPACT_AT, prefersLessMotion } from "../ui/gameOver.ts";
 import type { Hud } from "../ui/hud.ts";
 import { marksFor } from "../ui/marks.ts";
 import type { RevealView } from "../ui/reveal.ts";
 import type { TableView } from "../ui/table.ts";
 import { rollsByItself } from "./autoRoll.ts";
 import { createAwayTracker } from "./awayTracker.ts";
+import { type Aim, boardChoices, pointChoice } from "./boardChoices.ts";
 import { createCoaching } from "./coaching.ts";
-import { physical, throwFor } from "./diceRolls.ts";
-import { coinReveal, playedReveal, revealFor } from "./reveals.ts";
+import { physical } from "./diceRolls.ts";
+import { createPlayback } from "./gamePlayback.ts";
 
 const byValue = (x: number, y: number) => x - y;
 
@@ -78,11 +77,6 @@ function slotsFor(faces: DOMRect[], count: number): DieSlot[] {
 /** Milliseconds from a turn's roll coming up to the dice being thrown for the player. */
 const AUTO_ROLL_MS = 450;
 
-/** When a revealed card turns up: after the move or throw that set it off has landed. */
-const REVEAL_AT = 0.4;
-/** Between cards revealed by one update, which line up side by side. */
-const REVEAL_STAGGER = 0.25;
-
 const sideOf = (player: Player) => (player === "white" ? 1 : -1);
 
 /**
@@ -96,6 +90,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
   let lobby: LobbyView | null = null;
   let checkers: CheckersView | null = null;
   let selected: number | "bar" | null = null;
+  let aim: Aim | null = null;
   let message = "";
   /** The latest update carried the winning move itself, so the result screen makes an entrance. */
   let justWon = false;
@@ -114,7 +109,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
       // The card pick waits for the coach, so it must come up now. Otherwise the HUD is left
       // alone: this runs on the very press that dismissed the card, and a redraw would
       // replace the hand card that press is about to click.
-      if (shown.phase === "pick") refresh();
+      if (shown.phase === "pick" || shown.phase === "split" || shown.phase === "choose") refresh();
       // So does a roll the dice would make by themselves.
       else autoRoll();
     },
@@ -132,13 +127,6 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
    * however the animation was delayed.
    */
   let rolling = false;
-  /**
-   * Until when, by `performance.now()`, a checker a revealed card sent off is still on its
-   * way. Moving it sooner would cut its trip short, so the board waits.
-   */
-  let heldUntil = 0;
-  /** The board's shake when the game is won, waiting for the result screen to land. */
-  let finale: gsap.core.Tween | null = null;
   /** The throw about to be made for the player, and whether this roll has been asked for. */
   let autoTimer: ReturnType<typeof setTimeout> | undefined;
   let rollAsked = false;
@@ -161,7 +149,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
       pendingThrow = null;
       sfx.diceThrown();
       const played = physical(roll.played ?? roll.thrown);
-      const shown = { ...roll, thrown: roll.dropped ? roll.thrown : physical(roll.thrown), played };
+      const shown = { ...roll, thrown: physical(roll.thrown), played };
       dice.throw(shown, sideOf(player), obstaclesOf(state), Math.random, () => {
         rolling = false;
         sfx.diceSettled();
@@ -188,40 +176,12 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
   const refresh = () => {
     if (!view || !lobby || !checkers) return;
     // Nothing can be done with a roll until the dice have come to rest.
-    const moves = myTurn() && !rolling ? legalMoves(view) : [];
-    if (moves.length > 0 && view.board.bar[view.current] > 0) selected = "bar";
-    if (!moves.some((m) => m.from === selected)) selected = null;
-    const targets = moves.filter((m) => m.from === selected);
-    const { board: state, current } = view;
-    // A checker lands on top of its own colour, or on the felt of an empty point. When it
-    // would hit, it takes the place of the checker that is there now.
-    const landing = (point: number) => {
-      const there = pointAt(state, point);
-      const mine = there.owner === current;
-      return {
-        point,
-        at: slotPosition({ kind: "point", index: point }, mine ? there.count : 0),
-        occupied: !mine && there.count > 0,
-      };
-    };
-    const top = (from: number | "bar") =>
-      from === "bar"
-        ? slotPosition({ kind: "bar", player: current }, state.bar[current] - 1)
-        : slotPosition({ kind: "point", index: from }, pointAt(state, from).count - 1);
-    const reachable = [
-      ...new Set(targets.flatMap((m) => (typeof m.to === "number" ? [m.to] : []))),
-    ];
-    // Until a checker is picked, show which ones can move at all, and which can leave.
-    const movable = selected === null ? [...new Set(moves.map((m) => m.from))] : [];
-    const sources = movable.map((from) => ({ from, at: top(from) }));
-    board.setHints({
-      sources: sources.map((source) => source.at),
-      leaving: sources
-        .filter(({ from }) => moves.some((m) => m.from === from && m.to === "off"))
-        .map((source) => source.at),
-      targets: reachable.map(landing),
-      off: targets.some((m) => m.to === "off"),
-    });
+    const moves = myTurn() && !rolling && !aim ? legalMoves(view) : [];
+    if (!aim) {
+      if (moves.length > 0 && view.board.bar[view.current] > 0) selected = "bar";
+      if (!moves.some((m) => m.from === selected)) selected = null;
+    }
+    board.setHints(boardChoices(view, moves, selected, aim));
     if (selected === null) checkers.lift(null);
     else if (selected === "bar") checkers.lift({ kind: "bar", player: view.current });
     else checkers.lift({ kind: "point", index: selected });
@@ -229,7 +189,8 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
       view,
       lobby,
       myTurn: myTurn(),
-      canEnd: myTurn() && !rolling && view.phase === "move" && moves.length === 0,
+      aim: aim && { card: aim.card, selected: selected !== null },
+      canEnd: myTurn() && !aim && !rolling && view.phase === "move" && moves.length === 0,
       rolling,
       local: options.local,
       message,
@@ -248,142 +209,15 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
     );
   };
 
-  /** Plays events back as animation and returns the line to show for them, if any. */
-  const play = (events: GameEvent[], pieces: CheckersView, next: PlayerView): string => {
-    const you = next.you;
-    let text = "";
-    let quaked = false;
-    /** Board events after a revealed card wait until it has turned face up. */
-    let after = 0;
-    let revealed = 0;
-    /** Dice a card changes wait until the coin that decided how has landed. */
-    let tossed = 0;
-    /** Points where a hit has its own sound, so the hitter's landing there is not heard twice. */
-    const struck = new Set<number>();
-    const whose = (player: Player) =>
-      !options.local && player === you ? "Your" : `${name(player)}'s`;
-    const turnUp = (event: GameEvent) => {
-      const shown = revealFor(event, whose);
-      if (!shown) return 0;
-      return reveal.show(shown, REVEAL_AT + REVEAL_STAGGER * revealed++);
-    };
-    const who = (player: Player) => (!options.local && player === you ? "You" : name(player));
-    /** Holds up a card as it is played, at once: nothing on the board waits for it. */
-    const holdUp = (event: GameEvent) => {
-      const shown = playedReveal(event, who);
-      if (shown) reveal.show(shown, REVEAL_STAGGER * revealed++);
-    };
-    for (const event of events) {
-      if (event.type === "pieceMoved") {
-        const landing = pieces.apply(event);
-        if (event.to === "off") sfx.bearOff(landing.at);
-        else if (!struck.has(event.to)) sfx.checkerLands(landing.at, landing.stacked);
-      } else if (event.type === "hit") {
-        const landing = pieces.apply(event, after);
-        const lands = landing.at;
-        if (after > 0) heldUntil = Math.max(heldUntil, performance.now() + lands * 1000);
-        // The blow lands with the hitter, or as the revealed card that made it turns up.
-        struck.add(event.point);
-        sfx.hit(after > 0 ? after : 0.4, lands);
-        // A quake already shook the board; a second shake would cut it short. A hit a
-        // revealed card made shook the board as the card turned up.
-        if (!quaked && after === 0) shake(stage.world, 0.6, 0.4);
-      } else if (event.type === "cardPlayed") {
-        holdUp(event);
-        text = `${name(event.player)} played ${CARDS[event.card].name}`;
-        sfx.cardPlayed();
-        if (event.card === "quake") {
-          quaked = true;
-          shake(stage.world, 1.4);
-          tossAll(pieces.all());
-          sfx.boardThump(1.4);
-          sfx.clatter(1);
-        }
-      } else if (event.type === "shieldRaised") {
-        sfx.shield();
-      } else if (event.type === "hexCast") {
-        sfx.hexCast();
-        text = `${name(event.player)} is hexed: ${CARDS[event.card].name}`;
-      } else if (event.type === "hexWarded") {
-        const ward = `${name(event.player)}'s ${CARDS[event.ward].name}`;
-        const hex = CARDS[event.card].name;
-        text = event.ward === "mirror" ? `${ward} throws ${hex} back` : `${ward} blocks ${hex}`;
-        sfx.hexWarded();
-      } else if (event.type === "hexStruck") {
-        sfx.hexStruck(turnUp(event));
-        text =
-          event.card === "backstep"
-            ? `Backstep: ${name(event.player)}'s next move goes backwards`
-            : `${CARDS[event.card].name} bites ${name(event.player)}'s roll`;
-      } else if (event.type === "hexLifted") {
-        const freed = event.cards.map((card) => CARDS[card].name).join(" and ");
-        text = `${name(event.player)} is free of ${freed}`;
-        sfx.hexLifted();
-      } else if (event.type === "trapSet") {
-        sfx.trapSet();
-        // In pass-and-play the other player is about to take the device: the trap stays secret.
-        const set = options.local ? { ...event, card: null } : event;
-        holdUp(set);
-        text = set.card
-          ? `${name(set.player)} set ${CARDS[set.card].name}, face down`
-          : `${name(set.player)} set a trap`;
-      } else if (event.type === "trapSprung") {
-        text = `${name(event.player)}'s ${CARDS[event.card].name} springs!`;
-        after = turnUp(event);
-        shake(stage.world, 0.5, after);
-        sfx.trapSprung(after);
-      } else if (event.type === "coinFlipped") {
-        text += event.heads ? ": heads!" : ": tails";
-        const coin = coinReveal(event, whose);
-        if (coin) {
-          const delay = REVEAL_STAGGER * revealed++;
-          tossed = reveal.toss(coin, delay);
-          sfx.coin(event.heads, delay, Math.max(tossed - delay, 0.1));
-        }
-      } else if (event.type === "diceRolled" || event.type === "diceChanged") {
-        // A card changing the dice throws them again, once a coin deciding how has landed.
-        const roll = throwFor(events, event);
-        const delay = event.type === "diceChanged" ? tossed : 0;
-        if (roll) throwDice(roll, event.player, next.board, delay);
-        if (event.type === "diceChanged" && event.doubled && text) text += ": doubles!";
-      } else if (event.type === "turnEnded") {
-        settleDice(null);
-        // Online, the wait is over: the player may have looked away.
-        if (!options.local && event.next === you) sfx.yourTurn();
-        else sfx.turnEnded();
-      } else if (event.type === "cardsOffered" && event.cards) {
-        sfx.cardsDealt(event.cards.length);
-      } else if (event.type === "handFull") {
-        // A notice, not the message line: the roll that follows by itself would clear that.
-        hud.notify(`${whose(event.player)} hand is full (${HAND_LIMIT} cards): no pick this turn`);
-      } else if (event.type === "cardPicked") {
-        sfx.cardFlick();
-        if (event.player !== you) text = `${name(event.player)} picked a card`;
-      } else if (event.type === "rematchOffered" && event.player !== you) {
-        sfx.rematchOffered();
-      } else if (event.type === "gameWon") {
-        const victory = options.local || event.winner === you;
-        sfx.result(victory, prefersLessMotion() ? 0.15 : IMPACT_AT);
-        // The board takes the blow when the result screen's crest strikes down.
-        finale?.kill();
-        if (!prefersLessMotion()) {
-          finale = gsap.delayedCall(IMPACT_AT, () => {
-            shake(stage.world, 1.8);
-            tossAll(pieces.all(), 1.8);
-          });
-        }
-      } else if (event.type === "gameStarted") {
-        // A rematch: everything goes back to the starting position.
-        finale?.kill();
-        reveal.clear();
-        pieces.reset(next.board);
-        settleDice(null);
-        sfx.matchStarted();
-        text = `New game: ${name(event.first)} starts`;
-      }
-    }
-    return text;
-  };
+  const playback = createPlayback({
+    stage,
+    hud,
+    reveal,
+    local: options.local,
+    name,
+    throwDice,
+    settleDice,
+  });
 
   const onUpdate = (update: SessionUpdate) => {
     lobby = update.lobby;
@@ -409,7 +243,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
     message = "";
     justWon = update.events.some((event) => event.type === "gameWon");
     if (checkers) {
-      message = play(update.events, checkers, update.view);
+      message = playback.play(update.events, checkers, update.view);
     } else {
       checkers = new CheckersView(update.view.board);
       stage.world.add(checkers.group);
@@ -433,6 +267,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
     if (update.view.phase !== "roll") rollAsked = false;
     coaching.update(view, update.view, starting || rematched);
     view = update.view;
+    aim = null;
     selected = null;
     refresh();
     const other: Player = update.view.you === "white" ? "black" : "white";
@@ -478,10 +313,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
     cancelAutoRoll();
     session.send({ type: "roll" });
   };
-  /**
-   * Nothing is decided before the roll unless a card can be played first, so the dice are
-   * thrown for the player a moment after their roll comes up. Not while a guide is up.
-   */
+  /** Leave the throw until the draft and any guide have finished. */
   function autoRoll() {
     if (autoTimer !== undefined || rollAsked || offline || !view || coaching.active()) return;
     if (!rollsByItself(view)) return;
@@ -492,13 +324,31 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
     }, AUTO_ROLL_MS);
   }
   const end = () => {
-    if (myTurn() && !rolling && view?.phase === "move") session.send({ type: "endTurn" });
+    if (!aim && myTurn() && !rolling && view?.phase === "move") session.send({ type: "endTurn" });
+  };
+  const cancelAim = () => {
+    aim = null;
+    selected = null;
+    refresh();
   };
   hud.actions = {
     onRoll: roll,
     onEnd: end,
     onPlay: (index) => {
-      if (!rolling) session.send({ type: "playCard", index });
+      if (!view || rolling || !myTurn()) return;
+      const card = view.hand[index];
+      if (!card || !needsTarget(card)) return session.send({ type: "playCard", index });
+      aim = { card, index, choices: cardTargets(view, card) };
+      selected = null;
+      sfx.select();
+      refresh();
+    },
+    onCancel: cancelAim,
+    onSplit: (index) => session.send({ type: "splitOffer", index }),
+    onChoose: (pile) => session.send({ type: "choosePile", pile }),
+    onBet: () => {
+      if (aim?.card === "daredevil" && typeof selected === "number")
+        session.send({ type: "playCard", index: aim.index, point: selected });
     },
     onBlocked: (reason) => {
       sfx.denied();
@@ -518,8 +368,19 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
     "pointerdown",
     (event) => {
       if (!view || !myTurn() || view.phase !== "move") return;
-      if (rolling || performance.now() < heldUntil) return;
+      if (rolling || playback.held()) return;
       const target = stage.pick(event.clientX, event.clientY);
+      if (aim) {
+        const choice = pointChoice(aim, selected, target?.kind === "point" ? target.index : null);
+        if (choice !== null && typeof choice === "object") {
+          session.send({ type: "playCard", index: aim.index, ...choice });
+          return;
+        }
+        selected = choice;
+        if (selected !== null) sfx.select();
+        refresh();
+        return;
+      }
       const moves = legalMoves(view);
 
       if (selected !== null && target && target.kind !== "bar") {
@@ -549,11 +410,14 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
         possibleMoves(view).some((m) => m.from === from)
       ) {
         sfx.denied();
-        hud.notify(
-          diceToPlay(view) === 1
-            ? "You must play the higher die when only one can be played"
-            : "You must use as many dice as you can; moving that checker first would waste one",
-        );
+        if (view.running !== null && moves.some((m) => m.from === view?.running))
+          hud.notify("Runaway · Move the checker with the red ring first");
+        else
+          hud.notify(
+            diceToPlay(view) === 1
+              ? "You must play the higher die when only one can be played"
+              : "Moving that checker first would waste a die. Use as many dice as you can.",
+          );
       }
       refresh();
     },
@@ -564,6 +428,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
     "keydown",
     (event) => {
       if (event.repeat || event.target instanceof HTMLInputElement) return;
+      if (event.code === "Escape" && aim) return cancelAim();
       // A focused button keeps its own keys: Space and Enter press it, as on any page.
       // Without this, Space on a focused card would roll instead of picking or playing it.
       const onButton = event.target instanceof HTMLButtonElement && !event.target.disabled;
@@ -585,7 +450,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
     cancelAutoRoll();
     away.stop();
     coaching.stop();
-    finale?.kill();
+    playback.stop();
     reveal.clear();
     table.clear();
     session.close();

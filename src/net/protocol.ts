@@ -1,6 +1,6 @@
-import type { Player } from "../core/board.ts";
+import { POINT_COUNT, type Player } from "../core/board.ts";
 import type { CharacterId } from "../core/characters.ts";
-import type { Command, GameEvent } from "../core/game.ts";
+import { type Command, type GameEvent, OFFER_SIZE } from "../core/game.ts";
 import type { PlayerView } from "../core/view.ts";
 
 export const CODE_LENGTH = 5;
@@ -159,8 +159,21 @@ function parseCommand(raw: unknown): Command | null {
     case "rematch":
       return { type: c.type };
     case "pickCard":
-    case "playCard":
       return isIndex(c.index) ? { type: c.type, index: c.index } : null;
+    case "splitOffer":
+      return isIndex(c.index) && c.index < OFFER_SIZE ? { type: c.type, index: c.index } : null;
+    case "choosePile":
+      return c.pile === "single" || c.pile === "pair" ? { type: c.type, pile: c.pile } : null;
+    case "playCard": {
+      if (!isIndex(c.index)) return null;
+      const play: Command = { type: c.type, index: c.index };
+      if (c.point === undefined && c.to === undefined) return play;
+      if (!isIndex(c.point) || c.point >= POINT_COUNT) return null;
+      play.point = c.point;
+      if (c.to === undefined) return play;
+      if (!isIndex(c.to) || c.to >= POINT_COUNT) return null;
+      return { ...play, to: c.to };
+    }
     case "move": {
       const from = c.from === "bar" || isIndex(c.from) ? c.from : null;
       const to = c.to === "off" || isIndex(c.to) ? c.to : null;

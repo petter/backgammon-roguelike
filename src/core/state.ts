@@ -1,8 +1,8 @@
 import type { BoardEvent, BoardState, Player } from "./board.ts";
 import type { CardId, HexId, TrapId, WardId } from "./cards.ts";
 
-/** `pick`: choose one offered card. `roll`: roll the dice. `move`: play checkers and cards. */
-export type Phase = "pick" | "roll" | "move" | "over";
+/** During The Cut, the turn owner splits, then the caster chooses. */
+export type Phase = "pick" | "split" | "choose" | "roll" | "move" | "over";
 
 /** How a finished game ended: normal bear-off, or victory claimed after the opponent left. */
 export type WinReason = "bearOff" | "abandoned";
@@ -29,19 +29,19 @@ export interface GameState {
   cards: Record<Player, PlayerCards>;
   /** A shielded player's checkers cannot be hit. Lasts until their next turn. */
   shielded: Record<Player, boolean>;
-  /**
-   * Hexes cast on each player, oldest first. They bite when that player next rolls, and are
-   * spent then, except Shackles of Greed, which stays until broken or lifted. Public.
-   */
+  /** Hexes waiting to bite on each player’s next roll. */
   hexes: Record<Player, HexId[]>;
   /** Wards standing in front of each player, waiting for the next hex. Public. */
   wards: Record<Player, WardId[]>;
   /** Traps each player has set face down. Secret: the opponent learns only how many. */
   traps: Record<Player, TrapId[]>;
-  /** Keen Eye promises two picks from four when both cards will fit. */
-  extraOffer: Record<Player, boolean>;
-  /** Unpaid bonus dice in games saved under the previous Curse Eater rules. */
-  bonusDice: Record<Player, number>;
+  /** The Cut waits for room in both hands. Only a split offer is public. */
+  cut: { by: Player; single: number | null } | null;
+  /** Point of each player's Daredevil bet and pending Runaway hex. */
+  dare: Record<Player, number | null>;
+  runners: Record<Player, number | null>;
+  /** The current player's forced checker, separate from a reflected hex for next turn. */
+  running: number | null;
   /** Lead Weight pays the stolen pips out as one extra die on the next roll. */
   stolenPips: Record<Player, number>;
   /** A Backstep hex has bitten: the player's next checker move must go backwards if it can. */
@@ -62,9 +62,11 @@ export interface GameState {
 
 export type Command =
   | { type: "pickCard"; index: number }
+  | { type: "splitOffer"; index: number }
+  | { type: "choosePile"; pile: "single" | "pair" }
   | { type: "roll" }
   | { type: "move"; from: number | "bar"; to: number | "off"; die: number }
-  | { type: "playCard"; index: number }
+  | { type: "playCard"; index: number; point?: number; to?: number }
   | { type: "endTurn" }
   /** Claims victory once the opponent has been disconnected past the grace period. */
   | { type: "claimVictory" }
@@ -90,8 +92,9 @@ export type GameEvent =
   | { type: "hexWarded"; player: Player; card: HexId; ward: WardId }
   /** A hex bit `player` as they rolled. */
   | { type: "hexStruck"; player: Player; card: HexId }
-  /** Hexes left `player`: lifted by a ward card, or Shackles broken by a hit or doubles. */
-  | { type: "hexLifted"; player: Player; cards: HexId[] }
+  | { type: "offerSplit"; player: Player; single: number }
+  | { type: "pileChosen"; player: Player; pile: "single" | "pair" }
+  | { type: "dareWon"; player: Player; point: number }
   /** `player` set a trap face down. `card` is `null` once redacted for the opponent. */
   | { type: "trapSet"; player: Player; card: TrapId | null }
   /** `player`'s trap sprang and is revealed. */
@@ -114,11 +117,11 @@ export class GameError extends Error {}
 /** The public facts that decide which checker moves are legal. */
 export type TurnInfo = Pick<
   GameState,
-  "board" | "current" | "dice" | "phase" | "shielded" | "reversing"
+  "board" | "current" | "dice" | "phase" | "shielded" | "reversing" | "running"
 >;
 
 /** The public facts that decide whether a card can be played, beside the player's own traps. */
-export type CardTurn = TurnInfo & Pick<GameState, "hexes" | "wards" | "extraOffer">;
+export type CardTurn = TurnInfo & Pick<GameState, "hexes" | "wards" | "cut">;
 
 /** Replaces one player's entry in a two-player record. */
 export function withPlayer<T>(

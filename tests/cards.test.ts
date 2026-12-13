@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { emptyBoard, initialBoard, place } from "../src/core/board.ts";
-import type { CardId } from "../src/core/cards.ts";
 import {
   applyCommand,
   cardBlock,
@@ -88,62 +87,6 @@ describe("hexes", () => {
     const state = game({ cards: hand("white", "leadWeight"), hexes: hexed(["leadWeight"]) });
     expect(cardBlock(state, "leadWeight", [])).toBe("They are already under Lead Weight");
     expect(() => play(state)).toThrow(GameError);
-  });
-
-  it("Cracked Dice keeps the lowest two of four and never makes doubles", () => {
-    for (let seed = 0; seed < 200; seed++) {
-      const { state, events } = roll(blackRolls({ hexes: hexed(["crackedDice"]), rng: seed }));
-      const shown = events.find((e) => e.type === "diceRolled");
-      if (shown?.type !== "diceRolled") throw new Error("no roll");
-      expect(shown.dice).toHaveLength(4);
-      expect(state.dice).toEqual(shown.dice.toSorted((x, y) => x - y).slice(0, 2));
-      expect(state.hexes.black).toEqual([]);
-    }
-  });
-
-  describe("Shackles of Greed", () => {
-    it("taxes the highest die once per card, down to one, and stays", () => {
-      const [a, b] = pairFrom(plainSeed);
-      for (let count = 0; count <= 5; count++) {
-        const held = Array.from({ length: count }, (): CardId => "charm");
-        const { state } = roll(
-          blackRolls({ hexes: hexed(["shackles"]), rng: plainSeed, cards: hand("black", ...held) }),
-        );
-        const taxed = Math.max(1, Math.max(a, b) - count);
-        expect(state.dice.toSorted(byValue)).toEqual([Math.min(a, b), taxed].toSorted(byValue));
-        expect(state.hexes.black).toEqual(["shackles"]);
-      }
-    });
-
-    it("breaks on natural doubles, which are kept whole", () => {
-      const [a] = pairFrom(doublesSeed);
-      const { state, events } = roll(blackRolls({ hexes: hexed(["shackles"]), rng: doublesSeed }));
-      expect(state.dice).toEqual([a, a, a, a]);
-      expect(state.hexes.black).toEqual([]);
-      expect(events).toContainEqual({ type: "hexLifted", player: "black", cards: ["shackles"] });
-    });
-
-    it("breaks when the shackled player hits the caster", () => {
-      const board = emptyBoard();
-      place(board, "black", 0, 1);
-      place(board, "white", 3, 1);
-      const state = game({ current: "black", board, dice: [3], hexes: hexed(["shackles"]) });
-      const after = applyCommand(state, "black", { type: "move", from: 0, to: 3, die: 3 });
-      expect(after.state.hexes.black).toEqual([]);
-      expect(after.state.board.bar.white).toBe(1);
-    });
-
-    it("breaks when the shackled player hits with Quake", () => {
-      const board = emptyBoard();
-      place(board, "white", 20, 1);
-      const state = game({
-        current: "black",
-        board,
-        hexes: hexed(["shackles"]),
-        cards: hand("black", "quake"),
-      });
-      expect(play(state).state.hexes.black).toEqual([]);
-    });
   });
 
   describe("Backstep", () => {
@@ -254,13 +197,13 @@ describe("wards", () => {
   it("keeps a face-up Glass Mirror from an older game working", () => {
     const state = game({
       current: "black",
-      cards: hand("black", "crackedDice"),
+      cards: hand("black", "backstep"),
       wards: { white: ["mirror"], black: [] },
     });
     const { state: after, events } = play(state);
-    expect(after.hexes).toEqual({ white: [], black: ["crackedDice"] });
+    expect(after.hexes).toEqual({ white: [], black: ["backstep"] });
     expect(after.wards.white).toEqual([]);
-    expect(events).toContainEqual({ type: "hexCast", player: "black", card: "crackedDice" });
+    expect(events).toContainEqual({ type: "hexCast", player: "black", card: "backstep" });
   });
 
   it("sets Glass Mirror secretly and reveals it once when a hex rebounds", () => {
@@ -305,95 +248,6 @@ describe("wards", () => {
     expect(cardBlock(state, "mirror", [])).toBe("You already have Glass Mirror set");
     expect(cardBlock(state, "horseshoe", [])).toBeNull();
   });
-
-  describe("Sage Smoke", () => {
-    it("lifts the oldest hex before rolling", () => {
-      const state = blackRolls({
-        hexes: hexed(["crackedDice", "leadWeight"]),
-        cards: hand("black", "sageSmoke"),
-      });
-      const after = play(state).state;
-      expect(after.hexes.black).toEqual(["leadWeight"]);
-      expect(after.phase).toBe("roll");
-    });
-
-    it("lifts a Backstep that is biting now", () => {
-      const state = game({
-        current: "black",
-        dice: [2, 3],
-        reversing: true,
-        cards: hand("black", "sageSmoke"),
-      });
-      expect(play(state).state.reversing).toBe(false);
-    });
-
-    it("gives an exact two when clear, even after spending the last die", () => {
-      const state = game({ cards: hand("white", "sageSmoke") });
-      expect(play(state).state.dice).toEqual([2]);
-      expect(play({ ...state, dice: [2, 5] }).state.dice).toEqual([2, 5, 2]);
-    });
-
-    it("lifts a biting Backstep without touching one that rebounded this turn", () => {
-      const state = game({
-        reversing: true,
-        hexes: { white: ["backstep"], black: [] },
-        cards: hand("white", "sageSmoke"),
-      });
-      const after = play(state).state;
-      expect(after.reversing).toBe(false);
-      expect(after.hexes.white).toEqual(["backstep"]);
-    });
-
-    it("has nothing to do before rolling when no hex is on you", () => {
-      expect(cardBlock(game({ phase: "roll" }), "sageSmoke", [])).toBe(
-        "You have no hex. Play after rolling",
-      );
-    });
-  });
-
-  describe("Curse Eater", () => {
-    it("before rolling, lifts every hex without changing the roll", () => {
-      const state = blackRolls({
-        hexes: hexed(["leadWeight", "shackles"]),
-        cards: hand("black", "curseEater"),
-        rng: plainSeed,
-      });
-      const eaten = play(state).state;
-      expect(eaten.hexes.black).toEqual([]);
-      expect(roll(eaten).state.dice).toEqual(pairFrom(plainSeed));
-    });
-
-    it("prioritizes your own hexes including a live Backstep", () => {
-      const state = game({
-        dice: [4, 2],
-        reversing: true,
-        hexes: { white: ["shackles"], black: ["leadWeight"] },
-        cards: hand("white", "curseEater"),
-      });
-      const after = play(state).state;
-      expect(after.hexes.white).toEqual([]);
-      expect(after.reversing).toBe(false);
-      expect(after.hexes.black).toEqual(["leadWeight"]);
-      expect(after.dice).toEqual([4, 2]);
-    });
-
-    it("can give up their oldest hex after rolling for a six, without making doubles", () => {
-      const state = game({
-        dice: [6],
-        hexes: hexed(["shackles", "backstep"]),
-        cards: hand("white", "curseEater"),
-      });
-      expect(() => play({ ...state, phase: "roll" })).toThrow("Play after rolling");
-      const { state: after, events } = play(state);
-      expect(after.hexes.black).toEqual(["backstep"]);
-      expect(after.dice).toEqual([6, 6]);
-      expect(events).toContainEqual({ type: "hexLifted", player: "black", cards: ["shackles"] });
-    });
-
-    it("needs a hex to eat", () => {
-      expect(cardBlock(game(), "curseEater", [])).toBe("Curse Eater needs a hex on either player");
-    });
-  });
 });
 
 describe("traps", () => {
@@ -427,12 +281,11 @@ describe("traps", () => {
     expect(events).toContainEqual({ type: "trapSprung", player: "white", card: "looseBoard" });
   });
 
-  it("Loose Board also springs on doubles made by Second Wind, still breaking Shackles", () => {
+  it("Loose Board also springs on doubles made by Second Wind", () => {
     const state = game({
       current: "black",
       dice: [6, 2],
       rng: doublesSeed,
-      hexes: hexed(["shackles"]),
       cards: hand("black", "reroll"),
       traps: { white: ["looseBoard"], black: [] },
     });

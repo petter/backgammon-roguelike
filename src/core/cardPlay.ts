@@ -1,6 +1,5 @@
 import {
   applyMove,
-  type BoardEvent,
   type BoardState,
   cloneBoard,
   enemiesAtHome,
@@ -21,11 +20,13 @@ import {
   type TrapId,
   type WardId,
 } from "./cards.ts";
+import { legalMoves } from "./moves.ts";
 import { createRng, rollDie } from "./rng.ts";
 import {
   asDoubles,
   type CardTurn,
   cloneCards,
+  type Command,
   type GameEvent,
   GameError,
   type GameState,
@@ -33,6 +34,7 @@ import {
   type Result,
   withPlayer,
 } from "./state.ts";
+import { cardTargets, moveByCard, needsTarget, trackCheckers } from "./targets.ts";
 
 function sorted(dice: number[]): string {
   return dice.toSorted((a, b) => a - b).join(",");
@@ -40,11 +42,6 @@ function sorted(dice: number[]): string {
 
 function flipped(dice: number[]): number[] {
   return dice.toSorted((a, b) => a - b).map((die, index) => (index < 2 ? 7 - die : die));
-}
-
-/** Whether a hex is on the player, waiting or (Backstep) biting now. */
-function hexed(turn: CardTurn, player: Player): boolean {
-  return turn.hexes[player].length > 0 || (turn.reversing && turn.current === player);
 }
 
 /**
@@ -58,16 +55,25 @@ export function cardBlock(turn: CardTurn, card: CardId, traps: readonly TrapId[]
   const them = opponent(me);
   const { name } = CARDS[card];
 
-  // Lifting a hex may come before the roll, while the hex still waits to bite.
-  if (card === "sageSmoke" || card === "curseEater") {
-    if (turn.phase !== "roll" && turn.phase !== "move") return "Pick a card first";
-    if (card === "curseEater" && !hexed(turn, me) && !hexed(turn, them))
-      return "Curse Eater needs a hex on either player";
-    if (turn.phase === "roll" && !hexed(turn, me)) return "You have no hex. Play after rolling";
-    return null;
-  }
   if (turn.phase !== "move") return "Roll before playing a card";
-  if (isHex(card)) return turn.hexes[them].includes(card) ? `They are already under ${name}` : null;
+  if (isHex(card) && turn.hexes[them].includes(card)) return `They are already under ${name}`;
+  if (needsTarget(card)) {
+    if (cardTargets(turn, card).length) return null;
+    switch (card) {
+      case "tandem":
+        return "You need a pair that can move forward to an empty point";
+      case "bribe":
+        if (turn.shielded[them]) return "Their Bulwark blocks Bribe";
+        if (turn.board.bar[me] || turn.board.bar[them]) return "Both players must be off the bar";
+        return "You need a die that can move an enemy without hitting or bearing off";
+      case "daredevil":
+        if (turn.shielded[me]) return "Your Bulwark protects every blot";
+        return "Finish your moves with a blot outside home they can hit in one die";
+      case "runaway":
+        return "No enemy checker on the board";
+    }
+  }
+  if (isHex(card)) return null;
   if (isTrap(card)) {
     if (traps.includes(card) || (card === "mirror" && turn.wards[me].includes(card))) {
       return `You already have ${name} set`;
@@ -96,14 +102,21 @@ export function cardBlock(turn: CardTurn, card: CardId, traps: readonly TrapId[]
       return turn.wards[me].includes(card) ? `Your ${name} is already standing` : null;
     case "chisel":
       return turn.dice.length > 0 ? null : "Chisel needs a die left to split";
-    case "quietStep":
+    case "quietStep": {
       if (turn.board.bar[me] > 0) return "Enter your checkers from the bar first";
       if (turn.reversing) return "Backstep first. Make a checker move before Quiet Step";
-      return quietStep(turn.board, me)
-        ? null
-        : "Your back checker needs an ally within 8 points ahead";
-    case "keenEye":
-      return turn.extraOffer[me] ? "Keen Eye is already on your next pick" : null;
+      const move = quietStep(turn.board, me);
+      if (!move) return "Your back checker needs an ally within 8 points ahead";
+      if (
+        turn.running !== null &&
+        move.from !== turn.running &&
+        legalMoves(turn).some((m) => m.from === turn.running)
+      )
+        return "Move your Runaway first";
+      return null;
+    }
+    case "theCut":
+      return turn.cut ? "The Cut is already waiting for an offer" : null;
     case "coinToss":
       return turn.dice.length > 0 ? null : "Coin Toss needs a die left to stake";
     case "flipBones":
@@ -127,7 +140,7 @@ function spring(next: GameState, owner: Player, trap: TrapId, events: GameEvent[
   events.push({ type: "trapSprung", player: owner, card: trap });
 }
 
-/** Only a rolled pair makes doubles. It breaks Shackles even on a Loose Board. */
+/** Only a rolled pair makes doubles. */
 function settleDice(next: GameState, dice: number[], events: GameEvent[]): boolean {
   next.dice = asDoubles(dice);
   if (next.dice === dice) return false;
@@ -136,28 +149,7 @@ function settleDice(next: GameState, dice: number[], events: GameEvent[]): boole
     spring(next, them, "looseBoard", events);
     next.dice = [...dice, 1];
   }
-  if (next.hexes[next.current].includes("shackles")) {
-    liftHexes(next, next.current, ["shackles"], events);
-  }
   return true;
-}
-
-function liftHexes(next: GameState, player: Player, cards: HexId[], events: GameEvent[]): void {
-  if (cards.length === 0) return;
-  next.hexes = withPlayer(
-    next.hexes,
-    player,
-    next.hexes[player].filter((hex) => !cards.includes(hex)),
-  );
-  events.push({ type: "hexLifted", player, cards });
-}
-
-/** Hitting one of the opponent's checkers breaks the Shackles of Greed on the player on turn. */
-export function breakShackles(next: GameState, hits: BoardEvent[], events: GameEvent[]): void {
-  const me = next.current;
-  const them = opponent(me);
-  if (!hits.some((event) => event.type === "hit" && event.player === them)) return;
-  if (next.hexes[me].includes("shackles")) liftHexes(next, me, ["shackles"], events);
 }
 
 /**
@@ -180,8 +172,6 @@ export function counterpunch(next: GameState, point: number, events: GameEvent[]
   spring(next, them, "counterpunch", events);
   next.board = board;
   events.push({ type: "hit", player: me, point });
-  // Sending the caster to the bar is hitting them: it breaks the defender's Shackles.
-  if (next.hexes[them].includes("shackles")) liftHexes(next, them, ["shackles"], events);
 }
 
 /** Whether the player has checkers on the bar and no die could bring one in. */
@@ -190,10 +180,7 @@ function shutOut(board: BoardState, player: Player): boolean {
   return [1, 2, 3, 4, 5, 6].every((die) => legalMovesForDie(board, player, die).length === 0);
 }
 
-/**
- * Resolve the roll before adding any bonus dice. Cracked Dice replaces the normal throw.
- * Shackles taxes the hand first, then Lead Weight takes half of one remaining high die.
- */
+/** Resolve natural doubles and traps before stealing pips or adding a banked die. */
 export function rollDice(state: GameState): Result {
   const player = state.current;
   const rng = createRng(state.rng);
@@ -202,23 +189,14 @@ export function rollDice(state: GameState): Result {
   const events: GameEvent[] = [];
   const struck = (card: HexId) => events.push({ type: "hexStruck", player, card });
 
-  let shown: number[];
-  if (hexes.includes("crackedDice")) {
-    shown = [rollDie(rng), rollDie(rng), rollDie(rng), rollDie(rng)];
-    events.push({ type: "diceRolled", player, dice: shown });
-    struck("crackedDice");
-    next.dice = shown.toSorted((a, b) => a - b).slice(0, 2);
-  } else {
-    const pair = [rollDie(rng), rollDie(rng)];
-    shown = asDoubles(pair);
-    events.push({ type: "diceRolled", player, dice: shown });
-    settleDice(next, pair, events);
-  }
-
-  const kept = next.hexes[player].filter((hex) => hex === "shackles");
-  if (kept.length > 0) {
-    struck("shackles");
-    next.dice = lowerHighest(next.dice, state.cards[player].hand.length);
+  const pair = [rollDie(rng), rollDie(rng)];
+  const shown = asDoubles(pair);
+  events.push({ type: "diceRolled", player, dice: shown });
+  settleDice(next, pair, events);
+  if (hexes.includes("runaway")) {
+    struck("runaway");
+    next.running = state.runners[player];
+    next.runners = withPlayer(state.runners, player, null);
   }
   if (hexes.includes("leadWeight")) {
     struck("leadWeight");
@@ -230,19 +208,16 @@ export function rollDice(state: GameState): Result {
     struck("backstep");
     next.reversing = true;
   }
-  const bonus = state.bonusDice[player];
-  if (bonus > 0) next.dice = [...next.dice, ...Array.from({ length: bonus }, () => rollDie(rng))];
   const banked = state.stolenPips[player];
   if (banked > 0) {
     next.dice = [...next.dice, banked];
     next.stolenPips = withPlayer(next.stolenPips, player, 0);
   }
 
-  if (hexes.includes("crackedDice") || sorted(next.dice) !== sorted(shown)) {
+  if (sorted(next.dice) !== sorted(shown)) {
     events.push({ type: "diceChanged", player, dice: next.dice, doubled: false });
   }
-  next.hexes = withPlayer(state.hexes, player, kept);
-  next.bonusDice = withPlayer(state.bonusDice, player, 0);
+  next.hexes = withPlayer(state.hexes, player, []);
   next.rng = rng.state;
   return { state: next, events };
 }
@@ -260,7 +235,7 @@ function useWard(next: GameState, player: Player, ward: WardId, hex: HexId, even
  * Casts a hex at the caster's opponent. A mirror sends it back to the caster, where only a
  * horseshoe can stop it: mirrors do not volley. A horseshoe blocks it outright.
  */
-function castHex(next: GameState, hex: HexId, events: GameEvent[]): void {
+function castHex(next: GameState, hex: HexId, events: GameEvent[], point?: number): void {
   const caster = next.current;
   let target = opponent(caster);
   if (next.traps[target].includes("mirror")) {
@@ -277,17 +252,36 @@ function castHex(next: GameState, hex: HexId, events: GameEvent[]): void {
   }
   // A hex rebounding onto a caster already under it has nothing to add.
   if (next.hexes[target].includes(hex)) return;
+  if (hex === "runaway") {
+    // A reflection always catches the caster's rearmost checker.
+    const mine = (p: BoardState["points"][number]) => p.owner === caster;
+    const back =
+      caster === "white"
+        ? next.board.points.findLastIndex(mine)
+        : next.board.points.findIndex(mine);
+    const at = target === caster ? back : point;
+    if (at === undefined || at < 0) return;
+    next.runners = withPlayer(next.runners, target, at);
+  }
   next.hexes = withPlayer(next.hexes, target, [...next.hexes[target], hex]);
   events.push({ type: "hexCast", player: target, card: hex });
 }
 
-export function playCard(state: GameState, index: number): Result {
+export function playCard(
+  state: GameState,
+  { index, point, to }: Extract<Command, { type: "playCard" }>,
+): Result {
   const player = state.current;
   const mine = cloneCards(state.cards[player]);
   const card = mine.hand[index];
   if (card === undefined) throw new GameError("No such card in hand");
   const blocked = cardBlock(state, card, state.traps[player]);
   if (blocked) throw new GameError(blocked);
+  if (needsTarget(card)) {
+    if (!cardTargets(state, card).some((target) => target.point === point && target.to === to))
+      throw new GameError("Choose a highlighted checker or destination");
+  } else if (point !== undefined || to !== undefined)
+    throw new GameError("This card needs no target");
   mine.hand.splice(index, 1);
 
   const rng = createRng(state.rng);
@@ -309,7 +303,14 @@ export function playCard(state: GameState, index: number): Result {
   const lowest = () => state.dice.indexOf(Math.min(...state.dice));
 
   if (isHex(card)) {
-    castHex(next, card, events);
+    castHex(next, card, events, point);
+  } else if (card === "tandem" || card === "bribe") {
+    if (point === undefined || to === undefined)
+      throw new GameError("Choose a source and destination");
+    moveByCard(next, card, point, to, events);
+  } else if (card === "daredevil") {
+    if (point === undefined) throw new GameError("Choose a threatened blot");
+    next.dare = withPlayer(next.dare, player, point);
   } else if (card === "reroll") {
     dice = state.dice.map(() => rollDie(rng));
   } else if (card === "loaded") {
@@ -323,7 +324,6 @@ export function playCard(state: GameState, index: number): Result {
     const swept = sweepHome(state.board, player);
     next.board = swept.board;
     events.push(...swept.events);
-    breakShackles(next, swept.events, events);
   } else if (card === "horseshoe" && !state.board.bar[player]) {
     next.wards = withPlayer(state.wards, player, [...state.wards[player], card]);
   } else if (card === "horseshoe" || card === "quietStep") {
@@ -334,24 +334,6 @@ export function playCard(state: GameState, index: number): Result {
       next.board = moved.board;
       events.push(...moved.events);
     }
-  } else if (card === "sageSmoke" || card === "curseEater") {
-    // A Backstep biting now is lifted apart from the hexes still waiting, which may include
-    // another Backstep that rebounded this turn.
-    const waiting = state.hexes[player];
-    if (state.reversing) {
-      next.reversing = false;
-      events.push({ type: "hexLifted", player, cards: ["backstep"] });
-    }
-    if (hexed(state, player)) {
-      if (card === "curseEater") liftHexes(next, player, [...waiting], events);
-      else if (!state.reversing) liftHexes(next, player, waiting.slice(0, 1), events);
-    } else if (card === "curseEater") {
-      const them = opponent(player);
-      liftHexes(next, them, state.hexes[them].slice(0, 1), events);
-      dice = [...state.dice, 6];
-    } else {
-      dice = [...state.dice, 2];
-    }
   } else if (card === "chisel") {
     const high = Math.max(...state.dice);
     const total = high + 1;
@@ -361,8 +343,8 @@ export function playCard(state: GameState, index: number): Result {
       Math.ceil(total / 2),
       Math.floor(total / 2),
     );
-  } else if (card === "keenEye") {
-    next.extraOffer = withPlayer(state.extraOffer, player, true);
+  } else if (card === "theCut") {
+    next.cut = { by: player, single: null };
   } else if (card === "coinToss") {
     const heads = rng.int(2) === 0;
     events.push({ type: "coinFlipped", player, heads });
@@ -371,6 +353,7 @@ export function playCard(state: GameState, index: number): Result {
     dice = flipped(state.dice);
   }
 
+  trackCheckers(next, events);
   if (dice) {
     next.dice = dice;
     const doubled = (card === "reroll" || card === "charm") && settleDice(next, dice, events);

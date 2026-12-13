@@ -7,9 +7,7 @@ export const physical = (values: number[]) =>
 
 /** Effects resolved as part of the throw, before any card can be played. */
 const biting = (event: GameEvent | undefined) =>
-  event?.type === "hexStruck" ||
-  event?.type === "hexLifted" ||
-  (event?.type === "trapSprung" && event.card === "looseBoard");
+  event?.type === "hexStruck" || (event?.type === "trapSprung" && event.card === "looseBoard");
 
 /**
  * The change hexes made to a roll as it was thrown: the `diceChanged` that follows `rolled`
@@ -39,10 +37,7 @@ export function bitesRoll(events: GameEvent[], changed: GameEvent): boolean {
 export function throwFor(events: GameEvent[], event: GameEvent): DiceRoll | null {
   if (event.type === "diceRolled") {
     const played = rollBitten(events, event)?.dice;
-    // Four identical faces can be natural doubles or four actual dice under Cracked Dice.
-    const next = events[events.indexOf(event) + 1];
-    const dropped = next?.type === "hexStruck" && next.card === "crackedDice" ? 2 : 0;
-    return { thrown: event.dice, played, dropped };
+    return { thrown: event.dice, played };
   }
   if (event.type === "diceChanged" && !bitesRoll(events, event)) return { thrown: event.dice };
   return null;

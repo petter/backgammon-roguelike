@@ -66,7 +66,7 @@ export function gameReporter(mode: GameMode): (update: SessionUpdate) => void {
     seen = true;
     const mine = (player: Player) => mode === "local" || player === view.you;
     for (const event of events) {
-      if (event.type === "cardsOffered" && event.cards) {
+      if (event.type === "cardsOffered" && event.cards && view.phase !== "split") {
         offers[event.player] = event.cards;
         if (mine(event.player)) {
           const moment = momentOf(mode, view, event.player);
@@ -74,6 +74,8 @@ export function gameReporter(mode: GameMode): (update: SessionUpdate) => void {
             track("card_offered", { ...moment, card, rarity: rarityOf(card) });
           }
         }
+      } else if (event.type === "pileChosen" && mine(event.player)) {
+        track("pile_chosen", { mode, pile: event.pile });
       } else if (event.type === "cardPicked" && event.card && mine(event.player)) {
         const moment = momentOf(mode, view, event.player);
         track("card_picked", pickDetails(moment, event.card, offers[event.player] ?? []));
@@ -95,6 +97,6 @@ export function gameReporter(mode: GameMode): (update: SessionUpdate) => void {
       }
     }
     // A snapshot, after a reload say, carries the offer without the event that dealt it.
-    if (view.offer.length > 0) offers[view.you] = view.offer;
+    if (view.phase === "pick" && view.offer.length > 0) offers[view.you] = view.offer;
   };
 }

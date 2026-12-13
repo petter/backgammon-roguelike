@@ -177,7 +177,7 @@ export class CheckersView {
         0.3 + wait,
       );
     }
-    return this.move(placeOf(event.player, event.from), placeOf(event.player, event.to), 0);
+    return this.move(placeOf(event.player, event.from), placeOf(event.player, event.to), wait);
   }
 
   /** Raises the top checker at a place to mark it selected; `null` clears the selection. */

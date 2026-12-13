@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { emptyBoard, place } from "../src/core/board.ts";
-import type { CardId } from "../src/core/cards.ts";
-import { applyCommand, cardBlock, GameError, type GameState } from "../src/core/game.ts";
-import { viewFor } from "../src/core/view.ts";
-import { cards, game, hand } from "./helpers.ts";
+import { applyCommand, cardBlock, type GameState } from "../src/core/game.ts";
+import { game, hand } from "./helpers.ts";
 
 const play = (state: GameState) =>
   applyCommand(state, state.current, { type: "playCard", index: 0 });
 
-describe("dice, tactic, tempo and wild cards", () => {
+describe("dice, tactic and wild cards", () => {
   it("Chisel adds one pip before splitting, even on a single one", () => {
     expect(play(game({ dice: [5, 2], cards: hand("white", "chisel") })).state.dice).toEqual([
       3, 3, 2,
@@ -57,44 +55,6 @@ describe("dice, tactic, tempo and wild cards", () => {
     expect(cardBlock(game({ current: "black", board }), "quietStep", [])).toBe(
       "Your back checker needs an ally within 8 points ahead",
     );
-  });
-
-  it("Keen Eye waits for two spaces, then lets you pick twice from one offer", () => {
-    const deck: CardId[] = ["loaded", "shield", "quake", "charm"];
-    let state = play(
-      game({
-        dice: [],
-        cards: { white: cards({ hand: ["keenEye"], deck }), black: cards() },
-      }),
-    ).state;
-    expect(state.extraOffer.white).toBe(true);
-    state = applyCommand(state, "white", { type: "endTurn" }).state;
-    state = { ...state, phase: "move", dice: [] };
-    const full = { ...state.cards.white, hand: Array.from({ length: 5 }, (): CardId => "charm") };
-    const skipped = applyCommand({ ...state, cards: { ...state.cards, white: full } }, "black", {
-      type: "endTurn",
-    }).state;
-    expect(skipped.cards.white.offer).toEqual([]);
-    expect(skipped.extraOffer.white).toBe(true);
-    const four = { ...full, hand: full.hand.slice(1) };
-    const ordinary = applyCommand({ ...state, cards: { ...state.cards, white: four } }, "black", {
-      type: "endTurn",
-    }).state;
-    expect(ordinary.cards.white.offer).toHaveLength(3);
-    expect(ordinary.extraOffer.white).toBe(true);
-    const offered = applyCommand(state, "black", { type: "endTurn" }).state;
-    expect(offered.cards.white.offer).toEqual(deck.toReversed());
-    expect(offered.extraOffer.white).toBe(false);
-    const pick = (s: GameState) => applyCommand(s, "white", { type: "pickCard", index: 1 }).state;
-    const first = pick(offered);
-    expect(first.phase).toBe("pick");
-    expect(first.cards.white.offer).toEqual(["charm", "shield", "loaded"]);
-    expect(viewFor(first, "black").offer).toEqual([]);
-    const second = pick(first);
-    expect(second.phase).toBe("roll");
-    expect(second.cards.white.hand).toEqual(["quake", "shield"]);
-    expect(second.cards.white.discard).toEqual(["keenEye", "charm", "loaded"]);
-    expect(() => pick(second)).toThrow(GameError);
   });
 
   it("Coin Toss adds two fours on heads and takes the lowest on tails", () => {

@@ -6,7 +6,7 @@ import {
   opponent,
   type Player,
 } from "./board.ts";
-import { breakShackles, cardBlock, counterpunch, playCard, rollDice } from "./cardPlay.ts";
+import { cardBlock, counterpunch, playCard, rollDice } from "./cardPlay.ts";
 import { type CardId, starterDeck } from "./cards.ts";
 import { legalMoves, stillReversing } from "./moves.ts";
 import { createRng, type Rng, shuffle } from "./rng.ts";
@@ -21,6 +21,7 @@ import {
   type Result,
   withPlayer,
 } from "./state.ts";
+import { trackCheckers } from "./targets.ts";
 
 export { cardBlock } from "./cardPlay.ts";
 export { diceToPlay, legalMoves, possibleMoves } from "./moves.ts";
@@ -77,33 +78,40 @@ function beginTurn(state: GameState, player: Player): Result {
   const rng = createRng(state.rng);
   const mine = cloneCards(state.cards[player]);
   const events: GameEvent[] = [];
-  let extraOffer = state.extraOffer;
-
-  if (mine.hand.length < HAND_LIMIT) {
-    // Keen Eye waits until both picks fit.
-    const double = state.extraOffer[player] && mine.hand.length <= HAND_LIMIT - 2;
-    if (double) extraOffer = withPlayer(state.extraOffer, player, false);
-    deal(mine, OFFER_SIZE + Number(double), rng);
+  const bet = state.dare[player];
+  const next: GameState = {
+    ...state,
+    current: player,
+    dice: [],
+    phase: "roll",
+    cards: withPlayer(state.cards, player, mine),
+    shielded: withPlayer(state.shielded, player, false),
+    reversing: false,
+    running: null,
+    turn: state.turn + 1,
+  };
+  if (bet !== null) {
+    // Any hit or Bribe has already cancelled the wager.
+    const payout = applyMove(next.board, { player, from: bet, to: "off", die: 0 });
+    next.board = payout.board;
+    events.push({ type: "dareWon", player, point: bet }, ...payout.events);
+    trackCheckers(next, events);
+    if (next.board.off[player] === CHECKERS_PER_PLAYER) return win(next, events);
   }
+  if (mine.hand.length < HAND_LIMIT) deal(mine, OFFER_SIZE, rng);
   const picking = mine.offer.length > 0;
   if (picking) events.push({ type: "cardsOffered", player, cards: [...mine.offer] });
   else if (mine.hand.length >= HAND_LIMIT) events.push({ type: "handFull", player });
 
-  return {
-    state: {
-      ...state,
-      current: player,
-      dice: [],
-      phase: picking ? "pick" : "roll",
-      cards: withPlayer(state.cards, player, mine),
-      shielded: withPlayer(state.shielded, player, false),
-      extraOffer,
-      reversing: false,
-      turn: state.turn + 1,
-      rng: rng.state,
-    },
-    events,
-  };
+  const split =
+    state.cut &&
+    state.cut.by !== player &&
+    mine.offer.length === OFFER_SIZE &&
+    mine.hand.length <= HAND_LIMIT - 2 &&
+    state.cards[state.cut.by].hand.length <= HAND_LIMIT - 2;
+  if (picking) next.phase = split ? "split" : "pick";
+  next.rng = rng.state;
+  return { state: next, events };
 }
 
 /**
@@ -151,8 +159,10 @@ export function newGame(
       hexes: { white: [], black: [] },
       wards: { white: [], black: [] },
       traps: { white: [], black: [] },
-      extraOffer: { ...neither },
-      bonusDice: { white: 0, black: 0 },
+      cut: null,
+      runners: { white: null, black: null },
+      dare: { white: null, black: null },
+      running: null,
       stolenPips: { white: 0, black: 0 },
       reversing: false,
       turn: 0,
@@ -171,20 +181,52 @@ function pickCard(state: GameState, index: number): Result {
   const card = mine.offer[index];
   if (card === undefined) throw new GameError("No such card on offer");
   mine.hand.push(card);
-  // The fourth choice signals Keen Eye. The other three stay on the table for pick two.
-  const again = mine.offer.length > OFFER_SIZE && mine.hand.length < HAND_LIMIT;
   mine.offer.splice(index, 1);
-  if (!again) {
-    mine.discard.push(...mine.offer);
-    mine.offer = [];
-  }
+  mine.discard.push(...mine.offer);
+  mine.offer = [];
   return {
     state: {
       ...state,
-      phase: again ? "pick" : "roll",
+      phase: "roll",
       cards: withPlayer(state.cards, player, mine),
     },
     events: [{ type: "cardPicked", player, card }],
+  };
+}
+
+/** Give only the decision to the caster. There is no turn change or extra draw. */
+function splitOffer(state: GameState, single: number): Result {
+  const player = state.current;
+  if (state.phase !== "split" || !state.cut || !state.cards[player].offer[single])
+    throw new GameError("Choose one card to set apart");
+  const by = state.cut.by;
+  return {
+    state: { ...state, phase: "choose", current: by, cut: { by, single } },
+    events: [{ type: "offerSplit", player, single }],
+  };
+}
+
+function choosePile(state: GameState, pile: "single" | "pair"): Result {
+  const player = state.current;
+  const owner = opponent(player);
+  const single = state.cut?.single;
+  if (state.phase !== "choose" || single == null) throw new GameError("There are no such piles");
+  const mine = cloneCards(state.cards[player]);
+  const theirs = cloneCards(state.cards[owner]);
+  theirs.offer.forEach((card, index) => {
+    const take = (index === single) === (pile === "single");
+    (take ? mine : theirs).hand.push(card);
+  });
+  theirs.offer = [];
+  return {
+    state: {
+      ...state,
+      phase: "roll",
+      current: owner,
+      cut: null,
+      cards: withPlayer(withPlayer(state.cards, player, mine), owner, theirs),
+    },
+    events: [{ type: "pileChosen", player, pile }],
   };
 }
 
@@ -211,11 +253,16 @@ function moveChecker(state: GameState, wanted: Omit<Move, "player">): Result {
     reversing: stillReversing(state.reversing, legal),
   };
   if (legal.to !== "off" && applied.events.some((event) => event.type === "hit")) {
-    breakShackles(moved, applied.events, events);
     counterpunch(moved, legal.to, events);
   }
 
+  trackCheckers(moved, events);
   if (moved.board.off[player] < CHECKERS_PER_PLAYER) return { state: moved, events };
+  return win(moved, events);
+}
+
+function win(moved: GameState, events: GameEvent[]): Result {
+  const player = moved.current;
   events.push({ type: "gameWon", winner: player });
   const wins = { ...moved.wins, [player]: moved.wins[player] + 1 };
   return {
@@ -306,12 +353,20 @@ export function applyCommand(
   switch (command.type) {
     case "pickCard":
       return pickCard(state, command.index);
+    case "splitOffer":
+      return splitOffer(state, command.index);
+    case "choosePile":
+      return choosePile(state, command.pile);
     case "roll":
       return roll(state);
     case "move":
       return moveChecker(state, command);
-    case "playCard":
-      return playCard(state, command.index);
+    case "playCard": {
+      const played = playCard(state, command);
+      if (state.cards[player].hand[command.index] !== "daredevil") return played;
+      const ended = endTurn(played.state);
+      return { state: ended.state, events: [...played.events, ...ended.events] };
+    }
     case "endTurn":
       return endTurn(state);
   }

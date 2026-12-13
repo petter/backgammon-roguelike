@@ -23,6 +23,7 @@ import {
   possibleMoves,
 } from "../src/core/game.ts";
 import { createRng, type Rng, shuffle } from "../src/core/rng.ts";
+import { needsTarget, cardTargets } from "../src/core/targets.ts";
 import { cards, checkersOf, game, hand } from "./helpers.ts";
 
 describe("createRng", () => {
@@ -584,6 +585,10 @@ describe("dealing", () => {
     let state = newGame(11).state;
     for (let turn = 0; turn < 60; turn++) {
       const player = state.current;
+      if (state.phase === "split") {
+        state = applyCommand(state, player, { type: "splitOffer", index: 1 }).state;
+        state = applyCommand(state, state.current, { type: "choosePile", pile: "pair" }).state;
+      }
       while (state.phase === "pick") {
         const offer = state.cards[player].offer;
         expect(new Set(offer).size).toBe(offer.length);
@@ -592,23 +597,32 @@ describe("dealing", () => {
       state = applyCommand(state, player, { type: "roll" }).state;
       while (state.cards[player].hand.length > 2) {
         const now = state;
-        const index = now.cards[player].hand.findIndex((c) =>
-          canPlayCard(now, c, now.traps[player]),
+        const index = now.cards[player].hand.findIndex(
+          (c) => c !== "daredevil" && canPlayCard(now, c, now.traps[player]),
         );
         if (index === -1) break;
-        state = applyCommand(state, player, { type: "playCard", index }).state;
+        const card = now.cards[player].hand[index]!;
+        const target = needsTarget(card) ? cardTargets(now, card)[0] : {};
+        state = applyCommand(state, player, { type: "playCard", index, ...target }).state;
       }
       for (let moves = legalMoves(state); moves.length > 0; moves = legalMoves(state)) {
         state = applyCommand(state, player, { type: "move", ...moves[0]! }).state;
         if (state.phase === "over") return;
       }
       state = applyCommand(state, player, { type: "endTurn" }).state;
+      const combined: CardId[] = [];
       for (const who of ["white", "black"] as const) {
         const mine = state.cards[who];
-        const all = [...mine.deck, ...mine.hand, ...mine.discard, ...mine.offer];
-        expect([...all, ...state.traps[who]].toSorted()).toEqual(starterDeck().toSorted());
+        combined.push(
+          ...mine.deck,
+          ...mine.hand,
+          ...mine.discard,
+          ...mine.offer,
+          ...state.traps[who],
+        );
         expect(checkersOf(state.board, who)).toBe(15);
       }
+      expect(combined.toSorted()).toEqual([...starterDeck(), ...starterDeck()].toSorted());
     }
   });
 });
@@ -881,9 +895,8 @@ describe("cards", () => {
       expect(cardBlock(game({ dice: [] }), "charm", [])).toBeNull();
     });
 
-    it("nothing but a hex-lifting ward can be played before rolling", () => {
+    it("no card can be played before rolling", () => {
       for (const card of CARD_IDS) {
-        if (card === "sageSmoke" || card === "curseEater") continue;
         expect(cardBlock(game({ phase: "roll" }), card, [])).toBe("Roll before playing a card");
       }
     });
@@ -904,7 +917,12 @@ describe("cards", () => {
         for (const card of CARD_IDS) {
           const state = game({ board, dice, shielded, rng: seed, cards: hand("white", card) });
           if (!canPlayCard(state, card, [])) continue;
-          const after = play(state).state;
+          const target = needsTarget(card) ? cardTargets(state, card)[0] : {};
+          const after = applyCommand(state, "white", {
+            type: "playCard",
+            index: 0,
+            ...target,
+          }).state;
           const table = (s: GameState) =>
             JSON.stringify([
               s.board,
@@ -913,8 +931,9 @@ describe("cards", () => {
               s.hexes,
               s.wards,
               s.traps,
-              s.extraOffer,
-              s.bonusDice,
+              s.cut,
+              s.dare,
+              s.runners,
               s.reversing,
             ]);
           // Rerolls may land on the same faces, but must have had dice to roll.

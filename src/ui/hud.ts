@@ -1,9 +1,11 @@
 import type { Player } from "../core/board.ts";
 import { CHARACTERS, type CharacterId, DEFAULT_CHARACTER } from "../core/characters.ts";
-import { cardBlock, HAND_LIMIT, OFFER_SIZE } from "../core/game.ts";
+import { cardBlock, HAND_LIMIT } from "../core/game.ts";
+import type { TargetCard } from "../core/targets.ts";
 import type { PlayerView } from "../core/view.ts";
 import type { LobbyView } from "../net/protocol.ts";
 import { createCard, fanCard } from "./card.ts";
+import { createAim, createDraft } from "./cardActions.ts";
 import { characterArt } from "./characterArt.ts";
 import { el } from "./dom.ts";
 import { createGameOver } from "./gameOver.ts";
@@ -14,6 +16,10 @@ export interface HudActions {
   onPlay: (handIndex: number) => void;
   /** The player tried a card that cannot be played now; `reason` says why. */
   onBlocked: (reason: string) => void;
+  onCancel: () => void;
+  onBet: () => void;
+  onSplit: (index: number) => void;
+  onChoose: (pile: "single" | "pair") => void;
   onPick: (offerIndex: number) => void;
   /** Claims victory once the opponent has remained disconnected past the grace period. */
   onClaimVictory: () => void;
@@ -40,6 +46,7 @@ export interface HudModel {
   myTurn: boolean;
   /** Whether ending the turn is allowed: rolled, and no move left. */
   canEnd: boolean;
+  aim: { card: TargetCard; selected: boolean } | null;
   /** The dice are still in the air: their result is not shown or usable yet. */
   rolling: boolean;
   /** Both seats share this screen, so name the player instead of saying "you". */
@@ -139,7 +146,14 @@ function turnText(model: HudModel, name: (player: Player) => string): string {
   if (view.phase === "over" && view.winner) {
     return !local && view.winner === view.you ? "You win!" : `${name(view.winner)} wins`;
   }
-  const doing = { pick: "pick a card", roll: "roll", move: "move", over: "" }[view.phase];
+  const doing = {
+    pick: "pick a card",
+    split: "split the offer",
+    choose: "choose a pile",
+    roll: "roll",
+    move: "move",
+    over: "",
+  }[view.phase];
   if (!myTurn) return `Waiting for ${name(view.current)} to ${doing}`;
   return local ? `${name(view.current)}: ${doing}` : `Your turn: ${doing}`;
 }
@@ -162,8 +176,8 @@ export function createHud(): Hud {
   const end = el("end", HTMLButtonElement);
   const hand = el("hand");
   const offer = el("offer");
-  const offerTitle = offer.querySelector("h2");
-  const offerCards = el("offer-cards");
+  const renderDraft = createDraft(() => hud.actions);
+  const renderAim = createAim(() => hud.actions);
   const notice = el("notice");
   const gameOver = createGameOver({
     onRematch: () => hud.actions?.onRematch(),
@@ -335,10 +349,15 @@ export function createHud(): Hud {
       end.disabled = !model.canEnd;
 
       // A raised card stays raised through a redraw, as long as it is still the same hand.
+      renderAim(model.aim);
+      const concealed =
+        Boolean(model.aim) || (model.local && (view.phase === "choose" || view.phase === "split"));
+      hand.hidden = concealed;
+      if (concealed) raised = null;
       const handKey = view.hand.join(",");
       if (raised && raised.hand !== handKey) raised = null;
       hand.replaceChildren(
-        ...view.hand.map((card, index) => {
+        ...(concealed ? [] : view.hand).map((card, index) => {
           // Why this card cannot be played now, if it cannot. Such a card still takes
           // clicks and key presses, so that trying it says why instead of doing nothing.
           const turnName = name(view.current);
@@ -390,19 +409,7 @@ export function createHud(): Hud {
       if (view.phase === "over") gameOver.render(model);
       else gameOver.hide();
 
-      const picking = myTurn && view.phase === "pick" && view.offer.length > 0 && !model.coaching;
-      offer.hidden = !picking;
-      if (picking && offerTitle) {
-        offerTitle.textContent =
-          view.offer.length > OFFER_SIZE ? "Keen Eye · Pick two cards" : "Pick a card";
-      }
-      offerCards.replaceChildren(
-        ...(picking
-          ? view.offer.map((card, index) =>
-              createCard(card, () => hud.actions?.onPick(index), true),
-            )
-          : []),
-      );
+      renderDraft(model);
       if (!awayBanner.hidden) syncAwaySpace();
     },
     notify(text) {

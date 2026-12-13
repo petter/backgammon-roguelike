@@ -1,6 +1,6 @@
 /**
  * How thrown dice turn into the dice that are played, when something changes them as they
- * land: a hex lowering one, Cracked Dice dropping two, Lead Weight paying out a stolen die.
+ * land: a hex lowering one or Lead Weight paying out a stolen die.
  */
 export interface DiceShift {
   /**
@@ -21,23 +21,13 @@ function pipsBetween(from: number, to: number): number[] {
   return faces;
 }
 
-/**
- * Pairs the thrown dice with the played ones, which start with the dice kept from the throw
- * and end with any dice added. The `dropped` highest thrown dice are dropped, and the rest
- * kept lowest first, as Cracked Dice keeps them. Otherwise each die keeps its place, so a
- * lowered die rolls down where it lies.
- */
-export function planShift(thrown: number[], played: number[], dropped = 0): DiceShift {
-  const lowestFirst = (a: number, b: number) => (thrown[a] ?? 0) - (thrown[b] ?? 0);
-  let kept = thrown.map((_, i) => i);
-  if (dropped > 0) kept = kept.toSorted(lowestFirst).slice(0, -dropped);
-  const ends = new Map(kept.map((i, end) => [i, end]));
+/** A lowered die stays where it fell. New dice appear after the thrown ones. */
+export function planShift(thrown: number[], played: number[]): DiceShift {
   return {
-    thrown: thrown.map((value, i) => {
-      const end = ends.get(i);
-      const to = end === undefined ? undefined : played[end];
-      return end === undefined || to === undefined ? null : { faces: pipsBetween(value, to), end };
+    thrown: thrown.map((value, end) => {
+      const to = played[end];
+      return to === undefined ? null : { faces: pipsBetween(value, to), end };
     }),
-    added: played.map((_, end) => end).slice(kept.length),
+    added: played.map((_, end) => end).slice(thrown.length),
   };
 }

@@ -68,11 +68,11 @@ export const CARDS = {
     rarity: "uncommon",
     text: "On the bar, enter free as far as you can without hitting. Otherwise block a hex.",
   },
-  sageSmoke: {
-    name: "Sage Smoke",
-    kind: "Ward",
+  tandem: {
+    name: "Tandem",
+    kind: "Tactic",
     rarity: "common",
-    text: "Lift one hex, even before rolling. If clear, gain a die showing 2.",
+    text: "Spend a die to move a stack of exactly two forward to an empty point.",
   },
   chisel: {
     name: "Chisel",
@@ -92,11 +92,11 @@ export const CARDS = {
     rarity: "common",
     text: "Their next doubles play twice plus a 1, instead of four times.",
   },
-  keenEye: {
-    name: "Keen Eye",
+  theCut: {
+    name: "The Cut",
     kind: "Tempo",
     rarity: "uncommon",
-    text: "Next time you have room, pick two cards from four.",
+    text: "They split their next offer into one and two. You choose which pile to take.",
   },
   coinToss: {
     name: "Coin Toss",
@@ -128,23 +128,23 @@ export const CARDS = {
     rarity: "epic",
     text: "If they hit with dice left to play, send the hitter to the bar too.",
   },
-  crackedDice: {
-    name: "Cracked Dice",
+  runaway: {
+    name: "Runaway",
     kind: "Curse",
     rarity: "uncommon",
-    text: "Next roll they throw four dice and keep the two lowest. No doubles.",
+    text: "Mark an enemy. Next turn it must keep moving while it can. They choose the dice.",
   },
-  curseEater: {
-    name: "Curse Eater",
-    kind: "Ward",
+  bribe: {
+    name: "Bribe",
+    kind: "Tactic",
     rarity: "rare",
-    text: "Lift all your hexes. If clear, lift their oldest hex to gain a 6.",
+    text: "Copy a die to move an enemy forward. Keep the die. No hit, entry or bearing off.",
   },
-  shackles: {
-    name: "Shackles of Greed",
-    kind: "Curse",
+  daredevil: {
+    name: "Daredevil",
+    kind: "Wild",
     rarity: "legendary",
-    text: "Until they hit or roll doubles, their high die loses 1 per card held, down to 1.",
+    text: "End turn. Mark a threatened blot outside home. If unmoved next turn, bear it off.",
   },
 } as const satisfies Record<string, CardDefinition>;
 
@@ -167,7 +167,7 @@ export function starterDeck(): CardId[] {
 }
 
 /** Curses: cast on the opponent, they bite when that player next rolls. */
-export type HexId = "leadWeight" | "backstep" | "crackedDice" | "shackles";
+export type HexId = "leadWeight" | "backstep" | "runaway";
 /** Older games may still have a face-up mirror on the table. */
 export type WardId = "horseshoe" | "mirror";
 /** Traps: set face down, they spring on something the opponent does. */

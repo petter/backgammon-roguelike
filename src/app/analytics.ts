@@ -53,6 +53,8 @@ export interface Events {
     rarest_offered: Rarity | null;
     picked_rarest: boolean | null;
   };
+  /** The Cut is a different choice from a normal pick. */
+  pile_chosen: { mode: GameMode; pile: "single" | "pair" };
   card_played: { mode: GameMode; card: CardId };
   /** `outcome` is `local` on one screen, where both sides are the same people. */
   game_finished: {
