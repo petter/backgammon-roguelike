@@ -1,0 +1,173 @@
+/**
+ * Play complete games through the same command path as hot-seat play.
+ * node scripts/playtest.ts [games] [all|cardId,...|-] [firstSeed]
+ * With no focus, both seats draft at random. With one, one seat always takes
+ * that card and the other passes it. The policy sees only its own PlayerView.
+ */
+import { allHome, type Move, opponent, type Player, pointAt } from "../src/core/board.ts";
+import { CARD_IDS, type CardId, isCardId } from "../src/core/cards.ts";
+import { applyCommand, cardBlock, type Command, legalMoves, newGame } from "../src/core/game.ts";
+import { must } from "../src/core/must.ts";
+import { createRng, type Rng } from "../src/core/rng.ts";
+import { type PlayerView, viewFor } from "../src/core/view.ts";
+
+const distance = (player: Player, point: number) => (player === "white" ? point + 1 : 24 - point);
+const pct = (n: number, total: number) => ((100 * n) / total).toFixed(1);
+
+function draft(view: PlayerView, rng: Rng, focus: CardId | null, taker: Player): Command {
+  const indices = view.offer.map((_, i) => i);
+  const take = view.you === taker;
+  const choices = indices.filter((i) => (take ? view.offer[i] === focus : view.offer[i] !== focus));
+  const options = focus && choices.length ? choices : indices;
+  return { type: "pickCard", index: must(options[rng.int(options.length)], "offer") };
+}
+
+/** Vary the value of hitting vs building points. In a race, bring the back men home. */
+function score(view: PlayerView, move: Move, attack: boolean): number {
+  const { board, you } = view;
+  const { from, to, die } = move;
+  if (to === "off") return 40 + (from !== "bar" && distance(you, from) === die ? 1 : 0);
+  const away = distance(you, to);
+  const start = from === "bar" ? 25 : distance(you, from);
+  const target = pointAt(board, to);
+  const before = from === "bar" ? 0 : pointAt(board, from).count;
+  const enemy = opponent(you);
+  const hit = target.owner === enemy;
+  const exposed = !view.shielded[you] && (hit || !target.count);
+  const risk =
+    exposed &&
+    ((away <= 6 && board.bar[enemy] > 0) ||
+      board.points.some((p, i) => {
+        const reach = away - distance(you, i);
+        return p.owner === enemy && reach > 0 && reach <= 6;
+      }));
+  let value = start - away + start / 10;
+  if (start > 6 && away <= 6) value += 2;
+  if (hit) value += (attack ? 14 : 9) + away / 2;
+  if (before === 1) value += 2;
+  if (before === 2) value -= 3;
+  if (target.owner === you && target.count === 1) value += attack ? 3 : 6;
+  if (risk) value -= (attack ? 2 : 4) + away / 4;
+  return value;
+}
+
+function action(view: PlayerView, rng: Rng, attack: boolean): Command {
+  const { board, you, dice, hand } = view;
+  const playable = (id: CardId) => hand.includes(id) && !cardBlock(view, id, view.traps);
+  const use = (id: CardId): Command => ({ type: "playCard", index: hand.indexOf(id) });
+  const hexed = view.reversing || view.hexes[you].length > 0;
+  if (hexed && playable("curseEater")) return use("curseEater");
+  if (hexed && playable("sageSmoke")) return use("sageSmoke");
+  if (view.phase === "roll") return { type: "roll" };
+
+  const enemy = opponent(you);
+  const low = Math.min(...dice);
+  const high = Math.max(...dice);
+  const urgent = hand.length >= 4 || board.off[enemy] >= 10 || board.off[you] >= 10;
+  if (playable("horseshoe") && (board.bar[you] || urgent || view.counts[enemy].traps))
+    return use("horseshoe");
+  for (const id of [
+    "mirror",
+    "looseBoard",
+    "counterpunch",
+    "keenEye",
+    "leadWeight",
+    "shackles",
+    "crackedDice",
+    "backstep",
+    "quake",
+  ] as const) {
+    if (playable(id)) return use(id);
+  }
+  const moves = legalMoves(view);
+  const stuck = !moves.length && dice.length > 0;
+  const hit = moves.some((m) => m.to !== "off" && pointAt(board, m.to).owner === enemy);
+  const blot = board.points.some((p) => p.owner === you && p.count === 1);
+  if (playable("shield") && (urgent || blot || hit)) return use("shield");
+  if (playable("loaded") && (low <= 3 || urgent || stuck)) return use("loaded");
+  if (playable("coinToss") && (stuck || high - low >= 3 || (urgent && low < 3)))
+    return use("coinToss");
+  if (playable("flipBones") && (stuck || (low <= 2 && high <= 3))) return use("flipBones");
+  if (playable("reroll") && (stuck || (!hit && high <= 2))) return use("reroll");
+  if (playable("sageSmoke") && (stuck || urgent || (!hit && low <= 2))) return use("sageSmoke");
+  if (playable("chisel") && (stuck || urgent || allHome(board, you) || (!hit && high >= 5)))
+    return use("chisel");
+  if (playable("charm") && (dice.length <= 1 || stuck)) return use("charm");
+  if (playable("quietStep") && !hit) return use("quietStep");
+  if (playable("curseEater") && (stuck || urgent || view.hand.includes("sageSmoke")))
+    return use("curseEater");
+
+  if (!moves.length) return { type: "endTurn" };
+  const scores = moves.map((m) => score(view, m, attack) + rng.next() / 2);
+  const { from, to, die } = must(moves[scores.indexOf(Math.max(...scores))], "move");
+  return { type: "move", from, to, die };
+}
+
+function series(count: number, firstSeed: number, focus: CardId | null) {
+  const cards = new Map(CARD_IDS.map((id) => [id, { picked: 0, played: 0, triggered: 0 }]));
+  const stats = (id: CardId) => must(cards.get(id), id);
+  let wins = 0;
+  let openings = 0;
+  let skips = 0;
+  let hits = 0;
+  let passes = 0;
+  let duplicates = 0;
+  let turns = 0;
+  for (let seed = firstSeed; seed < firstSeed + count; seed++) {
+    let { state } = newGame(seed);
+    const first = state.current;
+    const taker = seed % 2 === 0 ? "white" : "black";
+    const rng = createRng(seed + 100_000);
+    let moved = false;
+    for (let step = 0; !state.winner; step++) {
+      if (step >= 3000) throw new Error(`Stalled on seed ${seed}`);
+      const p = state.current;
+      const view = viewFor(state, p);
+      const cmd =
+        view.phase === "pick" ? draft(view, rng, focus, taker) : action(view, rng, seed % 4 < 2);
+      if (cmd.type === "pickCard" && new Set(view.offer).size < view.offer.length) duplicates++;
+      const result = applyCommand(state, p, cmd);
+      for (const event of result.events) {
+        if (event.type === "cardPicked" && event.card) stats(event.card).picked++;
+        if ((event.type === "cardPlayed" || event.type === "trapSet") && event.card)
+          stats(event.card).played++;
+        if (event.type === "trapSprung" || event.type === "hexStruck")
+          stats(event.card).triggered++;
+        if (event.type === "hexWarded") stats(event.ward).triggered++;
+        if (event.type === "handFull") skips++;
+        if (event.type === "hit") hits++;
+        if (event.type === "pieceMoved") moved = true;
+      }
+      state = result.state;
+      if (state.current !== p || state.winner) {
+        turns++;
+        if (!moved) passes++;
+        moved = false;
+      }
+    }
+    if (state.winner === taker) wins++;
+    if (state.winner === first) openings++;
+  }
+  const result = focus ? `${focus} taker=${pct(wins, count)}%` : "neutral";
+  console.info(
+    result,
+    `games=${count} opener=${pct(openings, count)}% turns=${(turns / count).toFixed(1)}`,
+    `hits=${(hits / count).toFixed(1)} no move=${pct(passes, turns)}% skipped=${skips} repeats=${duplicates}`,
+  );
+  if (focus) return;
+  console.info("card      picked   played   played/picked   triggers (can repeat)");
+  for (const [card, { picked, played, triggered }] of cards) {
+    console.info(card, picked, played, picked ? `${pct(played, picked)}%` : "-", triggered);
+  }
+}
+
+const [games = "200", targets = "-", offset = "0"] = process.argv.slice(2);
+const count = Number(games);
+const start = Number(offset);
+if (!Number.isSafeInteger(count) || count <= 0 || !Number.isSafeInteger(start) || start < 0)
+  throw new Error("Expected a positive game count and a nonnegative first seed");
+const ids = targets === "all" ? CARD_IDS : targets.split(",");
+for (const id of ids) {
+  if (id !== "-" && !isCardId(id)) throw new Error(`Unknown card ${id}`);
+  series(count, start, id === "-" ? null : id);
+}
