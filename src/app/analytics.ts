@@ -1,7 +1,7 @@
 import { inject } from "@vercel/analytics";
 import type { CaptureResult, PostHog, PostHogConfig, Properties } from "posthog-js";
 
-import type { CardId } from "../core/cards.ts";
+import type { CardId, Rarity } from "../core/cards.ts";
 import type { CharacterId } from "../core/characters.ts";
 import type { WinReason } from "../core/game.ts";
 
@@ -26,7 +26,21 @@ export interface Events {
   match_found: { waited_s: number };
   search_cancelled: { waited_s: number };
   game_started: { mode: GameMode };
-  card_picked: { mode: GameMode; card: CardId; offered: CardId[] };
+  /** One per card shown at a pick: against `card_picked`, how often each card is taken. */
+  card_offered: { mode: GameMode; card: CardId; rarity: Rarity };
+  /**
+   * `offered_rarities` lines up with `offered`. `rarest_offered` and `picked_rarest` are
+   * `null` when the offer was not seen.
+   */
+  card_picked: {
+    mode: GameMode;
+    card: CardId;
+    rarity: Rarity;
+    offered: CardId[];
+    offered_rarities: Rarity[];
+    rarest_offered: Rarity | null;
+    picked_rarest: boolean | null;
+  };
   card_played: { mode: GameMode; card: CardId };
   /** `outcome` is `local` on one screen, where both sides are the same people. */
   game_finished: {
