@@ -1,6 +1,6 @@
 import type { Player } from "../core/board.ts";
 import { CHARACTERS, type CharacterId, DEFAULT_CHARACTER } from "../core/characters.ts";
-import { cardBlock, HAND_LIMIT } from "../core/game.ts";
+import { cardBlock, HAND_LIMIT, OFFER_SIZE } from "../core/game.ts";
 import type { PlayerView } from "../core/view.ts";
 import type { LobbyView } from "../net/protocol.ts";
 import { createCard, fanCard } from "./card.ts";
@@ -162,6 +162,7 @@ export function createHud(): Hud {
   const end = el("end", HTMLButtonElement);
   const hand = el("hand");
   const offer = el("offer");
+  const offerTitle = offer.querySelector("h2");
   const offerCards = el("offer-cards");
   const notice = el("notice");
   const gameOver = createGameOver({
@@ -391,6 +392,10 @@ export function createHud(): Hud {
 
       const picking = myTurn && view.phase === "pick" && view.offer.length > 0 && !model.coaching;
       offer.hidden = !picking;
+      if (picking && offerTitle) {
+        offerTitle.textContent =
+          view.offer.length > OFFER_SIZE ? "Keen Eye · Pick two cards" : "Pick a card";
+      }
       offerCards.replaceChildren(
         ...(picking
           ? view.offer.map((card, index) =>

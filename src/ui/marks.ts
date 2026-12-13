@@ -24,7 +24,7 @@ export function marksFor(view: PlayerView, player: Player): Mark[] {
     marks.push({ kind, card, faceDown: false, label: CARDS[card].name, title });
   const turn = view.phase !== "over" && view.current === player;
   if (turn && view.reversing) {
-    mark("hex", "backstep", "Bites now: the next checker move goes backwards, if one can.");
+    mark("hex", "backstep", "The next move goes backwards if possible. Bar entry comes first.");
   }
   for (const hex of view.hexes[player]) {
     mark(
@@ -45,14 +45,16 @@ export function marksFor(view: PlayerView, player: Player): Mark[] {
     );
   }
   if (view.shielded[player]) {
-    mark("boon", "shield", "Lone checkers cannot be hit until this player's next turn.");
+    mark("boon", "shield", "Checkers cannot be hit until this player's next turn.");
   }
   const bonus = view.bonusDice[player];
   if (bonus > 0) {
     const dice = bonus === 1 ? "die" : "dice";
     mark("boon", "curseEater", `+${bonus} ${dice} on the next roll.`);
   }
-  if (view.extraOffer[player]) mark("boon", "keenEye", "Four cards on offer at the next pick.");
+  const stolen = view.stolenPips[player];
+  if (stolen > 0) mark("boon", "leadWeight", `Gain a ${stolen} on the next roll.`);
+  if (view.extraOffer[player]) mark("boon", "keenEye", "Pick two of four when two cards fit.");
   if (player === view.you) {
     for (const trap of view.traps) {
       marks.push({

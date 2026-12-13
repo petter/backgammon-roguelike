@@ -1,4 +1,4 @@
-/** From most to least common. The stronger a card, the fewer copies a deck holds. */
+/** Frequency in the deck. The most disruptive effects get the fewest copies. */
 export const RARITIES = {
   common: { name: "Common", copies: 4 },
   uncommon: { name: "Uncommon", copies: 3 },
@@ -24,127 +24,127 @@ interface CardDefinition {
   text: string;
 }
 
-/** Dice cards share one rule: if a card leaves you with exactly two matching dice, they are doubles. */
+/** Only rolled pairs play four times. Adjusting or splitting a die never makes doubles. */
 export const CARDS = {
   reroll: {
     name: "Second Wind",
     kind: "Dice",
     rarity: "common",
-    text: "Reroll your remaining dice. A pair counts as doubles.",
+    text: "Reroll all dice left. Reroll exactly two for a chance at doubles.",
   },
   shield: {
     name: "Bulwark",
     kind: "Tactic",
     rarity: "uncommon",
-    text: "Your lone checkers cannot be hit until your next turn.",
+    text: "Protect your checkers from every hit until your next turn.",
   },
   charm: {
     name: "Lucky Charm",
     kind: "Dice",
     rarity: "rare",
-    text: "Roll one extra die. A pair counts as doubles.",
+    text: "Roll an extra die. With just one die left, a match makes doubles.",
   },
   quake: {
     name: "Quake",
     kind: "Tactic",
     rarity: "epic",
-    text: "Send every lone enemy checker in your home board to the bar.",
+    text: "Hit one checker on each enemy point in your home, even on stacks.",
   },
   loaded: {
     name: "Loaded Die",
     kind: "Dice",
     rarity: "legendary",
-    text: "Your lowest remaining die becomes a 6. A pair counts as doubles.",
+    text: "Replace your lowest die with a 6 and a 1. No doubles.",
   },
   leadWeight: {
     name: "Lead Weight",
     kind: "Curse",
     rarity: "common",
-    text: "Hex: on their next roll, their highest die drops by 1.",
+    text: "Steal half their high die next roll, rounded down. Gain it as a die on yours.",
   },
   horseshoe: {
     name: "Iron Horseshoe",
     kind: "Ward",
-    rarity: "common",
-    text: "Blocks the next hex cast on you.",
+    rarity: "uncommon",
+    text: "On the bar, enter free as far as you can without hitting. Otherwise block a hex.",
   },
   sageSmoke: {
     name: "Sage Smoke",
     kind: "Ward",
     rarity: "common",
-    text: "Before or after rolling: lift one hex. If none, reroll your lowest die.",
+    text: "Lift one hex, even before rolling. If clear, gain a die showing 2.",
   },
   chisel: {
     name: "Chisel",
     kind: "Dice",
     rarity: "common",
-    text: "Split your highest die into two that add up to it. Never doubles.",
+    text: "Add 1 to your highest die, then split it as evenly as possible.",
   },
   quietStep: {
     name: "Quiet Step",
     kind: "Tactic",
     rarity: "common",
-    text: "Your rearmost checker steps 1 point forward. Uses no die; cannot hit.",
+    text: "Move your back checker up to 8 for free. Land on the furthest ally in reach.",
   },
   looseBoard: {
     name: "Loose Board",
     kind: "Trap",
     rarity: "common",
-    text: "Trap: when they get doubles, one of the four dice is lost.",
+    text: "Their next doubles play twice plus a 1, instead of four times.",
   },
   keenEye: {
     name: "Keen Eye",
     kind: "Tempo",
-    rarity: "common",
-    text: "Your next pick offers four cards instead of three.",
+    rarity: "uncommon",
+    text: "Next time you have room, pick two cards from four.",
   },
   coinToss: {
     name: "Coin Toss",
     kind: "Wild",
     rarity: "common",
-    text: "Heads: roll an extra die. Tails: lose your lowest die, no doubles.",
+    text: "Heads adds two 4s. Tails costs your lowest die.",
   },
   backstep: {
     name: "Backstep",
     kind: "Curse",
     rarity: "rare",
-    text: "Hex: next turn, their first checker move goes backwards if it can.",
+    text: "Their first move next turn goes backwards if possible. Bar entry comes first.",
   },
   flipBones: {
     name: "Flip the Bones",
     kind: "Dice",
     rarity: "rare",
-    text: "Turn each die over: 1 for 6, 2 for 5, 3 for 4. Never doubles.",
+    text: "Flip your two lowest dice, or your last die. Opposite faces add to 7.",
   },
   mirror: {
     name: "Glass Mirror",
-    kind: "Ward",
+    kind: "Trap",
     rarity: "rare",
-    text: "The next hex cast on you rebounds onto the caster.",
+    text: "Reflect the next hex back at its caster.",
   },
   counterpunch: {
     name: "Counterpunch",
     kind: "Trap",
-    rarity: "rare",
-    text: "Trap: when they hit your checker, their hitter goes to the bar too.",
+    rarity: "epic",
+    text: "If they hit with dice left to play, send the hitter to the bar too.",
   },
   crackedDice: {
     name: "Cracked Dice",
     kind: "Curse",
-    rarity: "epic",
-    text: "Hex: their next roll is three dice, highest dropped. Never doubles.",
+    rarity: "uncommon",
+    text: "Next roll they throw four dice and keep the two lowest. No doubles.",
   },
   curseEater: {
     name: "Curse Eater",
     kind: "Ward",
-    rarity: "epic",
-    text: "Before or after rolling: lift every hex on you and roll a die for each.",
+    rarity: "rare",
+    text: "Lift all your hexes. If clear, lift their oldest hex to gain a 6.",
   },
   shackles: {
     name: "Shackles of Greed",
     kind: "Curse",
     rarity: "legendary",
-    text: "Hex: their highest die drops by 1 every roll, until they hit you or roll doubles.",
+    text: "Until they hit or roll doubles, their high die loses 1 per card held, down to 1.",
   },
 } as const satisfies Record<string, CardDefinition>;
 
@@ -168,10 +168,10 @@ export function starterDeck(): CardId[] {
 
 /** Curses: cast on the opponent, they bite when that player next rolls. */
 export type HexId = "leadWeight" | "backstep" | "crackedDice" | "shackles";
-/** Wards that stand on the table, in plain sight, until a hex sets them off. */
+/** Older games may still have a face-up mirror on the table. */
 export type WardId = "horseshoe" | "mirror";
 /** Traps: set face down, they spring on something the opponent does. */
-export type TrapId = "looseBoard" | "counterpunch";
+export type TrapId = "looseBoard" | "counterpunch" | "mirror";
 
 export function isHex(card: CardId): card is HexId {
   return CARDS[card].kind === "Curse";

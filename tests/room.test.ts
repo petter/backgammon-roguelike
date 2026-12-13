@@ -952,6 +952,7 @@ describe("playing", () => {
         traps: _traps,
         extraOffer: _extraOffer,
         bonusDice: _bonusDice,
+        stolenPips: _stolenPips,
         reversing: _reversing,
         turn: _turn,
         ...old
@@ -964,6 +965,7 @@ describe("playing", () => {
       expect(first.last().view).toMatchObject({
         hexes: { white: [], black: [] },
         traps: [],
+        stolenPips: { white: 0, black: 0 },
         reversing: false,
         turn: 0,
       });

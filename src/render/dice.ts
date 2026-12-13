@@ -92,7 +92,7 @@ export interface DiceRoll {
   thrown: number[];
   /** The thrown values when nothing changed them. */
   played?: number[] | undefined;
-  /** How many of the highest thrown dice are dropped, as Cracked Dice drops one. */
+  /** How many of the highest thrown dice are dropped by Cracked Dice. */
   dropped?: number | undefined;
 }
 

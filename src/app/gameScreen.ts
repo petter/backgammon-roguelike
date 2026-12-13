@@ -161,7 +161,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
       pendingThrow = null;
       sfx.diceThrown();
       const played = physical(roll.played ?? roll.thrown);
-      const shown = { ...roll, thrown: physical(roll.thrown), played };
+      const shown = { ...roll, thrown: roll.dropped ? roll.thrown : physical(roll.thrown), played };
       dice.throw(shown, sideOf(player), obstaclesOf(state), Math.random, () => {
         rolling = false;
         sfx.diceSettled();

@@ -22,6 +22,7 @@ export function game(partial: Partial<GameState> = {}): GameState {
     traps: { white: [], black: [] },
     extraOffer: { white: false, black: false },
     bonusDice: { white: 0, black: 0 },
+    stolenPips: { white: 0, black: 0 },
     reversing: false,
     turn: 1,
     wins: { white: 0, black: 0 },

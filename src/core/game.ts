@@ -54,6 +54,24 @@ function freshCards(rng: Rng): PlayerCards {
 
 const neither = { white: false, black: false } as const;
 
+/** Deal different choices. Put repeats back on top, preserving their draw order. */
+function deal(mine: PlayerCards, size: number, rng: Rng): void {
+  const repeats: CardId[] = [];
+  while (mine.offer.length < size) {
+    if (mine.deck.length === 0) {
+      mine.deck = shuffle(mine.discard, rng);
+      mine.discard = [];
+    }
+    const card = mine.deck.pop();
+    if (card === undefined) break;
+    if (mine.offer.includes(card)) repeats.push(card);
+    else mine.offer.push(card);
+  }
+  // Small decks can run out of distinct names.
+  mine.offer.push(...repeats.splice(0, size - mine.offer.length));
+  mine.deck.push(...repeats.toReversed());
+}
+
 /** Hands the turn to `player`: drops their shield and deals their card offer. */
 function beginTurn(state: GameState, player: Player): Result {
   const rng = createRng(state.rng);
@@ -62,18 +80,10 @@ function beginTurn(state: GameState, player: Player): Result {
   let extraOffer = state.extraOffer;
 
   if (mine.hand.length < HAND_LIMIT) {
-    // Keen Eye's extra card waits for a turn with a pick.
-    const size = OFFER_SIZE + (state.extraOffer[player] ? 1 : 0);
-    extraOffer = withPlayer(state.extraOffer, player, false);
-    while (mine.offer.length < size) {
-      if (mine.deck.length === 0) {
-        mine.deck = shuffle(mine.discard, rng);
-        mine.discard = [];
-      }
-      const card = mine.deck.pop();
-      if (card === undefined) break;
-      mine.offer.push(card);
-    }
+    // Keen Eye waits until both picks fit.
+    const double = state.extraOffer[player] && mine.hand.length <= HAND_LIMIT - 2;
+    if (double) extraOffer = withPlayer(state.extraOffer, player, false);
+    deal(mine, OFFER_SIZE + Number(double), rng);
   }
   const picking = mine.offer.length > 0;
   if (picking) events.push({ type: "cardsOffered", player, cards: [...mine.offer] });
@@ -143,6 +153,7 @@ export function newGame(
       traps: { white: [], black: [] },
       extraOffer: { ...neither },
       bonusDice: { white: 0, black: 0 },
+      stolenPips: { white: 0, black: 0 },
       reversing: false,
       turn: 0,
       wins,
@@ -160,10 +171,19 @@ function pickCard(state: GameState, index: number): Result {
   const card = mine.offer[index];
   if (card === undefined) throw new GameError("No such card on offer");
   mine.hand.push(card);
-  mine.discard.push(...mine.offer.filter((_, i) => i !== index));
-  mine.offer = [];
+  // The fourth choice signals Keen Eye. The other three stay on the table for pick two.
+  const again = mine.offer.length > OFFER_SIZE && mine.hand.length < HAND_LIMIT;
+  mine.offer.splice(index, 1);
+  if (!again) {
+    mine.discard.push(...mine.offer);
+    mine.offer = [];
+  }
   return {
-    state: { ...state, phase: "roll", cards: withPlayer(state.cards, player, mine) },
+    state: {
+      ...state,
+      phase: again ? "pick" : "roll",
+      cards: withPlayer(state.cards, player, mine),
+    },
     events: [{ type: "cardPicked", player, card }],
   };
 }

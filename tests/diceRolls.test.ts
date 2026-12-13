@@ -4,7 +4,7 @@ import { bitesRoll, rollBitten, throwFor } from "../src/app/diceRolls.ts";
 import { initialBoard } from "../src/core/board.ts";
 import type { HexId } from "../src/core/cards.ts";
 import { applyCommand, type GameEvent } from "../src/core/game.ts";
-import { game } from "./helpers.ts";
+import { game, hand } from "./helpers.ts";
 
 /** Rolls for white under `hexes`, trying seeds until `wanted` holds for the roll. */
 function rollUnder(hexes: HexId[], wanted: (dice: number[]) => boolean) {
@@ -12,6 +12,7 @@ function rollUnder(hexes: HexId[], wanted: (dice: number[]) => boolean) {
     const state = game({
       board: initialBoard(),
       phase: "roll",
+      cards: hand("white", "chisel"),
       rng,
       hexes: { white: hexes, black: [] },
     });
@@ -58,8 +59,36 @@ describe("rollBitten", () => {
     expect(bitten && throwFor(events, bitten)).toBeNull();
   });
 
-  it("drops the highest die Cracked Dice throws, when the roll changes", () => {
-    const { events, rolled } = rollUnder(["crackedDice"], (dice) => new Set(dice).size === 3);
-    expect(throwFor(events, rolled)).toMatchObject({ thrown: rolled.dice, dropped: 1 });
+  it("drops two dice for Cracked Dice even if all four faces match", () => {
+    for (const distinct of [1, 4]) {
+      const { events, rolled } = rollUnder(
+        ["crackedDice"],
+        (dice) => new Set(dice).size === distinct,
+      );
+      expect(throwFor(events, rolled)).toEqual({
+        thrown: rolled.dice,
+        played: rolled.dice.toSorted((a, b) => a - b).slice(0, 2),
+        dropped: 2,
+      });
+    }
+    const { events, rolled } = rollUnder([], (dice) => dice.length === 4);
+    expect(throwFor(events, rolled)?.dropped).toBe(0);
+  });
+
+  it("resolves Loose Board in the original throw", () => {
+    const rolled: GameEvent = { type: "diceRolled", player: "white", dice: [4, 4, 4, 4] };
+    const changed: GameEvent = {
+      type: "diceChanged",
+      player: "white",
+      dice: [4, 4, 1],
+      doubled: false,
+    };
+    const events: GameEvent[] = [
+      rolled,
+      { type: "trapSprung", player: "black", card: "looseBoard" },
+      changed,
+    ];
+    expect(throwFor(events, rolled)?.played).toEqual(changed.dice);
+    expect(throwFor(events, changed)).toBeNull();
   });
 });

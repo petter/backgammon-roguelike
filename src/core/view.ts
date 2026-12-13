@@ -23,6 +23,7 @@ export interface PlayerView {
   traps: TrapId[];
   extraOffer: Record<Player, boolean>;
   bonusDice: Record<Player, number>;
+  stolenPips: Record<Player, number>;
   /** The player on turn is under Backstep: their next checker move goes backwards. */
   reversing: boolean;
   /** Turns begun this game, both players' counted. */
@@ -59,6 +60,7 @@ export function viewFor(state: GameState, viewer: Player): PlayerView {
     traps: state.traps[viewer],
     extraOffer: state.extraOffer,
     bonusDice: state.bonusDice,
+    stolenPips: state.stolenPips,
     reversing: state.reversing,
     turn: state.turn,
     wins: state.wins,

@@ -1,6 +1,6 @@
 /**
  * How thrown dice turn into the dice that are played, when something changes them as they
- * land: a hex lowering one, Cracked Dice dropping one, Curse Eater adding some.
+ * land: a hex lowering one, Cracked Dice dropping two, Lead Weight paying out a stolen die.
  */
 export interface DiceShift {
   /**

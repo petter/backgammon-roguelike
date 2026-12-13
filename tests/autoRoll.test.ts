@@ -23,4 +23,12 @@ describe("rollsByItself", () => {
     expect(rollsByItself(viewFor(game({ phase: "roll" }), "black"))).toBe(false);
     expect(rollsByItself(viewFor(game({ phase: "pick" }), "white"))).toBe(false);
   });
+
+  it("offers Curse Eater before the roll only to cleanse your own hex", () => {
+    const turn = game({ phase: "roll", cards: hand("white", "curseEater") });
+    turn.hexes.black.push("shackles");
+    expect(rollsByItself(viewFor(turn, "white"))).toBe(true);
+    turn.hexes.white.push("crackedDice");
+    expect(rollsByItself(viewFor(turn, "white"))).toBe(false);
+  });
 });

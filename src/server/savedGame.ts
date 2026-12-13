@@ -10,6 +10,7 @@ type Added =
   | "traps"
   | "extraOffer"
   | "bonusDice"
+  | "stolenPips"
   | "reversing"
   | "turn";
 
@@ -34,6 +35,7 @@ export function upToDate(
     traps: game.traps ?? { white: [], black: [] },
     extraOffer: game.extraOffer ?? no,
     bonusDice: game.bonusDice ?? { white: 0, black: 0 },
+    stolenPips: game.stolenPips ?? { white: 0, black: 0 },
     reversing: game.reversing ?? false,
     turn: game.turn ?? 0,
   };
