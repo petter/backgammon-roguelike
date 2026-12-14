@@ -82,7 +82,7 @@ export const ROGUELIKE_RULES: readonly RulesSection[] = [
   {
     title: "Your deck and hand",
     body: [
-      "Each player brings a shuffled 54-card deck with 4 copies of each common card, 3 of each uncommon, 2 of each rare, and 1 of each epic or legendary.",
+      "Each player brings a shuffled 56-card deck. Stronger cards are rarer: it holds 4 copies of each common card, 3 of each uncommon, 2 of each rare, and 1 of each epic or legendary.",
       "Passed cards go to your discard pile, which reshuffles when the deck runs dry. Your hand holds up to five cards; you see only the backs of your opponent's.",
       [
         "Uncommon: pinstripe stock.",
@@ -95,10 +95,11 @@ export const ROGUELIKE_RULES: readonly RulesSection[] = [
   {
     title: "Hexes, wards and traps",
     body: [
-      "A curse takes effect when your opponent next rolls. You cannot cast a hex they already bear. Iron Horseshoe blocks the next hex or brings you in from the bar.",
+      "Curses lay a hex on your opponent that bites on their next roll and is spent then. You cannot cast a hex they already bear.",
+      "Standing wards wait in plain sight to block the next hex or rebound it onto the caster. Only a blocking ward stops a rebound: mirrors do not volley.",
       "Runaway marks an enemy checker with a red ring. They must keep moving it while legal, even after it joins a stack. They choose the dice. Bar entry, Backstep and using as many dice as possible take priority. Once a different checker moves from a point, the chase ends.",
-      "Set up to two different traps face down. Glass Mirror reflects a hex before Iron Horseshoe can block it. Only the caster's Horseshoe can stop the rebound. To dodge Counterpunch, hit with your last die or play Bulwark first.",
-      "A reflected Runaway marks your rearmost checker on the board. Lead Weight takes half the high die after doubles and traps resolve. Any stolen die you banked arrives last.",
+      "Traps sit face down, up to two different kinds: your opponent sees one is set, never which, until it springs.",
+      "A reflected Runaway marks your rearmost checker on the board.",
     ],
   },
   {
@@ -117,8 +118,7 @@ export const ROGUELIKE_RULES: readonly RulesSection[] = [
     title: "Playing cards",
     body: [
       "Play cards between moves after rolling. For Tandem and Bribe, choose a glowing checker and then a destination. Cancel or press Escape to put the card back.",
-      "Second Wind can roll doubles when you reroll exactly two dice. Lucky Charm can match your last die if you have just one left. Other cards never turn a pair into four moves.",
-      "Free moves still respect bar entry and Backstep. A card with no legal effect stays in your hand, and the game tells you why.",
+      'A card that would change nothing stays in your hand, and the game tells you why. If a dice card leaves exactly two matching dice, they play four times as doubles, unless the card says "Never doubles".',
       [
         "Touch screens: tap a card once to read, again to play.",
         "Keyboard: press Space to roll, and E to end your turn.",
@@ -150,7 +150,7 @@ export const KIND_LINES: Record<CardKind, string> = {
   Dice: "Changes the dice you have left to play.",
   Tactic: "Changes the board or protects your checkers.",
   Curse: "Hexes your opponent, biting on their next roll.",
-  Ward: "Guards you against the next hex.",
+  Ward: "Blocks or rebounds the next hex cast on you.",
   Trap: "Set face down: springs on what your opponent does.",
   Tempo: "Works on your card picks and hand.",
   Wild: "A gamble that can cut either way.",

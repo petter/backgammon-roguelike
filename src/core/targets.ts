@@ -75,7 +75,7 @@ export function moveByCard(
   }
 }
 
-/** Marks travel with the top checker. A hit removes it, even from a stack during Quake. */
+/** Marks travel with the top checker. A hit removes it. */
 export function trackCheckers(next: GameState, events: GameEvent[]): void {
   let followed = false;
   for (const event of events) {

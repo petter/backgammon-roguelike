@@ -237,10 +237,12 @@ describe("Runaway", () => {
     const s = play(setup(), { point: 3 }).state;
     const pushed = play({ ...s, dice: [2] }, { point: 3, to: 5 }).state;
     expect(pushed.runners.black).toBe(5);
+    // Quake takes lone checkers only: thin the marked stack down to one first.
+    pointAt(s.board, 3).count = 1;
     const swept = play({ ...s, cards: hand("white", "quake") }).state;
     expect(swept.runners.black).toBeNull();
     expect(swept.hexes.black).toEqual([]);
-    expect(pointAt(swept.board, 3).count).toBe(1);
+    expect(pointAt(swept.board, 3).count).toBe(0);
   });
 
   it("clears a live mark when Counterpunch hits the runner", () => {
@@ -256,7 +258,7 @@ describe("Runaway", () => {
     const s = setup();
     place(s.board, "white", 7, 1);
     s.running = 7;
-    s.traps.black = ["mirror"];
+    s.wards.black = ["mirror"];
     const bounced = play(s, { point: 3 }).state;
     expect(bounced.runners).toEqual({ white: 18, black: null });
     expect(bounced.running).toBe(7);
@@ -363,6 +365,21 @@ describe("wire and saved games", () => {
     });
     expect(upgraded.cut?.by).toBe("black");
     expect(upgraded.hexes.white).toEqual(["backstep"]);
+    expect(upToDate(upgraded)).toEqual(upgraded);
+  });
+
+  it("stands a Glass Mirror saved as a trap back up as a ward, and drops banked pips", () => {
+    const saved = {
+      ...game({ wards: { white: [], black: ["mirror"] } }),
+      traps: { white: ["mirror", "looseBoard"], black: ["mirror"] },
+      stolenPips: { white: 3, black: 0 },
+    };
+    const upgraded = upToDate(saved as unknown as Parameters<typeof upToDate>[0]);
+    expect(upgraded.traps).toEqual({ white: ["looseBoard"], black: [] });
+    expect(upgraded.wards).toEqual({ white: ["mirror"], black: ["mirror"] });
+    expect(upgraded.cards.white.discard).toEqual(["mirror"]);
+    expect(upgraded.cards.black.discard).toEqual(["mirror"]);
+    expect(upgraded).not.toHaveProperty("stolenPips");
     expect(upToDate(upgraded)).toEqual(upgraded);
   });
 });

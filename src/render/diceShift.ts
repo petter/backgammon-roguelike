@@ -1,6 +1,6 @@
 /**
  * How thrown dice turn into the dice that are played, when something changes them as they
- * land: a hex lowering one or Lead Weight paying out a stolen die.
+ * land: a hex lowering one, Loose Board taking one from doubles.
  */
 export interface DiceShift {
   /**
@@ -21,7 +21,7 @@ function pipsBetween(from: number, to: number): number[] {
   return faces;
 }
 
-/** A lowered die stays where it fell. New dice appear after the thrown ones. */
+/** A lowered die stays where it fell. Played dice beyond the thrown ones appear after them. */
 export function planShift(thrown: number[], played: number[]): DiceShift {
   return {
     thrown: thrown.map((value, end) => {

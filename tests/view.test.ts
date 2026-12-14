@@ -45,7 +45,6 @@ describe("viewFor", () => {
         "rematch",
         "reversing",
         "shielded",
-        "stolenPips",
         "traps",
         "turn",
         "wards",

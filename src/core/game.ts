@@ -163,7 +163,6 @@ export function newGame(
       runners: { white: null, black: null },
       dare: { white: null, black: null },
       running: null,
-      stolenPips: { white: 0, black: 0 },
       reversing: false,
       turn: 0,
       wins,

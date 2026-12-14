@@ -11,21 +11,20 @@ import type { CoinReveal, Reveal } from "../ui/reveal.ts";
 export function revealFor(event: GameEvent, whose: (player: Player) => string): Reveal | null {
   if (event.type === "trapSprung") {
     const victim: Player = event.player === "white" ? "black" : "white";
-    const effects = {
-      counterpunch: "hitter goes to the bar too",
-      mirror: "hex bounces back",
-      looseBoard: "doubles play twice plus a 1",
-    };
+    const effect =
+      event.card === "counterpunch"
+        ? `${whose(victim)} hitter goes to the bar too`
+        : `${whose(victim)} doubles lose a die`;
     return {
       card: event.card,
       kind: "trap",
       title: `${whose(event.player)} ${CARDS[event.card].name} springs!`,
-      effect: `${whose(victim)} ${effects[event.card]}`,
+      effect,
     };
   }
   if (event.type === "hexStruck") {
     const effects = {
-      leadWeight: "highest die loses half its pips, rounded down",
+      leadWeight: "highest die drops by 1",
       runaway: "red-ringed checker must keep moving",
       backstep: "next move goes backwards",
     } as const;
@@ -69,6 +68,6 @@ export function playedReveal(event: GameEvent, who: (player: Player) => string):
 export function coinReveal(event: GameEvent, whose: (player: Player) => string): CoinReveal | null {
   if (event.type !== "coinFlipped") return null;
   return event.heads
-    ? { heads: true, title: "Heads!", effect: `${whose(event.player)} roll gains two 4s` }
+    ? { heads: true, title: "Heads!", effect: `${whose(event.player)} roll gains a die` }
     : { heads: false, title: "Tails", effect: `${whose(event.player)} lowest die is lost` };
 }

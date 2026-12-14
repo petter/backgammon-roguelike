@@ -27,7 +27,7 @@ export interface GameState {
   /** How the game was won, once `phase === "over"`. */
   winReason: WinReason | null;
   cards: Record<Player, PlayerCards>;
-  /** A shielded player's checkers cannot be hit. Lasts until their next turn. */
+  /** A shielded player's lone checkers cannot be hit. Lasts until their next turn. */
   shielded: Record<Player, boolean>;
   /** Hexes waiting to bite on each player’s next roll. */
   hexes: Record<Player, HexId[]>;
@@ -42,8 +42,6 @@ export interface GameState {
   runners: Record<Player, number | null>;
   /** The current player's forced checker, separate from a reflected hex for next turn. */
   running: number | null;
-  /** Lead Weight pays the stolen pips out as one extra die on the next roll. */
-  stolenPips: Record<Player, number>;
   /** A Backstep hex has bitten: the player's next checker move must go backwards if it can. */
   reversing: boolean;
   /** Turns begun this game, both players' counted: 1 is the first player's first turn. */
@@ -144,7 +142,7 @@ export function cloneCards(cards: PlayerCards): PlayerCards {
 }
 
 /**
- * Two matching dice on a roll, Second Wind or Lucky Charm play four times.
+ * Two matching dice are doubles and play four times, whether rolled or made by a card.
  * Only an exact pair counts: three dice with two alike stay as they are.
  */
 export function asDoubles(dice: number[]): number[] {
@@ -152,9 +150,21 @@ export function asDoubles(dice: number[]): number[] {
   return dice.length === 2 && a !== undefined && a === b ? [a, a, a, a] : dice;
 }
 
-/** Lower only one die, even on doubles, and never go below one pip. */
-export function lowerHighest(dice: number[], amount: number): number[] {
+/**
+ * The dice after one extra die is rolled into them: when it matches a die already there, that
+ * pair is doubles and plays four times, after the dice left over.
+ */
+export function withPairedDie(dice: number[], rolled: number): number[] {
+  const at = dice.indexOf(rolled);
+  if (at === -1) return [...dice, rolled];
+  return [...dice.toSpliced(at, 1), rolled, rolled, rolled, rolled];
+}
+
+/** The dice with one of the highest lowered by 1, unless the highest is already a 1. */
+export function lowerHighest(dice: number[]): number[] {
   const high = Math.max(...dice);
-  if (dice.length === 0 || high <= 1 || amount === 0) return dice;
-  return dice.with(dice.indexOf(high), Math.max(1, high - amount));
+  if (dice.length === 0 || high <= 1) return dice;
+  const next = [...dice];
+  next[next.indexOf(high)] = high - 1;
+  return next;
 }

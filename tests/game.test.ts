@@ -73,11 +73,10 @@ describe("starterDeck", () => {
     expect(copies).toEqual(copies.toSorted((a, b) => b - a));
     expect(copies[0]).toBeGreaterThan(copies.at(-1) ?? 0);
     expect(RARITIES.legendary.copies).toBe(1);
-    // One copy each of the effects that can break an anchor or force a second hit.
+    // The two cards that swing a game hardest are the two rarest.
     expect(CARDS.loaded.rarity).toBe("legendary");
     expect(CARDS.quake.rarity).toBe("epic");
-    expect(CARDS.counterpunch.rarity).toBe("epic");
-    expect(deck).toHaveLength(54);
+    expect(deck).toHaveLength(56);
   });
 });
 
@@ -460,12 +459,13 @@ describe("using as many dice as possible", () => {
     place(board, "black", 1, 2);
     place(board, "black", 3, 2);
     place(board, "black", 0, 2);
-    // With 5 and 3 only the 5 may be played. Loaded Die turns the 3 into 6 and 1.
+    // With 5 and 3 only the 5 may be played (see above). A Loaded Die turns the 3 into a 6.
     const state = game({ board, dice: [5, 3], cards: hand("white", "loaded") });
     const loaded = applyCommand(state, "white", { type: "playCard", index: 0 }).state;
-    expect(loaded.dice).toEqual([5, 6, 1]);
-    // Only 9>8, 8>2, 2>off spends all three.
-    expect(pairs(legalMoves(loaded))).toEqual(["9>8 (1)"]);
+    expect(loaded.dice).toEqual([5, 6]);
+    // 9>3 (6) is blocked; 9>4 (5) then 4>... the 6 would bear off, but 4 is home and alone,
+    // so it may: both dice can now be played, in that order only.
+    expect(pairs(legalMoves(loaded))).toEqual(["9>4 (5)"]);
   });
 
   it("always lets a legal play run to the full count it promised", () => {
@@ -658,28 +658,24 @@ describe("cards", () => {
     expect(() => play(game({ dice: [], cards: hand("white", "reroll") }))).toThrow(GameError);
   });
 
-  it("Loaded Die replaces one low die with 6 and 1, including on all sixes", () => {
+  it("Loaded Die turns the lowest die into a 6", () => {
     expect(play(game({ dice: [4, 2, 5], cards: hand("white", "loaded") })).state.dice).toEqual([
-      4, 6, 1, 5,
+      4, 6, 5,
     ]);
-    expect(play(game({ dice: [6, 6], cards: hand("white", "loaded") })).state.dice).toEqual([
-      6, 1, 6,
-    ]);
+    expect(() => play(game({ dice: [6, 6], cards: hand("white", "loaded") }))).toThrow(GameError);
     expect(() => play(game({ dice: [], cards: hand("white", "loaded") }))).toThrow(GameError);
   });
 
-  it("does not turn a guaranteed six into four sixes", () => {
+  it("treats a pair made by a card as doubles: four moves", () => {
     const loaded = play(game({ dice: [5, 6], cards: hand("white", "loaded") }));
-    expect(loaded.state.dice).toEqual([6, 1, 6]);
+    expect(loaded.state.dice).toEqual([6, 6, 6, 6]);
     expect(loaded.events.at(-1)).toEqual({
       type: "diceChanged",
       player: "white",
-      dice: [6, 1, 6],
-      doubled: false,
+      dice: [6, 6, 6, 6],
+      doubled: true,
     });
-  });
 
-  it("lets Second Wind and Lucky Charm roll a pair for four moves", () => {
     // Second Wind and Lucky Charm depend on the roll: check both outcomes over many seeds.
     const seen = { rerollPair: 0, rerollOther: 0, charmPair: 0, charmOther: 0 };
     for (let rng = 0; rng < 200; rng++) {
@@ -707,8 +703,9 @@ describe("cards", () => {
   });
 
   it("makes doubles only from exactly two dice", () => {
+    // Three dice with two alike stay three dice.
     expect(play(game({ dice: [6, 2, 6], cards: hand("white", "loaded") })).state.dice).toEqual([
-      6, 6, 1, 6,
+      6, 6, 6,
     ]);
     for (let rng = 0; rng < 50; rng++) {
       expect(
@@ -726,15 +723,16 @@ describe("cards", () => {
     const doubled = (state: GameState) =>
       play(state).events.flatMap((e) => (e.type === "diceChanged" ? [e.doubled] : []));
     // Four dice afterwards, but no pair was made.
-    expect(doubled(game({ dice: [3, 3, 3], cards: hand("white", "loaded") }))).toEqual([false]);
-    expect(doubled(game({ dice: [6], rng: 4, cards: hand("white", "charm") }))).toEqual([true]);
+    expect(doubled(game({ dice: [3, 3, 3, 3], cards: hand("white", "loaded") }))).toEqual([false]);
+    expect(doubled(game({ dice: [5, 6], cards: hand("white", "loaded") }))).toEqual([true]);
     for (let rng = 0; rng < 300; rng++) {
       const four = play(game({ rng, dice: [1, 2, 3, 4], cards: hand("white", "reroll") }));
       expect(four.state.dice).toHaveLength(4);
       expect(four.events.at(-1)).toMatchObject({ doubled: false });
+      // Lucky Charm's die pairs with a remaining die; the pair already there does not count.
       const three = play(game({ rng, dice: [2, 2, 5], cards: hand("white", "charm") }));
-      expect(three.events.at(-1)).toMatchObject({ doubled: false });
-      expect(three.state.dice).toHaveLength(4);
+      expect(three.events.at(-1)).toMatchObject({ doubled: three.state.dice.length === 6 });
+      expect([4, 6]).toContain(three.state.dice.length);
       const two = play(game({ rng, dice: [1, 2], cards: hand("white", "reroll") }));
       expect(two.events.at(-1)).toMatchObject({ doubled: two.state.dice.length === 4 });
     }
@@ -744,7 +742,7 @@ describe("cards", () => {
   it("lets all four doubled dice be played", () => {
     const board = emptyBoard();
     place(board, "white", 23, 4);
-    let state = play(game({ board, dice: [6], rng: 4, cards: hand("white", "charm") })).state;
+    let state = play(game({ board, dice: [5, 6], cards: hand("white", "loaded") })).state;
     for (let i = 0; i < 4; i++) {
       state = applyCommand(state, "white", { type: "move", from: 23, to: 17, die: 6 }).state;
     }
@@ -752,10 +750,25 @@ describe("cards", () => {
     expect(state.board.points[17]).toEqual({ owner: "white", count: 4 });
   });
 
-  it("rewards saving the face to match until it is the last die", () => {
-    const early = game({ rng: 4, dice: [2, 6], cards: hand("white", "charm") });
-    expect(play(early).state.dice).toEqual([2, 6, 6]);
-    expect(play({ ...early, dice: [6] }).state.dice).toEqual([6, 6, 6, 6]);
+  it("Lucky Charm's die makes doubles with any matching remaining die", () => {
+    const seen = { pairLow: 0, pairHigh: 0, none: 0 };
+    for (let rng = 0; rng < 200; rng++) {
+      const { state, events } = play(game({ rng, dice: [2, 5], cards: hand("white", "charm") }));
+      const { doubled } = events.at(-1) as { doubled: boolean };
+      if (state.dice.length === 5) {
+        expect(doubled).toBe(true);
+        const pair = state.dice.at(-1);
+        expect(state.dice).toEqual(pair === 2 ? [5, 2, 2, 2, 2] : [2, 5, 5, 5, 5]);
+        seen[pair === 2 ? "pairLow" : "pairHigh"]++;
+      } else {
+        expect(doubled).toBe(false);
+        expect(state.dice).toHaveLength(3);
+        expect(state.dice.slice(0, 2)).toEqual([2, 5]);
+        expect([2, 5]).not.toContain(state.dice[2]);
+        seen.none++;
+      }
+    }
+    for (const count of Object.values(seen)) expect(count).toBeGreaterThan(0);
   });
 
   it("Lucky Charm adds a die, even when none are left", () => {
@@ -794,20 +807,19 @@ describe("cards", () => {
     expect(legalMoves(state)).toEqual([]);
   });
 
-  it("Quake hits once per enemy point in your home, including anchors", () => {
+  it("Quake sends lone enemy checkers in your home board to the bar", () => {
     const board = emptyBoard();
     place(board, "black", 2, 1);
     place(board, "black", 4, 2);
     place(board, "black", 5, 1);
     place(board, "black", 6, 1);
     const { state, events } = play(game({ board, cards: hand("white", "quake") }));
-    expect(state.board.bar.black).toBe(3);
+    expect(state.board.bar.black).toBe(2);
     expect(state.board.points[2]).toEqual({ owner: null, count: 0 });
-    expect(state.board.points[4]).toEqual({ owner: "black", count: 1 });
+    expect(state.board.points[4]!.count).toBe(2);
     expect(state.board.points[6]!.count).toBe(1);
     expect(events.filter((e) => e.type === "hit")).toEqual([
       { type: "hit", player: "black", point: 2 },
-      { type: "hit", player: "black", point: 4 },
       { type: "hit", player: "black", point: 5 },
     ]);
     expect(checkersOf(state.board, "black")).toBe(5);
@@ -852,14 +864,14 @@ describe("cards", () => {
       expect(cardBlock(game(), "shield", [])).toBeNull();
     });
 
-    it("Quake needs an enemy checker in your home board", () => {
+    it("Quake needs a lone enemy checker in your home board", () => {
       const board = emptyBoard();
-      place(board, "black", 7, 2);
+      place(board, "black", 4, 2);
       place(board, "black", 6, 1);
       place(board, "white", 2, 1);
       refused(
         game({ board, cards: hand("white", "quake") }),
-        "Quake needs an enemy checker in your home board",
+        "Quake would do nothing: no lone enemy checker is in your home board",
       );
     });
 
@@ -889,8 +901,8 @@ describe("cards", () => {
         "Loaded Die needs a die left to change",
       );
       refused(
-        game({ dice: [], cards: hand("white", "chisel") }),
-        "Chisel needs a die left to split",
+        game({ dice: [6, 6], cards: hand("white", "loaded") }),
+        "Every die you have left is already a 6",
       );
       expect(cardBlock(game({ dice: [] }), "charm", [])).toBeNull();
     });
@@ -937,7 +949,7 @@ describe("cards", () => {
               s.reversing,
             ]);
           // Rerolls may land on the same faces, but must have had dice to roll.
-          const rerolls = card === "reroll";
+          const rerolls = card === "reroll" || card === "loaded";
           expect(table(after) !== table(state) || (rerolls && dice.length > 0), card).toBe(true);
         }
       }

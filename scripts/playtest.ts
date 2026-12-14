@@ -50,9 +50,12 @@ function cut(view: PlayerView): Command {
   };
   const values = offer.map((id) => {
     let value = weights[id] ?? 3;
-    if (id === "quake")
-      value = board.points.some((p, i) => p.owner === enemy && distance(you, i) <= 6) ? 6 : 0;
-    if (id === "horseshoe" && board.bar[you]) value = 10;
+    if (id === "quake") {
+      const lone = board.points.some(
+        (p, i) => p.owner === enemy && p.count === 1 && distance(you, i) <= 6,
+      );
+      value = lone ? 6 : 0;
+    }
     if (id === "daredevil" && board.off[you]) value = 1;
     if (id === "tandem" && !board.points.some((p) => p.owner === you && p.count === 2)) value = 1;
     if ((id === "counterpunch" || id === "shield") && board.off[you] && board.off[enemy]) value = 0;
@@ -166,9 +169,8 @@ function action(view: PlayerView, rng: Rng, attack: boolean): Command {
   const low = Math.min(...dice);
   const high = Math.max(...dice);
   const urgent = hand.length >= 4 || board.off[enemy] >= 10 || board.off[you] >= 10;
-  if (playable("horseshoe") && (board.bar[you] || urgent || view.counts[enemy].traps))
-    return use("horseshoe");
   for (const id of [
+    "horseshoe",
     "mirror",
     "looseBoard",
     "counterpunch",
@@ -203,11 +205,12 @@ function action(view: PlayerView, rng: Rng, attack: boolean): Command {
   if (playable("loaded") && (low <= 3 || urgent || stuck)) return use("loaded");
   if (playable("coinToss") && (stuck || high - low >= 3 || (urgent && low < 3)))
     return use("coinToss");
-  if (playable("flipBones") && (stuck || (low <= 2 && high <= 3))) return use("flipBones");
+  if (playable("flipBones") && (stuck || high <= 3)) return use("flipBones");
   if (playable("reroll") && (stuck || (!hit && high <= 2))) return use("reroll");
   if (playable("chisel") && (stuck || urgent || allHome(board, you) || (!hit && high >= 5)))
     return use("chisel");
-  if (playable("charm") && (dice.length <= 1 || stuck)) return use("charm");
+  // Any die left can pair with the new one, so the sooner the better.
+  if (playable("charm") && (dice.length > 0 || stuck)) return use("charm");
   if (playable("quietStep") && !hit) return use("quietStep");
   if (!moves.length && hand.includes("daredevil")) {
     const [target] = cardTargets(view, "daredevil").toSorted(

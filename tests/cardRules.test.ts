@@ -131,8 +131,6 @@ describe("seeded games with both seats playing from their own views", () => {
           combined.push(...deck, ...held, ...discard, ...offer, ...state.traps[player]);
           expect(checkersOf(state.board, player)).toBe(15);
           expect(held.length).toBeLessThanOrEqual(HAND_LIMIT);
-          expect(state.stolenPips[player]).toBeGreaterThanOrEqual(0);
-          expect(state.stolenPips[player]).toBeLessThanOrEqual(3);
           expect(new Set(offer).size).toBe(offer.length);
           expect(state.traps[player].length).toBeLessThanOrEqual(2);
           expect(new Set(state.traps[player]).size).toBe(state.traps[player].length);
@@ -265,10 +263,13 @@ describe("card combinations", () => {
     for (const dice of [[1], [2], [6], [1, 2, 4], [2, 2, 6, 6]]) {
       const use = (card: CardId, rng = 1) => play(game({ dice, rng, cards: hand("white", card) }));
       const high = Math.max(...dice);
-      const cut = [...dice];
-      cut.splice(dice.indexOf(high), 1, Math.ceil((high + 1) / 2), Math.floor((high + 1) / 2));
-      expect(use("chisel").state.dice.toSorted(byValue)).toEqual(cut.toSorted(byValue));
-      expect(use("flipBones").state.dice).toEqual(dice.map((die, i) => (i < 2 ? 7 - die : die)));
+      if (high === 1) expect(() => use("chisel")).toThrow(GameError);
+      else {
+        const cut = [...dice];
+        cut.splice(dice.indexOf(high), 1, Math.ceil(high / 2), Math.floor(high / 2));
+        expect(use("chisel").state.dice.toSorted(byValue)).toEqual(cut.toSorted(byValue));
+      }
+      expect(use("flipBones").state.dice).toEqual(dice.map((die) => 7 - die));
       const tails = use("coinToss");
       expect(tails.events).toContainEqual({ type: "coinFlipped", player: "white", heads: false });
       const lost = [...dice];
@@ -279,17 +280,23 @@ describe("card combinations", () => {
 });
 
 describe("rule conflicts, resolved", () => {
-  it("steals pips before paying out the previous theft", () => {
+  it("Loose Board takes its die from rolled doubles before Lead Weight lowers one", () => {
+    let seed = 0;
+    const pair = () => {
+      const rng = createRng(seed);
+      return [rollDie(rng), rollDie(rng)] as const;
+    };
+    while (pair()[0] !== pair()[1] || pair()[0] === 1) seed++;
+    const [a] = pair();
     const state = game({
       phase: "roll",
-      rng: 88,
-      cards: hand("white", "shield", "charm", "chisel"),
+      rng: seed,
       hexes: { white: ["leadWeight"], black: [] },
-      stolenPips: { white: 3, black: 0 },
+      traps: { white: [], black: ["looseBoard"] },
     });
     const after = applyCommand(state, "white", { type: "roll" }).state;
-    expect(after.dice).toEqual([3, 5, 3]);
-    expect(after.stolenPips).toEqual({ white: 0, black: 3 });
+    expect(after.dice.toSorted(byValue)).toEqual([a - 1, a, a]);
+    expect(after.traps.black).toEqual([]);
     expect(after.hexes.white).toEqual([]);
   });
 
@@ -319,7 +326,7 @@ describe("rule conflicts, resolved", () => {
     place(board, "black", 14, 2);
     place(board, "black", 10, 1);
     const state = move(
-      game({ board, dice: [2, 2], traps: { white: [], black: ["counterpunch"] } }),
+      game({ board, dice: [2], traps: { white: [], black: ["counterpunch"] } }),
       12,
       10,
       2,
@@ -337,7 +344,6 @@ describe("rule conflicts, resolved", () => {
   it("Quiet Step cannot make the first checker move forward while Backstep can be obeyed", () => {
     const board = emptyBoard();
     place(board, "white", 10, 1);
-    place(board, "white", 9, 1);
     const state = game({ board, dice: [1], reversing: true, cards: hand("white", "quietStep") });
     expect(cardBlock(state, "quietStep", [])).toContain("Backstep first");
     expect(() => play(state)).toThrow(GameError);

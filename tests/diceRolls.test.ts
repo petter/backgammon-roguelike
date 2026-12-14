@@ -28,9 +28,7 @@ describe("rollBitten", () => {
     const { events, rolled } = rollUnder(["leadWeight"], ([a, b]) => a !== b);
     const bitten = rollBitten(events, rolled);
     expect(bitten?.type).toBe("diceChanged");
-    expect(bitten?.dice.reduce((sum, d) => sum + d, 0)).toBe(
-      rolled.dice.reduce((sum, d) => sum + d, 0) - Math.floor(Math.max(...rolled.dice) / 2),
-    );
+    expect(Math.max(...(bitten?.dice ?? []))).toBe(Math.max(...rolled.dice) - 1);
     expect(bitten && bitesRoll(events, bitten)).toBe(true);
   });
 
@@ -70,7 +68,7 @@ describe("rollBitten", () => {
     const changed: GameEvent = {
       type: "diceChanged",
       player: "white",
-      dice: [4, 4, 1],
+      dice: [4, 4, 4],
       doubled: false,
     };
     const events: GameEvent[] = [
