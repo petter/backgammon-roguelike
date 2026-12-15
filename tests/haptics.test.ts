@@ -97,6 +97,64 @@ describe("haptics", () => {
     expect(haptics.isIos()).toBe(true);
   });
 
+  describe("iPhone tap ticks", () => {
+    type Listener = (event: { preventDefault: () => void }) => void;
+    let label: { on: Record<string, Listener> };
+
+    /** The few DOM calls `tapTicks` makes, keeping hold of the label it lays down. */
+    const fakeDom = () => {
+      const made = (tag: string) => {
+        const on: Record<string, Listener> = {};
+        const el = {
+          style: { cssText: "", setProperty: () => {} },
+          on,
+          setAttribute: () => {},
+          append: () => {},
+          remove: () => {},
+          addEventListener: (type: string, listener: Listener) => void (on[type] = listener),
+        };
+        if (tag === "label") label = el;
+        return el;
+      };
+      vi.stubGlobal("document", { createElement: made });
+      vi.stubGlobal("getComputedStyle", () => ({ position: "fixed" }));
+      return made("div") as unknown as HTMLElement;
+    };
+    /** A tap on the board: the press, what the game makes of it, then whether it ticked. */
+    const tap = (valid: () => void = () => {}) => {
+      label.on.pointerdown?.({ preventDefault: () => {} });
+      valid();
+      let cancelled = false;
+      label.on.click?.({ preventDefault: () => (cancelled = true) });
+      return !cancelled;
+    };
+
+    it("ticks only for a tap the game vouched for", async () => {
+      await load({ userAgent: IPHONE, platform: "iPhone", vibrate: false });
+      const ticks = haptics.tapTicks(fakeDom());
+      expect(tap()).toBe(false);
+      expect(tap(ticks.tick)).toBe(true);
+      // The vouching lasts for that one tap.
+      expect(tap()).toBe(false);
+    });
+
+    it("forgets a vouched tap that turned into a scroll", async () => {
+      await load({ userAgent: IPHONE, platform: "iPhone", vibrate: false });
+      const ticks = haptics.tapTicks(fakeDom());
+      label.on.pointerdown?.({ preventDefault: () => {} });
+      ticks.tick();
+      // No click: the finger moved on. The next tap is judged afresh.
+      expect(tap()).toBe(false);
+    });
+
+    it("stays quiet when turned off", async () => {
+      await load({ userAgent: IPHONE, platform: "iPhone", vibrate: false });
+      const ticks = haptics.tapTicks(fakeDom());
+      haptics.setHapticsOn(false);
+      expect(tap(ticks.tick)).toBe(false);
+    });
+  });
+
   it("offers no switch on a desktop with nothing to vibrate", async () => {
     await load({ userAgent: "Mozilla/5.0 (Windows NT 10.0)", maxTouchPoints: 0 });
     expect(haptics.hapticsSupported()).toBe(false);

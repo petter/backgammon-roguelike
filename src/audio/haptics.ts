@@ -127,22 +127,20 @@ export const haptics = {
 };
 
 /**
- * On iPhone, a tick for every tap on `element` while armed. A transparent label covers the
- * element and passes each tap to a hidden switch as the user's own click, which is what
- * Safari ticks for. The switch itself stays out from under the finger, or WebKit would treat
- * the touch as handled and stop the page scrolling. Elsewhere this does nothing.
+ * On iPhone, a tick for each tap on `element` that `tick()` vouches for. A transparent label
+ * covers the element and passes each tap to a hidden switch as the user's own click, which
+ * is what Safari ticks for. The switch itself stays out from under the finger, or WebKit
+ * would treat the touch as handled and stop the page scrolling. Elsewhere this does nothing.
  *
- * Taps still reach the element's own listeners, by bubbling up from the label. Arm it only
- * while a tap does something: the tick comes before any code can decide whether it should.
+ * Taps still reach the element's own listeners, by bubbling up from the label. The click
+ * that would toggle the switch comes after the press, so a press listener that finds the
+ * tap did something calls `tick()`; any other tap's click is cancelled before it gets there.
  */
-export function tapTicks(element: HTMLElement): {
-  arm: (armed: boolean) => void;
-  stop: () => void;
-} {
-  if (!isIos()) return { arm: () => {}, stop: () => {} };
+export function tapTicks(element: HTMLElement): { tick: () => void; stop: () => void } {
+  if (!isIos()) return { tick: () => {}, stop: () => {} };
   const label = document.createElement("label");
   label.setAttribute("aria-hidden", "true");
-  label.style.cssText = "position:absolute;inset:0;touch-action:manipulation;display:none";
+  label.style.cssText = "position:absolute;inset:0;touch-action:manipulation";
   label.style.setProperty("-webkit-tap-highlight-color", "transparent");
   const toggle = document.createElement("input");
   toggle.type = "checkbox";
@@ -152,21 +150,26 @@ export function tapTicks(element: HTMLElement): {
   // The label hands its click on to the switch; that second click is not the element's news.
   toggle.addEventListener("click", (event) => event.stopPropagation());
   label.append(toggle);
+
+  /** Whether the tap under way did something, so its click may tick. */
+  let due = false;
+  // Runs before the press bubbles on to the element, whose listeners then decide.
+  label.addEventListener("pointerdown", () => {
+    due = false;
+  });
+  label.addEventListener("click", (event) => {
+    // A cancelled click never reaches the switch: no toggle, no tick.
+    if (!due || !on) event.preventDefault();
+    due = false;
+  });
   if (getComputedStyle(element).position === "static") element.style.position = "relative";
   element.append(label);
 
-  let armed = false;
-  const show = () => {
-    label.style.display = armed && on ? "block" : "none";
-  };
-  const unsubscribe = onHapticsChange(show);
   return {
-    arm(next) {
-      armed = next;
-      show();
+    tick() {
+      due = true;
     },
     stop() {
-      unsubscribe();
       label.remove();
     },
   };

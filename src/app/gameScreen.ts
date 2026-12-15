@@ -87,7 +87,7 @@ const sideOf = (player: Player) => (player === "white" ? 1 : -1);
 export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () => void {
   const { stageEl, stage, board, hud, coach, reveal, table } = deps;
   const listeners = new AbortController();
-  /** On iPhone, a tick for each tap on the board while a tap there can move a checker. */
+  /** On iPhone, a tick for each tap on the board that picks up or moves a checker. */
   const ticks = tapTicks(stageEl);
   let view: PlayerView | null = null;
   let lobby: LobbyView | null = null;
@@ -148,8 +148,6 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
     pendingThrow?.kill();
     pendingThrow = null;
     rolling = true;
-    // Taps do nothing until the dice land, so they should not tick.
-    ticks.arm(false);
     const go = () => {
       pendingThrow = null;
       sfx.diceThrown();
@@ -187,7 +185,6 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
       if (!moves.some((m) => m.from === selected)) selected = null;
     }
     board.setHints(boardChoices(view, moves, selected, aim));
-    ticks.arm(myTurn() && !rolling && view.phase === "move");
     if (selected === null) checkers.lift(null);
     else if (selected === "bar") checkers.lift({ kind: "bar", player: view.current });
     else checkers.lift({ kind: "point", index: selected });
@@ -378,11 +375,13 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
       if (aim) {
         const choice = pointChoice(aim, selected, target?.kind === "point" ? target.index : null);
         if (choice !== null && typeof choice === "object") {
+          ticks.tick();
           session.send({ type: "playCard", index: aim.index, ...choice });
           return;
         }
         selected = choice;
         if (selected !== null) {
+          ticks.tick();
           sfx.select();
           haptics.select();
         }
@@ -398,6 +397,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
           .filter((m) => m.from === selected && m.to === to)
           .toSorted((a, b) => a.die - b.die);
         if (move) {
+          ticks.tick();
           session.send({ type: "move", from: move.from, to: move.to, die: move.die });
           selected = null;
           refresh();
@@ -408,6 +408,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
       // Picking a checker that can move, not just any point, is acting on the lesson.
       if (selected !== null && moves.some((m) => m.from === selected)) {
         coaching.picked();
+        ticks.tick();
         sfx.select();
         haptics.select();
       }
