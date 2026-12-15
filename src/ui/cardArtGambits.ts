@@ -108,23 +108,4 @@ ${back(27, 43, -12, true)}${back(73, 40, -7)}${back(92, 45, 12)}
 <path d="M57 3L52 43L45 81L49 42Z" fill="#ffdc79"/>
 <path d="M57 3L51 43L45 81" fill="none" stroke="#fffbd8" stroke-width=".9"/>
 ${glint(54, 24, 8)}${glint(47, 66, 4)}${star(57, 34)}${star(43, 70)}`,
-
-  // A lone checker balances above a ravine, a long silk scarf streaming behind.
-  daredevil: `${land("daredevil", ["#b9413d", "#ffda7a"], "#df784c", "#a44941")}
-<circle cx="67" cy="37" r="28" fill="#ffd46c"/><circle cx="67" cy="37" r="24" fill="#ffea9a"/>
-<path d="M0 29L18 34L36 58L42 57L55 79L73 63L80 62L108 30L120 29V84H0Z" fill="#b85446"/>
-<path d="M0 39L27 49L35 64L46 71L51 84H0ZM120 34L98 44L89 63L76 73L71 84H120Z" fill="#763640"/>
-<path d="M0 30L16 34L23 46L16 51L24 84H0ZM120 26L105 32L98 46L106 51L95 84H120Z" fill="#3f2935" ${edge("#301c31")}/>
-<path d="M2 32L14 36L19 45L12 40ZM119 28L107 33L101 45L113 37ZM109 51L101 75L114 55Z" fill="#99503c"/>
-<path d="M3 43Q60 74 118 39" stroke="#5a301e" stroke-width="3" fill="none"/>
-<path d="M3 42Q60 73 118 38" stroke="#f4ba5e" stroke-dasharray="2.3 1" stroke-width="1.25" fill="none"/>
-<path d="M87 18q3-1 5 2q1-4 5-4M94 26q3-1 5 1q1-3 4-3" fill="none" stroke="#702f2e" stroke-linecap="round"/>
-<path d="M56 30C38 10 27 29 12 15L16 22L8 23C24 35 40 18 52 36Z" fill="#c12a2a" ${edge("#7c2227")}/>
-<path d="M17 19C27 26 40 15 50 26" fill="none" stroke="#ff8b46" stroke-width="1.4"/>
-${checker([61, 37], 19, -72, IVORY_CHECKER)}
-<path d="M55 31Q62 36 74 34L73 39Q62 42 53 36Z" fill="#cd3425" ${edge("#7b2625")}/>
-<path d="M55 32Q62 37 73 35" fill="none" stroke="#ffb04f" stroke-width="1.3"/>
-<path d="M34 47Q61 34 90 31" stroke="#6c331a" stroke-width="2" fill="none" stroke-linecap="round"/>
-<path d="M34 46Q61 33 90 30" stroke="#ffe68d" fill="none" stroke-linecap="round"/>
-${glint(56, 56, 5)}${glint(66, 19, 4)}`,
 } satisfies Partial<Record<CardId, string>>;

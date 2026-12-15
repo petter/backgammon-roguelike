@@ -29,7 +29,10 @@ export interface GameState {
   cards: Record<Player, PlayerCards>;
   /** A shielded player's lone checkers cannot be hit. Lasts until their next turn. */
   shielded: Record<Player, boolean>;
-  /** Hexes waiting to bite on each player’s next roll. */
+  /**
+   * Hexes cast on each player, oldest first. They bite when that player next rolls, and are
+   * spent then, except Shackles of Greed, which stays until broken. Public.
+   */
   hexes: Record<Player, HexId[]>;
   /** Wards standing in front of each player, waiting for the next hex. Public. */
   wards: Record<Player, WardId[]>;
@@ -37,8 +40,7 @@ export interface GameState {
   traps: Record<Player, TrapId[]>;
   /** The Cut waits for room in both hands. Only a split offer is public. */
   cut: { by: Player; single: number | null } | null;
-  /** Point of each player's Daredevil bet and pending Runaway hex. */
-  dare: Record<Player, number | null>;
+  /** Point of the checker each player's pending Runaway hex has marked. */
   runners: Record<Player, number | null>;
   /** The current player's forced checker, separate from a reflected hex for next turn. */
   running: number | null;
@@ -92,7 +94,8 @@ export type GameEvent =
   | { type: "hexStruck"; player: Player; card: HexId }
   | { type: "offerSplit"; player: Player; single: number }
   | { type: "pileChosen"; player: Player; pile: "single" | "pair" }
-  | { type: "dareWon"; player: Player; point: number }
+  /** Shackles of Greed left `player`: broken by a hit or by rolled doubles. */
+  | { type: "hexLifted"; player: Player; cards: HexId[] }
   /** `player` set a trap face down. `card` is `null` once redacted for the opponent. */
   | { type: "trapSet"; player: Player; card: TrapId | null }
   /** `player`'s trap sprang and is revealed. */

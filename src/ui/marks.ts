@@ -32,9 +32,12 @@ export function marksFor(view: PlayerView, player: Player): Mark[] {
     mark(
       "hex",
       hex,
-      hex === "runaway"
-        ? "The red-ringed checker must keep moving next turn."
-        : "A hex. Bites at the next roll.",
+      {
+        runaway: "The red-ringed checker must keep moving next turn.",
+        shackles: "A hex. Bites at every roll until it is broken by a hit or by doubles.",
+        leadWeight: "A hex. Bites at the next roll.",
+        backstep: "A hex. Bites at the next roll.",
+      }[hex],
     );
   }
   for (const ward of view.wards[player]) {
@@ -49,8 +52,6 @@ export function marksFor(view: PlayerView, player: Player): Mark[] {
   if (view.shielded[player]) {
     mark("boon", "shield", "Lone checkers cannot be hit until this player's next turn.");
   }
-  if (view.dare[player] !== null)
-    mark("boon", "daredevil", "The gold-ringed checker bears off next turn if it stays put.");
   if (view.cut?.by === player)
     mark("boon", "theCut", "First choice of piles when both hands have room for two cards.");
   if (player === view.you) {

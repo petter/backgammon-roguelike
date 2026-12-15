@@ -140,11 +140,11 @@ export const CARDS = {
     rarity: "rare",
     text: "Copy a die to move an enemy forward. Keep the die. No hit, entry or bearing off.",
   },
-  daredevil: {
-    name: "Daredevil",
-    kind: "Wild",
+  shackles: {
+    name: "Shackles of Greed",
+    kind: "Curse",
     rarity: "legendary",
-    text: "End turn. Mark a threatened blot outside home. If unmoved next turn, bear it off.",
+    text: "Hex: their highest die drops by 1 every roll, until they hit you or roll doubles.",
   },
 } as const satisfies Record<string, CardDefinition>;
 
@@ -167,7 +167,7 @@ export function starterDeck(): CardId[] {
 }
 
 /** Curses: cast on the opponent, they bite when that player next rolls. */
-export type HexId = "leadWeight" | "backstep" | "runaway";
+export type HexId = "leadWeight" | "backstep" | "runaway" | "shackles";
 /** Wards that stand on the table, in plain sight, until a hex sets them off. */
 export type WardId = "horseshoe" | "mirror";
 /** Traps: set face down, they spring on something the opponent does. */

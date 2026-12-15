@@ -9,10 +9,6 @@ const guidance: Record<TargetCard, [string, string]> = {
   tandem: ["Choose a glowing pair.", "Choose an empty point for both checkers."],
   bribe: ["Choose a glowing enemy checker.", "Move it forward. You keep the die."],
   runaway: ["Choose an enemy to keep moving next turn.", ""],
-  daredevil: [
-    "Choose a threatened blot outside home.",
-    "If it stays here until your next turn, it bears off.",
-  ],
 };
 
 export function createAim(actions: () => HudActions | null) {
@@ -20,16 +16,13 @@ export function createAim(actions: () => HudActions | null) {
   const art = el("aim-art");
   const title = el("aim-name");
   const line = el("aim-detail");
-  const confirm = el("aim-confirm");
   el("aim-cancel").addEventListener("click", () => actions()?.onCancel());
-  confirm.addEventListener("click", () => actions()?.onBet());
   return (aim: HudModel["aim"]) => {
     panel.hidden = !aim;
     if (!aim) return;
     art.innerHTML = cardArt(aim.card);
     title.textContent = CARDS[aim.card].name;
     line.textContent = guidance[aim.card][aim.selected ? 1 : 0];
-    confirm.hidden = aim.card !== "daredevil" || !aim.selected;
   };
 }
 

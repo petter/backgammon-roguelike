@@ -70,8 +70,7 @@ offered as moves; clicking one says why.
 
 On a touch screen, the first tap on a hand card raises it so it can be read, and the second
 plays it. Tap a glowing checker for a targeted card, then a lit destination for Tandem
-or Bribe. Cancel or press Escape to put the card back. Daredevil asks for confirmation
-before ending the turn.
+or Bribe. Cancel or press Escape to put the card back.
 
 Guides explain the goal as a game starts and bearing off once every checker is home. Any
 press closes one; "Don't show guides again" turns them off for good (kept in
@@ -104,28 +103,28 @@ offer has different names. Extra copies go back on top in draw order. Unchosen c
 the discard pile, which reshuffles when the deck runs out. See the
 [playtest notes](docs/card-playtest.md) for examples and how to replay the balance tests.
 
-| Card           | Kind   | Rarity    | Effect                                                                               |
-| -------------- | ------ | --------- | ------------------------------------------------------------------------------------ |
-| Second Wind    | Dice   | Common    | Reroll your remaining dice                                                           |
-| Chisel         | Dice   | Common    | Split your highest die into two that add up to it; never doubles                     |
-| Lead Weight    | Curse  | Common    | Their next roll: the highest die drops by 1                                          |
-| Iron Horseshoe | Ward   | Common    | Blocks the next hex cast on you                                                      |
-| Tandem         | Tactic | Common    | Spend one die to move a stack of exactly two forward onto an empty point.            |
-| Quiet Step     | Tactic | Common    | Your rearmost checker steps 1 point forward, using no die and never hitting          |
-| Loose Board    | Trap   | Common    | When they get doubles, one of the four dice is lost                                  |
-| Coin Toss      | Wild   | Common    | Heads: an extra die. Tails: lose your lowest die                                     |
-| Bulwark        | Tactic | Uncommon  | Your lone checkers cannot be hit until your next turn                                |
-| The Cut        | Tempo  | Uncommon  | They split their next offer into one and two. You choose a pile first.               |
-| Runaway        | Curse  | Uncommon  | Mark an enemy. Next turn it must keep moving while it can. They choose the dice.     |
-| Lucky Charm    | Dice   | Rare      | Roll one extra die                                                                   |
-| Backstep       | Curse  | Rare      | Next turn, their first checker move goes backwards if it can                         |
-| Flip the Bones | Dice   | Rare      | Turn each die over (1 for 6, 2 for 5, 3 for 4); never doubles                        |
-| Glass Mirror   | Ward   | Rare      | The next hex cast on you rebounds onto the caster                                    |
-| Counterpunch   | Trap   | Rare      | When they hit your checker, their hitter goes to the bar too                         |
-| Bribe          | Tactic | Rare      | Copy a die to move an enemy forward. Keep the die. No hitting, entry or bearing off. |
-| Quake          | Tactic | Epic      | Send every lone enemy checker in your home board to the bar                          |
-| Loaded Die     | Dice   | Legendary | Your lowest remaining die becomes a 6                                                |
-| Daredevil      | Wild   | Legendary | End turn on a threatened blot outside home. If unmoved next turn, bear it off.       |
+| Card              | Kind   | Rarity    | Effect                                                                               |
+| ----------------- | ------ | --------- | ------------------------------------------------------------------------------------ |
+| Second Wind       | Dice   | Common    | Reroll your remaining dice                                                           |
+| Chisel            | Dice   | Common    | Split your highest die into two that add up to it; never doubles                     |
+| Lead Weight       | Curse  | Common    | Their next roll: the highest die drops by 1                                          |
+| Iron Horseshoe    | Ward   | Common    | Blocks the next hex cast on you                                                      |
+| Tandem            | Tactic | Common    | Spend one die to move a stack of exactly two forward onto an empty point.            |
+| Quiet Step        | Tactic | Common    | Your rearmost checker steps 1 point forward, using no die and never hitting          |
+| Loose Board       | Trap   | Common    | When they get doubles, one of the four dice is lost                                  |
+| Coin Toss         | Wild   | Common    | Heads: an extra die. Tails: lose your lowest die                                     |
+| Bulwark           | Tactic | Uncommon  | Your lone checkers cannot be hit until your next turn                                |
+| The Cut           | Tempo  | Uncommon  | They split their next offer into one and two. You choose a pile first.               |
+| Runaway           | Curse  | Uncommon  | Mark an enemy. Next turn it must keep moving while it can. They choose the dice.     |
+| Lucky Charm       | Dice   | Rare      | Roll one extra die                                                                   |
+| Backstep          | Curse  | Rare      | Next turn, their first checker move goes backwards if it can                         |
+| Flip the Bones    | Dice   | Rare      | Turn each die over (1 for 6, 2 for 5, 3 for 4); never doubles                        |
+| Glass Mirror      | Ward   | Rare      | The next hex cast on you rebounds onto the caster                                    |
+| Counterpunch      | Trap   | Rare      | When they hit your checker, their hitter goes to the bar too                         |
+| Bribe             | Tactic | Rare      | Copy a die to move an enemy forward. Keep the die. No hitting, entry or bearing off. |
+| Quake             | Tactic | Epic      | Send every lone enemy checker in your home board to the bar                          |
+| Loaded Die        | Dice   | Legendary | Your lowest remaining die becomes a 6                                                |
+| Shackles of Greed | Curse  | Legendary | Their highest die drops by 1 every roll, until they hit you or roll doubles          |
 
 **Doubles** play four times. That also holds when a card leaves you with exactly two
 matching dice, except where the card says "never doubles".
@@ -134,13 +133,13 @@ matching dice, except where the card says "never doubles".
 apart. Both piles become public, the caster takes one, and the opponent takes the rest
 and rolls. The cards now belong to their recipients, including on the next reshuffle.
 
-**Daredevil** marks a lone checker outside home that an opponent could hit with one
-die. The gold ring means it bears off before your next draft if it stays put. A hit or
-Bribe spoils the bet. Bribe follows the opponent's direction of travel and can land on
-their own stack. Both players must be off the bar. Bulwark prevents Bribe and Daredevil
-on the protected player's checkers.
+**Bribe** follows the opponent's direction of travel and can land on their own stack.
+Both players must be off the bar. Bulwark prevents Bribe on the protected player's
+checkers.
 
-**Curses** (hexes) land on the opponent, bite when they next roll, and are spent then.
+**Curses** (hexes) land on the opponent and bite when they next roll. All but Shackles
+are spent then. Shackles break when the shackled player hits the caster, with a checker,
+Quake or a sprung Counterpunch, or rolls natural doubles. Bribe is not a hit.
 Runaway follows the red-ringed checker onto a stack. The player must still enter from the
 bar, obey Backstep and use as many dice as possible. Once another checker moves from a
 point, the obligation ends. A reflected Runaway marks the caster's rearmost checker on the

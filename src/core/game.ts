@@ -6,7 +6,7 @@ import {
   opponent,
   type Player,
 } from "./board.ts";
-import { cardBlock, counterpunch, playCard, rollDice } from "./cardPlay.ts";
+import { breakShackles, cardBlock, counterpunch, playCard, rollDice } from "./cardPlay.ts";
 import { type CardId, starterDeck } from "./cards.ts";
 import { legalMoves, stillReversing } from "./moves.ts";
 import { createRng, type Rng, shuffle } from "./rng.ts";
@@ -78,7 +78,6 @@ function beginTurn(state: GameState, player: Player): Result {
   const rng = createRng(state.rng);
   const mine = cloneCards(state.cards[player]);
   const events: GameEvent[] = [];
-  const bet = state.dare[player];
   const next: GameState = {
     ...state,
     current: player,
@@ -90,14 +89,6 @@ function beginTurn(state: GameState, player: Player): Result {
     running: null,
     turn: state.turn + 1,
   };
-  if (bet !== null) {
-    // Any hit or Bribe has already cancelled the wager.
-    const payout = applyMove(next.board, { player, from: bet, to: "off", die: 0 });
-    next.board = payout.board;
-    events.push({ type: "dareWon", player, point: bet }, ...payout.events);
-    trackCheckers(next, events);
-    if (next.board.off[player] === CHECKERS_PER_PLAYER) return win(next, events);
-  }
   if (mine.hand.length < HAND_LIMIT) deal(mine, OFFER_SIZE, rng);
   const picking = mine.offer.length > 0;
   if (picking) events.push({ type: "cardsOffered", player, cards: [...mine.offer] });
@@ -161,7 +152,6 @@ export function newGame(
       traps: { white: [], black: [] },
       cut: null,
       runners: { white: null, black: null },
-      dare: { white: null, black: null },
       running: null,
       reversing: false,
       turn: 0,
@@ -252,6 +242,7 @@ function moveChecker(state: GameState, wanted: Omit<Move, "player">): Result {
     reversing: stillReversing(state.reversing, legal),
   };
   if (legal.to !== "off" && applied.events.some((event) => event.type === "hit")) {
+    breakShackles(moved, applied.events, events);
     counterpunch(moved, legal.to, events);
   }
 
@@ -360,12 +351,8 @@ export function applyCommand(
       return roll(state);
     case "move":
       return moveChecker(state, command);
-    case "playCard": {
-      const played = playCard(state, command);
-      if (state.cards[player].hand[command.index] !== "daredevil") return played;
-      const ended = endTurn(played.state);
-      return { state: ended.state, events: [...played.events, ...ended.events] };
-    }
+    case "playCard":
+      return playCard(state, command);
     case "endTurn":
       return endTurn(state);
   }

@@ -25,6 +25,7 @@ export function revealFor(event: GameEvent, whose: (player: Player) => string): 
   if (event.type === "hexStruck") {
     const effects = {
       leadWeight: "highest die drops by 1",
+      shackles: "highest die drops by 1",
       runaway: "red-ringed checker must keep moving",
       backstep: "next move goes backwards",
     } as const;

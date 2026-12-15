@@ -47,12 +47,11 @@ export function boardChoices(
       };
     }),
     off: legal.some((m) => m.to === "off"),
-    bets: marked([view.dare.white, view.dare.black]),
     runners: marked([view.running, view.runners.white, view.runners.black]),
   };
 }
 
-/** A second tap on a destination commits the move. A wager gets explicit confirmation. */
+/** A second tap on a destination commits the move. */
 export function pointChoice(
   aim: Aim,
   selected: Selection,

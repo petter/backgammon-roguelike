@@ -23,7 +23,6 @@ export function game(partial: Partial<GameState> = {}): GameState {
     cut: null,
     running: null,
     runners: { white: null, black: null },
-    dare: { white: null, black: null },
     reversing: false,
     turn: 1,
     wins: { white: 0, black: 0 },

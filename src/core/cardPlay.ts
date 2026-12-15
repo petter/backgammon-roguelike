@@ -1,5 +1,6 @@
 import {
   applyMove,
+  type BoardEvent,
   type BoardState,
   cloneBoard,
   legalMovesForDie,
@@ -64,9 +65,6 @@ export function cardBlock(turn: CardTurn, card: CardId, traps: readonly TrapId[]
         if (turn.shielded[them]) return "Their Bulwark blocks Bribe";
         if (turn.board.bar[me] || turn.board.bar[them]) return "Both players must be off the bar";
         return "You need a die that can move an enemy without hitting or bearing off";
-      case "daredevil":
-        if (turn.shielded[me]) return "Your Bulwark protects every blot";
-        return "Finish your moves with a blot outside home they can hit in one die";
       case "runaway":
         return "No enemy checker on the board";
     }
@@ -156,6 +154,24 @@ function settleDice(next: GameState, dice: number[], events: GameEvent[], extra?
   return true;
 }
 
+function liftHexes(next: GameState, player: Player, cards: HexId[], events: GameEvent[]): void {
+  if (cards.length === 0) return;
+  next.hexes = withPlayer(
+    next.hexes,
+    player,
+    next.hexes[player].filter((hex) => !cards.includes(hex)),
+  );
+  events.push({ type: "hexLifted", player, cards });
+}
+
+/** Hitting one of the opponent's checkers breaks the Shackles of Greed on the player on turn. */
+export function breakShackles(next: GameState, hits: BoardEvent[], events: GameEvent[]): void {
+  const me = next.current;
+  const them = opponent(me);
+  if (!hits.some((event) => event.type === "hit" && event.player === them)) return;
+  if (next.hexes[me].includes("shackles")) liftHexes(next, me, ["shackles"], events);
+}
+
 /**
  * A checker move just hit at `point`: springs the victim's Counterpunch, sending the
  * hitting checker to the bar as well, unless the hitter is shielded.
@@ -176,6 +192,8 @@ export function counterpunch(next: GameState, point: number, events: GameEvent[]
   spring(next, them, "counterpunch", events);
   next.board = board;
   events.push({ type: "hit", player: me, point });
+  // Sending the caster to the bar is hitting them: it breaks the defender's Shackles.
+  if (next.hexes[them].includes("shackles")) liftHexes(next, them, ["shackles"], events);
 }
 
 /** Whether the player has checkers on the bar and no die could bring one in. */
@@ -185,8 +203,9 @@ function shutOut(board: BoardState, player: Player): boolean {
 }
 
 /**
- * Rolls for the player on turn, then lets the hexes on them bite: Runaway marks its checker,
- * Lead Weight lowers a highest die, Backstep turns their first move around. Every hex is spent.
+ * Rolls for the player on turn, then lets the hexes on them bite: Runaway marks its checker;
+ * Shackles and Lead Weight each lower a highest die, though natural doubles break Shackles
+ * instead; Backstep turns their first move around. Every hex but unbroken Shackles is spent.
  */
 export function rollDice(state: GameState): Result {
   const player = state.current;
@@ -199,11 +218,21 @@ export function rollDice(state: GameState): Result {
   const pair = [rollDie(rng), rollDie(rng)];
   const shown = asDoubles(pair);
   events.push({ type: "diceRolled", player, dice: shown });
-  settleDice(next, pair, events);
+  const doubles = settleDice(next, pair, events);
   if (hexes.includes("runaway")) {
     struck("runaway");
     next.running = state.runners[player];
     next.runners = withPlayer(state.runners, player, null);
+  }
+  let kept = hexes.filter((hex) => hex === "shackles");
+  if (hexes.includes("shackles")) {
+    if (doubles) {
+      kept = [];
+      events.push({ type: "hexLifted", player, cards: ["shackles"] });
+    } else {
+      struck("shackles");
+      next.dice = lowerHighest(next.dice);
+    }
   }
   if (hexes.includes("leadWeight")) {
     struck("leadWeight");
@@ -217,7 +246,7 @@ export function rollDice(state: GameState): Result {
   if (sorted(next.dice) !== sorted(shown)) {
     events.push({ type: "diceChanged", player, dice: next.dice, doubled: false });
   }
-  next.hexes = withPlayer(state.hexes, player, []);
+  next.hexes = withPlayer(state.hexes, player, kept);
   next.rng = rng.state;
   return { state: next, events };
 }
@@ -308,9 +337,6 @@ export function playCard(
     if (point === undefined || to === undefined)
       throw new GameError("Choose a source and destination");
     moveByCard(next, card, point, to, events);
-  } else if (card === "daredevil") {
-    if (point === undefined) throw new GameError("Choose a threatened blot");
-    next.dare = withPlayer(next.dare, player, point);
   } else if (card === "reroll") {
     dice = { values: state.dice.map(() => rollDie(rng)), pairs: true };
   } else if (card === "loaded") {
@@ -324,6 +350,7 @@ export function playCard(
     const swept = sweepHome(state.board, player);
     next.board = swept.board;
     events.push(...swept.events);
+    breakShackles(next, swept.events, events);
   } else if (card === "horseshoe" || card === "mirror") {
     next.wards = withPlayer(state.wards, player, [...state.wards[player], card]);
   } else if (card === "chisel") {

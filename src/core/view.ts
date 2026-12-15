@@ -22,7 +22,6 @@ export interface PlayerView {
   /** Your own traps. The opponent's are only counted, in `counts`. */
   traps: TrapId[];
   cut: GameState["cut"];
-  dare: GameState["dare"];
   runners: GameState["runners"];
   running: number | null;
   /** The player on turn is under Backstep: their next checker move goes backwards. */
@@ -60,7 +59,6 @@ export function viewFor(state: GameState, viewer: Player): PlayerView {
     wards: state.wards,
     traps: state.traps[viewer],
     cut: state.cut,
-    dare: state.dare,
     runners: state.runners,
     running: state.running,
     reversing: state.reversing,

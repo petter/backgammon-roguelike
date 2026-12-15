@@ -14,7 +14,6 @@ import { cardTargets, type Target } from "../src/core/targets.ts";
 import { viewFor } from "../src/core/view.ts";
 import { parseClientMessage } from "../src/net/protocol.ts";
 import { upToDate } from "../src/server/savedGame.ts";
-import { marksFor } from "../src/ui/marks.ts";
 import { cards, game, hand } from "./helpers.ts";
 
 const act = (s: GameState, command: Command) => applyCommand(s, s.current, command);
@@ -115,74 +114,6 @@ describe("Bribe", () => {
     expect(pointChoice(aim, 3, 5)).toEqual({ point: 3, to: 5 });
     expect(pointChoice(aim, 3, 3)).toBeNull();
     expect(pointChoice(aim, 3, 15)).toBeNull();
-  });
-});
-
-describe("Daredevil", () => {
-  function wager() {
-    const s = game({ cards: hand("white", "daredevil") });
-    place(s.board, "white", 10, 1);
-    place(s.board, "black", 7, 1);
-    return s;
-  }
-
-  it("only offers an exposed blot outside home at the end of play", () => {
-    const s = wager();
-    place(s.board, "white", 5, 1);
-    place(s.board, "white", 11, 2);
-    place(s.board, "white", 22, 1);
-    place(s.board, "black", 1, 1);
-    expect(cardTargets(s, "daredevil")).toEqual([{ point: 10 }]);
-    expect(cardTargets({ ...s, dice: [3] }, "daredevil")).toEqual([]);
-    expect(cardTargets({ ...s, shielded: { white: true, black: false } }, "daredevil")).toEqual([]);
-    expect(pointChoice({ card: "daredevil", index: 0, choices: [{ point: 10 }] }, null, 10)).toBe(
-      10,
-    );
-    s.board.bar.black = 1;
-    expect(cardTargets(s, "daredevil")).toEqual([]);
-  });
-
-  it("ends the turn atomically and can win before the following deal", () => {
-    const s = wager();
-    s.board.off.white = 14;
-    const bet = play(s, { point: 10 });
-    expect(bet.events.map((e) => e.type)).toEqual(["cardPlayed", "turnEnded"]);
-    expect(bet.state.current).toBe("black");
-    const v = viewFor(bet.state, "black");
-    expect(marksFor(v, "white").map((m) => m.card)).toContain("daredevil");
-    expect(boardChoices(v, [], null, null).bets).toHaveLength(1);
-    const paid = end({ ...bet.state, phase: "move" });
-    expect(paid.state.winner).toBe("white");
-    expect(paid.state.wins.white).toBe(1);
-    expect(paid.state.dare.white).toBeNull();
-    expect(paid.events.map((e) => e.type)).toEqual([
-      "turnEnded",
-      "dareWon",
-      "pieceMoved",
-      "gameWon",
-    ]);
-  });
-
-  it("loses a bet on a hit or forced displacement", () => {
-    const bet = play(wager(), { point: 10 }).state;
-    const s = game({ ...bet, phase: "move", dice: [3], cards: hand("black", "bribe") });
-    const hit = act(s, { type: "move", from: 7, to: 10, die: 3 }).state;
-    expect(hit.dare.white).toBeNull();
-    expect(end(hit).state.board.off.white).toBe(0);
-    const pushed = play({ ...s, dice: [2] }, { point: 10, to: 8 }).state;
-    expect(pushed.dare.white).toBeNull();
-    expect(pointAt(pushed.board, 8).owner).toBe("white");
-    expect(bet.dare.white).toBe(10);
-  });
-
-  it("keeps consecutive wagers on different checkers separate", () => {
-    const first = play(wager(), { point: 10 }).state;
-    const second = play(
-      { ...first, phase: "move", cards: hand("black", "daredevil") },
-      { point: 7 },
-    ).state;
-    expect(second.dare).toEqual({ white: null, black: 7 });
-    expect(second.board.off.white).toBe(1);
   });
 });
 
@@ -358,13 +289,26 @@ describe("wire and saved games", () => {
     };
     const upgraded = upToDate(saved as unknown as Parameters<typeof upToDate>[0]);
     expect(upgraded.cards.white).toEqual({
-      hand: ["tandem", "daredevil"],
+      hand: ["tandem", "shackles"],
       deck: ["runaway"],
       discard: ["bribe"],
       offer: ["theCut"],
     });
     expect(upgraded.cut?.by).toBe("black");
-    expect(upgraded.hexes.white).toEqual(["backstep"]);
+    expect(upgraded.hexes.white).toEqual(["shackles", "backstep"]);
+    expect(upToDate(upgraded)).toEqual(upgraded);
+  });
+
+  it("turns a saved Daredevil into Shackles of Greed and calls its bet off", () => {
+    const legacy = game();
+    const saved = {
+      ...legacy,
+      cards: { ...legacy.cards, white: { ...legacy.cards.white, hand: ["daredevil", "bribe"] } },
+      dare: { white: 10, black: null },
+    };
+    const upgraded = upToDate(saved as unknown as Parameters<typeof upToDate>[0]);
+    expect(upgraded.cards.white.hand).toEqual(["shackles", "bribe"]);
+    expect(upgraded).not.toHaveProperty("dare");
     expect(upToDate(upgraded)).toEqual(upgraded);
   });
 

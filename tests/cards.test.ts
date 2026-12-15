@@ -77,6 +77,77 @@ describe("hexes", () => {
     expect(() => play(state)).toThrow(GameError);
   });
 
+  describe("Shackles of Greed", () => {
+    it("lowers the highest die on every roll and stays", () => {
+      const [a, b] = pairFrom(plainSeed);
+      const { state } = roll(blackRolls({ hexes: hexed(["shackles"]), rng: plainSeed }));
+      expect(Math.max(...state.dice)).toBe(Math.max(a, b) - 1);
+      expect(state.hexes.black).toEqual(["shackles"]);
+    });
+
+    it("breaks on natural doubles, which are kept whole", () => {
+      const [a] = pairFrom(doublesSeed);
+      const { state, events } = roll(blackRolls({ hexes: hexed(["shackles"]), rng: doublesSeed }));
+      expect(state.dice).toEqual([a, a, a, a]);
+      expect(state.hexes.black).toEqual([]);
+      expect(events).toContainEqual({ type: "hexLifted", player: "black", cards: ["shackles"] });
+    });
+
+    it("breaks when the shackled player hits the caster", () => {
+      const board = emptyBoard();
+      place(board, "black", 0, 1);
+      place(board, "white", 3, 1);
+      const state = game({ current: "black", board, dice: [3], hexes: hexed(["shackles"]) });
+      const after = applyCommand(state, "black", { type: "move", from: 0, to: 3, die: 3 });
+      expect(after.state.hexes.black).toEqual([]);
+      expect(after.state.board.bar.white).toBe(1);
+    });
+
+    it("breaks when the shackled player hits with Quake", () => {
+      const board = emptyBoard();
+      place(board, "white", 20, 1);
+      const state = game({
+        current: "black",
+        board,
+        hexes: hexed(["shackles"]),
+        cards: hand("black", "quake"),
+      });
+      expect(play(state).state.hexes.black).toEqual([]);
+    });
+
+    it("holds through a Bribe, which moves a checker without hitting it", () => {
+      const board = emptyBoard();
+      place(board, "black", 20, 1);
+      place(board, "white", 10, 2);
+      const state = game({
+        current: "black",
+        board,
+        dice: [2],
+        hexes: hexed(["shackles"]),
+        cards: hand("black", "bribe"),
+      });
+      const after = applyCommand(state, "black", {
+        type: "playCard",
+        index: 0,
+        point: 10,
+        to: 8,
+      }).state;
+      expect(after.board.points[8]).toEqual({ owner: "white", count: 1 });
+      expect(after.hexes.black).toEqual(["shackles"]);
+    });
+
+    it("stays beside a Runaway that is spent on the same roll", () => {
+      const state = blackRolls({
+        hexes: hexed(["runaway", "shackles"]),
+        runners: { white: null, black: 0 },
+        rng: plainSeed,
+      });
+      const after = roll(state).state;
+      expect(after.hexes.black).toEqual(["shackles"]);
+      expect(after.running).toBe(0);
+    });
+  });
+
   describe("Backstep", () => {
     // Black moves towards 23, so backwards is towards 0.
     const board = () => {

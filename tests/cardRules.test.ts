@@ -246,7 +246,14 @@ describe("card combinations", () => {
       expect(cardBlock(viewFor(set, current), card, set.traps[current])).toBeTruthy();
       expect(() => applyCommand(set, current, { type: "playCard", index })).toThrow(GameError);
     }
-    for (const card of ["horseshoe", "mirror", "leadWeight", "backstep", "theCut"] as const) {
+    for (const card of [
+      "horseshoe",
+      "mirror",
+      "leadWeight",
+      "backstep",
+      "shackles",
+      "theCut",
+    ] as const) {
       const first = play(game({ current, cards: hand(current, card, card) })).state;
       expect(() => play(first)).toThrow(GameError);
     }
@@ -339,6 +346,19 @@ describe("rule conflicts, resolved", () => {
       );
     });
     expect(state.phase === "over" || canEscape).toBe(true);
+  });
+
+  it("a shackled defender's Counterpunch breaks their Shackles when it hits the caster", () => {
+    const board = emptyBoard();
+    place(board, "white", 10, 1);
+    place(board, "black", 8, 1);
+    const state = game({
+      board,
+      dice: [2],
+      hexes: { white: [], black: ["shackles"] },
+      traps: { white: [], black: ["counterpunch"] },
+    });
+    expect(move(state, 10, 8, 2).state.hexes.black).toEqual([]);
   });
 
   it("Quiet Step cannot make the first checker move forward while Backstep can be obeyed", () => {

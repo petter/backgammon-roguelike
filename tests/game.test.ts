@@ -597,8 +597,8 @@ describe("dealing", () => {
       state = applyCommand(state, player, { type: "roll" }).state;
       while (state.cards[player].hand.length > 2) {
         const now = state;
-        const index = now.cards[player].hand.findIndex(
-          (c) => c !== "daredevil" && canPlayCard(now, c, now.traps[player]),
+        const index = now.cards[player].hand.findIndex((c) =>
+          canPlayCard(now, c, now.traps[player]),
         );
         if (index === -1) break;
         const card = now.cards[player].hand[index]!;
@@ -944,7 +944,6 @@ describe("cards", () => {
               s.wards,
               s.traps,
               s.cut,
-              s.dare,
               s.runners,
               s.reversing,
             ]);

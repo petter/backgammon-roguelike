@@ -95,7 +95,7 @@ export const ROGUELIKE_RULES: readonly RulesSection[] = [
   {
     title: "Hexes, wards and traps",
     body: [
-      "Curses lay a hex on your opponent that bites on their next roll and is spent then. You cannot cast a hex they already bear.",
+      "Curses lay a hex on your opponent that bites on their next roll. Most clear then, though Shackles of Greed bites every roll until they hit you or roll doubles. You cannot cast a hex they already bear.",
       "Standing wards wait in plain sight to block the next hex or rebound it onto the caster. Only a blocking ward stops a rebound: mirrors do not volley.",
       "Runaway marks an enemy checker with a red ring. They must keep moving it while legal, even after it joins a stack. They choose the dice. Bar entry, Backstep and using as many dice as possible take priority. Once a different checker moves from a point, the chase ends.",
       "Traps sit face down, up to two different kinds: your opponent sees one is set, never which, until it springs.",
@@ -126,10 +126,9 @@ export const ROGUELIKE_RULES: readonly RulesSection[] = [
     ],
   },
   {
-    title: "Bets, bargains and the cut",
+    title: "Bargains and the cut",
     body: [
       "Bribe moves an enemy toward their home using a copy of one of your remaining dice. Both players must be off the bar. Bulwark blocks Bribe. A bribed checker can join its own stack, but cannot hit or bear off.",
-      "At the end of your turn, Daredevil can mark a lone checker outside your home that your opponent could hit with one die. Confirm the bet to end your turn. If the gold-ringed checker stays put, it bears off before your next pick. A hit or Bribe spoils the bet.",
       "The Cut waits until both players have room for two cards. On your opponent's next pick, they set one card apart from the other two. You see both piles and take one. They get the rest and roll.",
     ],
   },

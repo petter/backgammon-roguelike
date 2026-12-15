@@ -144,8 +144,7 @@ export interface BoardHints {
   sources: Vec3[];
   /** Those of them that can be borne off now, which get a gold halo instead. */
   leaving?: Vec3[];
-  /** Inset seals on the checkers carrying a wager or a forced move. */
-  bets?: Vec3[];
+  /** Inset seals on the checkers carrying a forced move. */
   runners?: Vec3[];
   /** Points the selected checker can reach, each with the spot it would land on. */
   /** `occupied`: an opposing checker sits on the spot and would be hit. */
@@ -280,7 +279,6 @@ export function createBoard(): BoardView {
       return seal;
     });
   };
-  const bets = seals(2, 0xffc23d, 0.51);
   const runners = seals(3, 0xff4661, 0.81);
   const targetMarkers = Array.from({ length: MAX_TARGETS }, targetMarker);
   const sourceMarkers = Array.from({ length: MAX_SOURCES }, () => sourceMarker());
@@ -347,7 +345,6 @@ export function createBoard(): BoardView {
           : target.at.y - CHECKER_H / 2 + 0.03;
         marker.position.set(target.at.x, y, target.at.z);
       });
-      placeSeals(bets, hints.bets);
       placeSeals(runners, hints.runners);
       const leaving = hints.leaving ?? [];
       const plain = hints.sources.filter((at) => !leaving.includes(at));

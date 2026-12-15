@@ -10,7 +10,6 @@ type Added =
   | "hexes"
   | "wards"
   | "traps"
-  | "dare"
   | "runners"
   | "running"
   | "cut"
@@ -21,7 +20,7 @@ const retired: Record<string, CardId> = {
   sageSmoke: "tandem",
   curseEater: "bribe",
   crackedDice: "runaway",
-  shackles: "daredevil",
+  daredevil: "shackles",
   keenEye: "theCut",
 };
 
@@ -42,7 +41,8 @@ function migrate(piles: PlayerCards): PlayerCards {
  * treated as a normal bear-off. One saved before curses, wards and traps has none of them.
  * One saved before turns were counted starts counting at 0 from where it stands.
  * One saved while Glass Mirror was a trap stands it up as the ward it is again; pips Lead
- * Weight had banked for a later roll are dropped.
+ * Weight had banked for a later roll are dropped. A Daredevil card becomes the Shackles of
+ * Greed that replaced it, and a bet still standing is off.
  */
 export function upToDate(
   game: Omit<GameState, Added> &
@@ -50,9 +50,10 @@ export function upToDate(
       extraOffer?: Record<Player, boolean>;
       bonusDice?: Record<Player, number>;
       stolenPips?: Record<Player, number>;
+      dare?: Record<Player, number | null>;
     },
 ): GameState {
-  const { extraOffer, bonusDice: _bonus, stolenPips: _stolen, ...saved } = game;
+  const { extraOffer, bonusDice: _bonus, stolenPips: _stolen, dare: _dare, ...saved } = game;
   // A trap then, a ward now: the saved list may hold it though the type no longer does.
   const trapped = (player: Player) => (game.traps?.[player] ?? []) as CardId[];
   const traps = (player: Player) =>
@@ -64,7 +65,7 @@ export function upToDate(
   };
   // A set trap is in no pile; a standing ward went to the discard as it was played.
   const piles = (player: Player): PlayerCards => {
-    const mine = game.cut === undefined ? migrate(game.cards[player]) : game.cards[player];
+    const mine = migrate(game.cards[player]);
     return wasTrap(player) ? { ...mine, discard: [...mine.discard, "mirror"] } : mine;
   };
   const pending = (["white", "black"] as const).find((p) => extraOffer?.[p]);
@@ -78,14 +79,10 @@ export function upToDate(
     wins: game.wins ?? none,
     rematch: game.rematch ?? no,
     winReason: game.winReason ?? (game.winner ? "bearOff" : null),
-    hexes:
-      game.hexes && game.cut !== undefined
-        ? game.hexes
-        : { white: active("white"), black: active("black") },
+    hexes: { white: active("white"), black: active("black") },
     wards: { white: wards("white"), black: wards("black") },
     traps: { white: traps("white"), black: traps("black") },
     cut: game.cut ?? (pending ? { by: pending, single: null } : null),
-    dare: game.dare ?? { white: null, black: null },
     runners: game.runners ?? { white: null, black: null },
     running: game.running ?? null,
     reversing: game.reversing ?? false,

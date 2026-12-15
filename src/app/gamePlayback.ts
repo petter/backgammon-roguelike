@@ -116,10 +116,10 @@ export function createPlayback({
           event.card === "backstep"
             ? `Backstep: ${name(event.player)}'s next move goes backwards`
             : `${CARDS[event.card].name} bites ${name(event.player)}'s roll`;
-      } else if (event.type === "dareWon") {
-        text = `${whose(event.player)} Daredevil bears off early`;
-        hud.notify(text);
-        sfx.dareWon();
+      } else if (event.type === "hexLifted") {
+        const freed = event.cards.map((card) => CARDS[card].name).join(" and ");
+        text = `${name(event.player)} is free of ${freed}`;
+        sfx.hexLifted();
       } else if (event.type === "offerSplit") {
         text = `${who(event.player)} split the offer`;
         sfx.cardFlick();

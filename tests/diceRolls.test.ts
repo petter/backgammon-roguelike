@@ -32,6 +32,20 @@ describe("rollBitten", () => {
     expect(bitten && bitesRoll(events, bitten)).toBe(true);
   });
 
+  it("finds the lowered die Shackles of Greed leave on a throw that was not doubles", () => {
+    const { events, rolled } = rollUnder(["shackles"], ([a, b]) => a !== b);
+    const bitten = rollBitten(events, rolled);
+    expect(Math.max(...(bitten?.dice ?? []))).toBe(Math.max(...rolled.dice) - 1);
+    expect(bitten && bitesRoll(events, bitten)).toBe(true);
+  });
+
+  it("sees through Shackles breaking on doubles to the die Lead Weight lowers", () => {
+    const { events, rolled } = rollUnder(["shackles", "leadWeight"], (dice) => dice.length === 4);
+    expect(events.some((event) => event.type === "hexLifted")).toBe(true);
+    const bitten = rollBitten(events, rolled);
+    expect(bitten && bitesRoll(events, bitten)).toBe(true);
+  });
+
   it("finds nothing when no hex changes the roll", () => {
     const { events, rolled } = rollUnder([], () => true);
     expect(rollBitten(events, rolled)).toBeNull();

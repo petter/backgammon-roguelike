@@ -1,33 +1,36 @@
 # Card playtest
 
-The deck holds [20 cards](../README.md#cards), 56 to a player. Fifteen are the original
-cards, playing by their original rules. Tandem, Bribe, Runaway, Daredevil and The Cut
-replaced Sage Smoke, Curse Eater, Cracked Dice, Shackles of Greed and Keen Eye. A normal
-offer gives three different options.
+The deck holds [20 cards](../README.md#cards), 56 to a player. Sixteen are original
+cards, playing by their original rules. Tandem, Bribe, Runaway and The Cut replaced
+Sage Smoke, Curse Eater, Cracked Dice and Keen Eye. A normal offer gives three
+different options.
 
 ## One game with the new cards
 
-The neutral bots finished seed `7000` in 68 turns. Black won. The trace uses
+The neutral bots finished seed `7000` in 50 turns. Black won. The trace uses
 zero-based point indices. The examples below use White's point numbers, 1–24.
 
+- **Turns 2–3**. Black stood an Iron Horseshoe. White's Shackles of Greed ran
+  into it a turn later and was blocked.
 - **Turn 5**. White rolled 3 and 5, then drew a second 5 with Lucky Charm. The pair
   became doubles: a 3 and four 5s.
 - **Turn 6**. Black hit a White blot on 5. White's Counterpunch sent the hitter to
   the bar as well.
-- **Turns 7–8**. White came in, ran to 15 and bet Daredevil on that lone checker.
-  Black hit it from 12 with a 3, spoiling the bet, then spent the leftover 1 on
-  Tandem to walk a pair from 22 to 23.
+- **Turn 8**. Black hit a White runner on 15, then spent the leftover 1 on Tandem
+  to walk a pair from 22 to 23.
 - **Turn 12**. Under The Cut, Black set Lead Weight apart from Runaway and Second
   Wind. White took the pair. Black rolled double 3s into White's Loose Board and
   kept three of them. Black then cast Lead Weight at White's Glass Mirror, which
-  threw it back, and Black's own Iron Horseshoe blocked the rebound.
-- **Turns 30–31**. Black cut a 4 into two 2s with Chisel, took two Quiet Steps and
-  bet on the blot left on 5. White answered with Quake and sent it to the bar.
-- **Turns 36–38**. Black marked a White checker on 14. A second Glass Mirror turned
-  the Runaway onto Black's own rearmost checker, which had to run from 10 to 18
-  two turns later.
-- **Turn 45**. With a single 4 left, White took a Quiet Step, moved a pair from
-  20 to 16 with Tandem, and stepped again.
+  threw it back onto Black.
+- **Turns 13–14**. White marked a Black checker on 5 with the Runaway from that
+  pair. Black rolled 5 and 4, and the rebounded Lead Weight turned the 5 into a
+  second 4. Lowered dice never make doubles.
+- **Turn 24**. Black copied a 3 with Bribe to push one of White's two checkers on 4
+  down to 1, then hit the one left behind with a 2.
+- **Turn 27**. White cut a 4 into two 2s with Chisel and played Tandem twice,
+  walking a pair from 9 to 7 to 5.
+- **Turns 35–37**. White cast Backstep at Black's Glass Mirror. It came back, and
+  White's next roll, double 6s, had to start with a backward move.
 
 ## What makes each pick worth considering
 
@@ -49,10 +52,10 @@ zero-based point indices. The examples below use White's point numbers, 1–24.
 | Flip the Bones | Every die turns over. Spend a good high die first so that only the low one flips.               |
 | Glass Mirror   | It stands in plain sight. They can bait it with a lesser hex or wait behind a Horseshoe.        |
 | Counterpunch   | Any hit can cost the hitter a checker. Bulwark is the one way to hit through a suspected trap.  |
-| Bribe          | Split a point for a hit or move a checker off a Daredevil bet. The opponent gets the distance.  |
+| Bribe          | Split a point and hit the checker left behind. The opponent gets the distance.                  |
 | Quake          | It takes lone checkers only. Wait for a second blot in your home, or strike before one escapes. |
 | Loaded Die     | Turn a dead low die into a 6, or pair it with a 6 already rolled for four of them.              |
-| Daredevil      | Risk a threatened runner to skip the rest of its journey. A hit or Bribe cancels the payout.    |
+| Shackles       | It costs them a pip every roll, so they will take a poor hit to break it. Leave no easy blot.   |
 
 ## Experiments
 
@@ -61,6 +64,8 @@ zero-based point indices. The examples below use White's point numbers, 1–24.
   and a 1, Quake hitting stacks, Lead Weight stealing half a die, a face-down Glass
   Mirror, and others. It was played and then undone. Those cards are back to their
   original rules and rarities.
+- Daredevil, a bet that an exposed checker would survive a turn and bear off, was
+  built and played, then dropped. Shackles of Greed took its place back.
 - A version of Bribe spent the die used to move the enemy. Copying it instead
   lets players split a point and still hit with the same die.
 - Runaway can give the opponent a free hit if the caster marks the wrong
@@ -85,28 +90,27 @@ when offered and the other passes it. The drafting seat alternates with the seed
 During The Cut both bots value the piles for their own position. All three cards
 count as taken. Turn counts exclude the two changes of control during The Cut.
 
-The 2,000 neutral games averaged 77.7 turns and 27.0 hits. The opener won 51.6%.
-No ordinary offer repeated a name. The single card won 3,339 of 9,215 pile
-choices (36.2%). Daredevil paid out 963 times in 2,276 bets (42.3%). Runaway
-narrowed the legal choices on 7,088 moves.
+The 2,000 neutral games averaged 81.3 turns and 28.8 hits. The opener won 53.0%.
+No ordinary offer repeated a name. The single card won 3,701 of 9,621 pile
+choices (38.5%). Shackles of Greed was played 3,266 times, bit 3,962 rolls and was
+broken 1,933 times. Runaway narrowed the legal choices on 7,730 moves.
 
-| Card      | Played / taken in neutral games | Win rate when always drafted |
-| --------- | ------------------------------: | ---------------------------: |
-| Tandem    |                           84.1% |                        52.1% |
-| Bribe     |                           72.7% |                        51.8% |
-| Runaway   |                           99.9% |                        47.5% |
-| The Cut   |                           99.5% |                        51.6% |
-| Daredevil |                           75.8% |                        52.1% |
+| Card    | Played / taken in neutral games | Win rate when always drafted |
+| ------- | ------------------------------: | ---------------------------: |
+| Tandem  |                           84.4% |                        52.0% |
+| Bribe   |                           71.0% |                        51.5% |
+| Runaway |                           99.9% |                        46.7% |
+| The Cut |                           99.6% |                        53.6% |
 
 The focused runs covered 2,000 games per card, 40,000 total. Among the original
-cards, Lucky Charm (58.2%) and Counterpunch (57.7%) led. Lead Weight (41.2%),
-Quiet Step (42.6%), Iron Horseshoe (43.2%) and Coin Toss (45.0%) trailed. The
-other nine fell between 48% and 54%. Forcing a draft measures the opportunity cost of passing other cards
+cards, Lucky Charm (60.0%) and Counterpunch (58.4%) led. Lead Weight (41.6%),
+Iron Horseshoe (44.0%), Quiet Step (44.3%) and Coin Toss (44.4%) trailed. The
+other ten fell between 47% and 53%, Shackles of Greed at 48.0%. Forcing a draft measures the opportunity cost of passing other cards
 and carrying extra copies, as well as the value of playing a card. Players who
 draft situationally may see different results.
 
 Runaway is the first of the new cards to watch in human games. The alternate pilot
-won 48.6% on the same seeds. The original pilot won 47.3% on a second set of seeds.
+won 47.5% on the same seeds. The original pilot won 47.4% on a second set of seeds.
 Check whether players use it to separate a pair in contact, or find it helps
 the opponent too often. In the other direction, watch whether repeated Cuts
 give the chooser too many cards.
@@ -119,9 +123,9 @@ node scripts/playtest.ts 2000 runaway 12000
 ## Playing through the interface
 
 The phone test uses the production build, local play and the Chrome installation
-used by the performance tests. It exercises all five cards through the HUD,
-including canceling a target, confirming a wager and passing the draft back
-and forth. It blocks external requests, including analytics.
+used by the performance tests. It exercises the four new cards through the HUD,
+including canceling a target and passing the draft back and forth. It blocks
+external requests, including analytics.
 
 ```sh
 pnpm build
@@ -129,6 +133,4 @@ PERF_SCALE=1 node scripts/playtest-ui.ts
 ```
 
 To try the same openings by hand, start a local game with `?seed=4` for Tandem,
-`?seed=3` for Bribe or Runaway, `?seed=68` for Daredevil, or `?seed=0` for The Cut.
-On seed 68, move Black's two back checkers separately with the 6 and the 2.
-Both are then eligible bets.
+`?seed=3` for Bribe or Runaway, or `?seed=0` for The Cut.

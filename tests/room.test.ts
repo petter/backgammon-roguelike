@@ -999,7 +999,6 @@ describe("playing", () => {
         cut: _cut,
         runners: _runners,
         running: _running,
-        dare: _dare,
         reversing: _reversing,
         turn: _turn,
         ...old

@@ -251,8 +251,8 @@ export const sfx = {
     burst(v, { filter: "highpass", freq: 6000, gain: 0.04, attack: 0.05, decay: 0.4 });
   },
 
-  /** A wager pays out: a light rising sparkle. */
-  dareWon(): void {
+  /** Hexes lifted: a light rising sparkle. */
+  hexLifted(): void {
     const v = voice(0, 1.2);
     if (!v) return;
     [NOTE.C6, NOTE.E6, NOTE.G6].forEach((freq, i) =>

@@ -32,7 +32,6 @@ describe("viewFor", () => {
       [
         "board",
         "cut",
-        "dare",
         "counts",
         "current",
         "dice",
