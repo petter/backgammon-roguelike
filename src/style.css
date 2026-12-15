@@ -74,17 +74,24 @@ body:has(#lobby:not([hidden])) #stage {
   gap: 10px;
 }
 
-#sound {
+#sound,
+#haptics {
   display: inline-flex;
   align-items: center;
   padding: 7px 10px;
 }
 
-#sound svg {
+#sound svg,
+#haptics svg {
   display: block;
 }
 
-#sound[aria-pressed="true"] {
+#haptics[hidden] {
+  display: none;
+}
+
+#sound[aria-pressed="true"],
+#haptics[aria-pressed="true"] {
   opacity: 0.6;
 }
 

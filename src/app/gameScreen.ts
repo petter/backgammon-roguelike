@@ -1,5 +1,6 @@
 import { gsap } from "gsap";
 
+import { haptics, tapTicks } from "../audio/haptics.ts";
 import { sfx } from "../audio/sfx.ts";
 import { type Player } from "../core/board.ts";
 import { diceToPlay, legalMoves, possibleMoves } from "../core/game.ts";
@@ -86,6 +87,8 @@ const sideOf = (player: Player) => (player === "white" ? 1 : -1);
 export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () => void {
   const { stageEl, stage, board, hud, coach, reveal, table } = deps;
   const listeners = new AbortController();
+  /** On iPhone, a tick for each tap on the board that picks up or moves a checker. */
+  const ticks = tapTicks(stageEl);
   let view: PlayerView | null = null;
   let lobby: LobbyView | null = null;
   let checkers: CheckersView | null = null;
@@ -285,6 +288,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
       // Whatever was asked was refused: the roll may be asked for again, by hand.
       rollAsked = false;
       sfx.denied();
+      haptics.denied();
       // The server said no. Shown as a notice, so it is seen whatever else is on screen.
       hud.notify(text);
     },
@@ -341,6 +345,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
       aim = { card, index, choices: cardTargets(view, card) };
       selected = null;
       sfx.select();
+      haptics.select();
       refresh();
     },
     onCancel: cancelAim,
@@ -348,6 +353,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
     onChoose: (pile) => session.send({ type: "choosePile", pile }),
     onBlocked: (reason) => {
       sfx.denied();
+      haptics.denied();
       hud.notify(reason);
     },
     onPick: (index) => session.send({ type: "pickCard", index }),
@@ -369,11 +375,16 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
       if (aim) {
         const choice = pointChoice(aim, selected, target?.kind === "point" ? target.index : null);
         if (choice !== null && typeof choice === "object") {
+          ticks.tick();
           session.send({ type: "playCard", index: aim.index, ...choice });
           return;
         }
         selected = choice;
-        if (selected !== null) sfx.select();
+        if (selected !== null) {
+          ticks.tick();
+          sfx.select();
+          haptics.select();
+        }
         refresh();
         return;
       }
@@ -386,6 +397,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
           .filter((m) => m.from === selected && m.to === to)
           .toSorted((a, b) => a.die - b.die);
         if (move) {
+          ticks.tick();
           session.send({ type: "move", from: move.from, to: move.to, die: move.die });
           selected = null;
           refresh();
@@ -396,7 +408,9 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
       // Picking a checker that can move, not just any point, is acting on the lesson.
       if (selected !== null && moves.some((m) => m.from === selected)) {
         coaching.picked();
+        ticks.tick();
         sfx.select();
+        haptics.select();
       }
       // A move a die allows but the rules do not: say why, or it just looks broken.
       const from = selected ?? (view.board.bar[view.current] > 0 ? "bar" : null);
@@ -406,6 +420,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
         possibleMoves(view).some((m) => m.from === from)
       ) {
         sfx.denied();
+        haptics.denied();
         if (view.running !== null && moves.some((m) => m.from === view?.running))
           hud.notify("Runaway · Move the checker with the red ring first");
         else
@@ -451,6 +466,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
     table.clear();
     session.close();
     listeners.abort();
+    ticks.stop();
     hud.actions = null;
     hud.setOffline(false);
     hud.setOpponentAway(null);
