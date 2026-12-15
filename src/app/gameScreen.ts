@@ -1,5 +1,6 @@
 import { gsap } from "gsap";
 
+import { haptics, tapTicks } from "../audio/haptics.ts";
 import { sfx } from "../audio/sfx.ts";
 import { type Player } from "../core/board.ts";
 import { diceToPlay, legalMoves, possibleMoves } from "../core/game.ts";
@@ -86,6 +87,8 @@ const sideOf = (player: Player) => (player === "white" ? 1 : -1);
 export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () => void {
   const { stageEl, stage, board, hud, coach, reveal, table } = deps;
   const listeners = new AbortController();
+  /** On iPhone, a tick for each tap on the board while a tap there can move a checker. */
+  const ticks = tapTicks(stageEl);
   let view: PlayerView | null = null;
   let lobby: LobbyView | null = null;
   let checkers: CheckersView | null = null;
@@ -145,6 +148,8 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
     pendingThrow?.kill();
     pendingThrow = null;
     rolling = true;
+    // Taps do nothing until the dice land, so they should not tick.
+    ticks.arm(false);
     const go = () => {
       pendingThrow = null;
       sfx.diceThrown();
@@ -182,6 +187,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
       if (!moves.some((m) => m.from === selected)) selected = null;
     }
     board.setHints(boardChoices(view, moves, selected, aim));
+    ticks.arm(myTurn() && !rolling && view.phase === "move");
     if (selected === null) checkers.lift(null);
     else if (selected === "bar") checkers.lift({ kind: "bar", player: view.current });
     else checkers.lift({ kind: "point", index: selected });
@@ -285,6 +291,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
       // Whatever was asked was refused: the roll may be asked for again, by hand.
       rollAsked = false;
       sfx.denied();
+      haptics.denied();
       // The server said no. Shown as a notice, so it is seen whatever else is on screen.
       hud.notify(text);
     },
@@ -341,6 +348,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
       aim = { card, index, choices: cardTargets(view, card) };
       selected = null;
       sfx.select();
+      haptics.select();
       refresh();
     },
     onCancel: cancelAim,
@@ -348,6 +356,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
     onChoose: (pile) => session.send({ type: "choosePile", pile }),
     onBlocked: (reason) => {
       sfx.denied();
+      haptics.denied();
       hud.notify(reason);
     },
     onPick: (index) => session.send({ type: "pickCard", index }),
@@ -373,7 +382,10 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
           return;
         }
         selected = choice;
-        if (selected !== null) sfx.select();
+        if (selected !== null) {
+          sfx.select();
+          haptics.select();
+        }
         refresh();
         return;
       }
@@ -397,6 +409,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
       if (selected !== null && moves.some((m) => m.from === selected)) {
         coaching.picked();
         sfx.select();
+        haptics.select();
       }
       // A move a die allows but the rules do not: say why, or it just looks broken.
       const from = selected ?? (view.board.bar[view.current] > 0 ? "bar" : null);
@@ -406,6 +419,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
         possibleMoves(view).some((m) => m.from === from)
       ) {
         sfx.denied();
+        haptics.denied();
         if (view.running !== null && moves.some((m) => m.from === view?.running))
           hud.notify("Runaway · Move the checker with the red ring first");
         else
@@ -451,6 +465,7 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
     table.clear();
     session.close();
     listeners.abort();
+    ticks.stop();
     hud.actions = null;
     hud.setOffline(false);
     hud.setOpponentAway(null);

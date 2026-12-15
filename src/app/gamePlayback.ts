@@ -1,5 +1,6 @@
 import { gsap } from "gsap";
 
+import { haptics } from "../audio/haptics.ts";
 import { sfx } from "../audio/sfx.ts";
 import type { Player } from "../core/board.ts";
 import { CARDS } from "../core/cards.ts";
@@ -78,6 +79,11 @@ export function createPlayback({
         }
         if (event.to === "off") sfx.bearOff(landing.at);
         else if (!struck.has(event.to)) sfx.checkerLands(landing.at, landing.stacked);
+        // Felt only for the player's own checkers: the opponent's would buzz in an idle hand.
+        if (local || event.player === you) {
+          if (event.to === "off") haptics.bearOff(landing.at);
+          else if (!struck.has(event.to)) haptics.checkerLands(landing.at);
+        }
       } else if (event.type === "hit") {
         const landing = pieces.apply(event, after);
         const lands = landing.at;
@@ -85,6 +91,7 @@ export function createPlayback({
         // The blow lands with the hitter, or as the revealed card that made it turns up.
         struck.add(event.point);
         sfx.hit(after > 0 ? after : 0.4, lands);
+        haptics.hit(after > 0 ? after : 0.4);
         // A quake already shook the board; a second shake would cut it short. A hit a
         // revealed card made shook the board as the card turned up.
         if (!quaked && after === 0) shake(stage.world, 0.6, 0.4);
@@ -123,7 +130,10 @@ export function createPlayback({
       } else if (event.type === "offerSplit") {
         text = `${who(event.player)} split the offer`;
         sfx.cardFlick();
-        if (!local && next.current === you) sfx.yourTurn();
+        if (!local && next.current === you) {
+          sfx.yourTurn();
+          haptics.yourTurn();
+        }
       } else if (event.type === "pileChosen") {
         text = `${who(event.player)} took the ${event.pile === "single" ? "single card" : "pair"} · ${name(next.current)} rolls`;
         hud.notify(text);
@@ -158,8 +168,10 @@ export function createPlayback({
       } else if (event.type === "turnEnded") {
         settleDice(null);
         // Online, the wait is over: the player may have looked away.
-        if (!local && event.next === you) sfx.yourTurn();
-        else sfx.turnEnded();
+        if (!local && event.next === you) {
+          sfx.yourTurn();
+          haptics.yourTurn();
+        } else sfx.turnEnded();
       } else if (event.type === "cardsOffered" && event.cards) {
         sfx.cardsDealt(event.cards.length);
       } else if (event.type === "handFull") {
@@ -173,6 +185,7 @@ export function createPlayback({
       } else if (event.type === "gameWon") {
         const victory = local || event.winner === you;
         sfx.result(victory, prefersLessMotion() ? 0.15 : IMPACT_AT);
+        haptics.result(victory, prefersLessMotion() ? 0.15 : IMPACT_AT);
         // The board takes the blow when the result screen's crest strikes down.
         finale?.kill();
         if (!prefersLessMotion()) {
