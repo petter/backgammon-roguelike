@@ -1,5 +1,7 @@
 import "./style.css";
 import "./ui/cardActions.css";
+import { gsap } from "gsap";
+
 import {
   type GameMode,
   type JoinVia,
@@ -31,6 +33,11 @@ import { createLobbyUi, type PlayerChoice } from "./ui/lobby/lobby.ts";
 import { createRevealView } from "./ui/reveal.ts";
 import { createSoundToggle } from "./ui/soundToggle.ts";
 import { createTable } from "./ui/table.ts";
+
+// GSAP wakes the page every frame while anything animates, and looks only every so many
+// frames whether it can stop. Its own two seconds would keep a still board awake that long
+// after each animation.
+gsap.config({ autoSleep: 10 });
 
 void startAnalytics();
 unlockAudio();
