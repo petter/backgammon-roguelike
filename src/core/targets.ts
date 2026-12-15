@@ -1,16 +1,16 @@
-import { applyMove, isHome, legalMovesForDie, opponent, pointAt } from "./board.ts";
+import { applyMove, legalMovesForDie, opponent, pointAt } from "./board.ts";
 import type { CardId } from "./cards.ts";
 import { legalMoves } from "./moves.ts";
 import { type CardTurn, type GameEvent, type GameState, withPlayer } from "./state.ts";
 
-export type TargetCard = "tandem" | "bribe" | "daredevil" | "runaway";
+export type TargetCard = "tandem" | "bribe" | "runaway";
 export interface Target {
   point: number;
   to?: number;
 }
 
 export function needsTarget(card: CardId): card is TargetCard {
-  return card === "tandem" || card === "bribe" || card === "daredevil" || card === "runaway";
+  return card === "tandem" || card === "bribe" || card === "runaway";
 }
 
 /** Both the board highlights and the server use this list. No hidden information. */
@@ -22,17 +22,6 @@ export function cardTargets(turn: CardTurn, card: TargetCard): Target[] {
     case "runaway":
       if (turn.hexes[them].includes(card)) return [];
       return board.points.flatMap((p, point) => (p.owner === them ? [{ point }] : []));
-    case "daredevil": {
-      if (shielded[current] || legalMoves(turn).length) return [];
-      const threats = new Set<number>();
-      for (let die = 1; die <= 6; die++) {
-        for (const { to } of legalMovesForDie(board, them, die)) {
-          if (to !== "off" && !isHome(current, to) && pointAt(board, to).owner === current)
-            threats.add(to);
-        }
-      }
-      return [...threats].map((point) => ({ point }));
-    }
     case "bribe":
       if (shielded[them] || board.bar[current] || board.bar[them]) return [];
       return [...new Set(dice)].flatMap((die) =>
@@ -75,7 +64,7 @@ export function moveByCard(
   }
 }
 
-/** Marks travel with the top checker. A hit removes it, even from a stack during Quake. */
+/** Marks travel with the top checker. A hit removes it. */
 export function trackCheckers(next: GameState, events: GameEvent[]): void {
   let followed = false;
   for (const event of events) {
@@ -84,7 +73,6 @@ export function trackCheckers(next: GameState, events: GameEvent[]): void {
     const from = event.type === "hit" ? event.point : event.from;
     const to = event.type === "pieceMoved" && event.to !== "off" ? event.to : null;
     if (from === "bar") continue;
-    if (next.dare[player] === from) next.dare = withPlayer(next.dare, player, null);
     if (next.runners[player] === from) {
       next.runners = withPlayer(next.runners, player, to);
       if (to === null)

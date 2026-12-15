@@ -2,13 +2,16 @@ import type { CardId } from "../core/cards.ts";
 import {
   checker,
   die,
+  type DieLook,
   EBONY_CHECKER,
   edge,
   INK,
   IVORY,
   IVORY_CHECKER,
   land,
+  n,
   type Point,
+  ribbon,
   shadow,
   star,
 } from "./artKit.ts";
@@ -24,6 +27,50 @@ const goldStops = `<stop offset="0" stop-color="#fff2c4"/><stop offset="0.35" st
 /** A pair of footprints at a point, the toes pointing along `angle` degrees. */
 function footprint([x, y]: Point, angle: number, opacity: number): string {
   return `<g transform="rotate(${angle} ${x} ${y})" fill="#8a6a3c" opacity="${opacity}"><ellipse cx="${x}" cy="${y - 1.6}" rx="2.1" ry="1"/><ellipse cx="${x + 1.2}" cy="${y + 1.6}" rx="2.1" ry="1"/></g>`;
+}
+
+/** A die gone dull under a curse. */
+const DULL: DieLook = {
+  edge: "#4a463c",
+  top: "#c2bcac",
+  left: "#9e9888",
+  right: "#7f796a",
+  pip: "#2b2620",
+};
+
+/**
+ * Chain links strung along a curve from `a` to `b` sagging through `c`, alternately seen
+ * face on and edge on. The link at `broken`, if any, is cracked open.
+ */
+function chain(a: Point, c: Point, b: Point, count: number, broken = -1): string {
+  let out = "";
+  for (let i = 0; i <= count; i++) {
+    const t = i / count;
+    const u = 1 - t;
+    const x = u * u * a[0] + 2 * u * t * c[0] + t * t * b[0];
+    const y = u * u * a[1] + 2 * u * t * c[1] + t * t * b[1];
+    const dx = 2 * u * (c[0] - a[0]) + 2 * t * (b[0] - c[0]);
+    const dy = 2 * u * (c[1] - a[1]) + 2 * t * (b[1] - c[1]);
+    const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+    const face = i % 2 === 0;
+    const rx = 3.3;
+    const ry = face ? 2 : 0.8;
+    const dash = i === broken ? ` stroke-dasharray="7 2.4"` : "";
+    out += `<g transform="rotate(${n(angle)} ${n(x)} ${n(y)})"><ellipse cx="${n(x)}" cy="${n(y)}" rx="${rx}" ry="${ry}" fill="none" stroke="#5a3408" stroke-width="2.4"${dash}/><ellipse cx="${n(x)}" cy="${n(y)}" rx="${rx}" ry="${ry}" fill="none" stroke="url(#art-shackles-gold)" stroke-width="1.4"${dash}/></g>`;
+    if (i === broken) {
+      out += `<g stroke="#fff6cf" stroke-width="0.8" stroke-linecap="round"><path d="M${n(x + 2)} ${n(y - 4)}l1.6-2.4"/><path d="M${n(x + 3.6)} ${n(y - 2.6)}l2.6-0.8"/><path d="M${n(x + 0.4)} ${n(y - 4.4)}l0-2.6"/></g>`;
+    }
+  }
+  return out;
+}
+
+/** A manacle: a heavy gold cuff seen at a slant, its hinge towards the chain. */
+function manacle([x, y]: Point, turn: number): string {
+  return `<g transform="rotate(${turn} ${x} ${y})">
+<ellipse cx="${x}" cy="${y}" rx="11" ry="5.4" fill="none" stroke="#5a3408" stroke-width="6.2"/>
+<ellipse cx="${x}" cy="${y}" rx="11" ry="5.4" fill="none" stroke="url(#art-shackles-gold)" stroke-width="4.4"/>
+<path d="M${x - 9} ${y - 3.6}q4-4.4 10-4.6" stroke="#fff8e6" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+<rect x="${x + 9}" y="${y - 2.4}" width="4" height="4.8" rx="1" fill="#c9952b" ${edge("#5a3408")}/></g>`;
 }
 
 export const TAVERN_ART = {
@@ -164,4 +211,15 @@ ${shadow(66, 69, 16, 2.8, 0.4)}
 ${checker([42, 28], 12, -28, IVORY_CHECKER)}${checker([86, 20], 12, 36, EBONY_CHECKER)}
 <g stroke="#fff3d6" stroke-width="1.1" stroke-linecap="round" opacity="0.8"><path d="M98 8l8-4"/><path d="M102 16l9-1"/><path d="M28 18l-7-4"/></g>
 ${shadow(54, 72, 26, 3, 0.3)}`,
+
+  // Gold manacles chained to a dulled die on a windswept bluff; one link is cracking.
+  shackles: `<defs><linearGradient id="art-shackles-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1830"/><stop offset="0.6" stop-color="#7a3440"/><stop offset="1" stop-color="#c8603a"/></linearGradient><linearGradient id="art-shackles-gold" x1="0" y1="0" x2="1" y2="1">${goldStops}</linearGradient></defs>
+<rect width="120" height="84" fill="url(#art-shackles-sky)"/>
+${ribbon("M0 20C30 14 50 24 80 18S110 12 120 14C100 16 88 22 76 23 50 28 28 18 0 20z", 0.45)}
+<path d="M0 60Q34 54 70 58T120 56V84H0z" fill="#6e3a1c"/><path d="M0 60Q34 54 70 58T120 56" stroke="${INK}" stroke-width="1" fill="none" opacity="0.5"/>
+${shadow(64, 72, 26, 3.8, 0.45)}
+${die([60, 52], 17, [6, 5, 4], DULL)}
+${chain([26, 64], [38, 66], [55, 36], 7, 3)}${chain([65, 36], [84, 62], [96, 64], 7)}
+<circle cx="60" cy="35.4" r="3.2" fill="none" stroke="#5a3408" stroke-width="2.8"/><circle cx="60" cy="35.4" r="3.2" fill="none" stroke="url(#art-shackles-gold)" stroke-width="1.5"/>
+${shadow(20, 69, 12, 2.4, 0.4)}${shadow(102, 69, 12, 2.4, 0.4)}${manacle([18, 64], -6)}${manacle([102, 64], 6)}`,
 } satisfies Partial<Record<CardId, string>>;

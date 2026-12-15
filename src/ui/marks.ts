@@ -24,7 +24,7 @@ export function marksFor(view: PlayerView, player: Player): Mark[] {
     marks.push({ kind, card, faceDown: false, label: CARDS[card].name, title });
   const turn = view.phase !== "over" && view.current === player;
   if (turn && view.reversing) {
-    mark("hex", "backstep", "The next move goes backwards if possible. Bar entry comes first.");
+    mark("hex", "backstep", "Bites now: the next checker move goes backwards, if one can.");
   }
   if (turn && view.running !== null)
     mark("hex", "runaway", "Keep moving the red-ringed checker while it can move.");
@@ -32,9 +32,12 @@ export function marksFor(view: PlayerView, player: Player): Mark[] {
     mark(
       "hex",
       hex,
-      hex === "runaway"
-        ? "The red-ringed checker must keep moving next turn."
-        : "A hex. Bites at the next roll.",
+      {
+        runaway: "The red-ringed checker must keep moving next turn.",
+        shackles: "A hex. Bites at every roll until it is broken by a hit or by doubles.",
+        leadWeight: "A hex. Bites at the next roll.",
+        backstep: "A hex. Bites at the next roll.",
+      }[hex],
     );
   }
   for (const ward of view.wards[player]) {
@@ -47,12 +50,8 @@ export function marksFor(view: PlayerView, player: Player): Mark[] {
     );
   }
   if (view.shielded[player]) {
-    mark("boon", "shield", "Checkers cannot be hit until this player's next turn.");
+    mark("boon", "shield", "Lone checkers cannot be hit until this player's next turn.");
   }
-  if (view.dare[player] !== null)
-    mark("boon", "daredevil", "The gold-ringed checker bears off next turn if it stays put.");
-  const stolen = view.stolenPips[player];
-  if (stolen > 0) mark("boon", "leadWeight", `Gain a ${stolen} on the next roll.`);
   if (view.cut?.by === player)
     mark("boon", "theCut", "First choice of piles when both hands have room for two cards.");
   if (player === view.you) {

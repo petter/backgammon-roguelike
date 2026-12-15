@@ -32,7 +32,6 @@ describe("viewFor", () => {
       [
         "board",
         "cut",
-        "dare",
         "counts",
         "current",
         "dice",
@@ -45,7 +44,6 @@ describe("viewFor", () => {
         "rematch",
         "reversing",
         "shielded",
-        "stolenPips",
         "traps",
         "turn",
         "wards",

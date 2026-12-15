@@ -11,7 +11,7 @@ import {
 } from "../src/core/game.ts";
 import { createRng, rollDie } from "../src/core/rng.ts";
 import { redactEvent, viewFor } from "../src/core/view.ts";
-import { cards, game, hand } from "./helpers.ts";
+import { game, hand } from "./helpers.ts";
 
 const byValue = (a: number, b: number) => a - b;
 
@@ -46,7 +46,7 @@ const hexed = (black: GameState["hexes"]["black"]): GameState["hexes"] => ({
 });
 
 describe("hexes", () => {
-  it("transfers half the high die to the caster's next roll, once", () => {
+  it("are cast on the opponent and bite at their next roll: Lead Weight", () => {
     const cast = play(game({ cards: hand("white", "leadWeight") }));
     expect(cast.state.hexes.black).toEqual(["leadWeight"]);
     expect(cast.events).toContainEqual({ type: "hexCast", player: "black", card: "leadWeight" });
@@ -55,13 +55,8 @@ describe("hexes", () => {
     const rolled = roll(blackRolls({ hexes: hexed(["leadWeight"]), rng: plainSeed }));
     const high = Math.max(a, b);
     expect(rolled.state.dice.toSorted(byValue)).toEqual(
-      [Math.min(a, b), Math.ceil(high / 2)].toSorted(byValue),
+      [Math.min(a, b), high - 1].toSorted(byValue),
     );
-    const stolen = Math.floor(high / 2);
-    expect(rolled.state.stolenPips.white).toBe(stolen);
-    const payout = roll({ ...rolled.state, current: "white", phase: "roll", rng: plainSeed });
-    expect(payout.state.dice).toEqual([a, b, stolen]);
-    expect(payout.state.stolenPips.white).toBe(0);
     expect(rolled.state.hexes.black).toEqual([]);
     expect(rolled.events).toContainEqual({
       type: "hexStruck",
@@ -73,20 +68,84 @@ describe("hexes", () => {
   it("Lead Weight on doubles lowers one of the four", () => {
     const [a] = pairFrom(doublesSeed);
     const rolled = roll(blackRolls({ hexes: hexed(["leadWeight"]), rng: doublesSeed }));
-    expect(rolled.state.dice.toSorted(byValue)).toEqual([Math.ceil(a / 2), a, a, a]);
-  });
-
-  it("never pays a zero die on snake eyes", () => {
-    const rng = seedWhere(([a, b]) => a === 1 && b === 1);
-    const rolled = roll(blackRolls({ hexes: hexed(["leadWeight"]), rng }));
-    expect(rolled.state.dice).toEqual([1, 1, 1, 1]);
-    expect(rolled.state.stolenPips.white).toBe(0);
+    expect(rolled.state.dice.toSorted(byValue)).toEqual([a - 1, a, a, a]);
   });
 
   it("cannot be cast twice on the same player", () => {
     const state = game({ cards: hand("white", "leadWeight"), hexes: hexed(["leadWeight"]) });
     expect(cardBlock(state, "leadWeight", [])).toBe("They are already under Lead Weight");
     expect(() => play(state)).toThrow(GameError);
+  });
+
+  describe("Shackles of Greed", () => {
+    it("lowers the highest die on every roll and stays", () => {
+      const [a, b] = pairFrom(plainSeed);
+      const { state } = roll(blackRolls({ hexes: hexed(["shackles"]), rng: plainSeed }));
+      expect(Math.max(...state.dice)).toBe(Math.max(a, b) - 1);
+      expect(state.hexes.black).toEqual(["shackles"]);
+    });
+
+    it("breaks on natural doubles, which are kept whole", () => {
+      const [a] = pairFrom(doublesSeed);
+      const { state, events } = roll(blackRolls({ hexes: hexed(["shackles"]), rng: doublesSeed }));
+      expect(state.dice).toEqual([a, a, a, a]);
+      expect(state.hexes.black).toEqual([]);
+      expect(events).toContainEqual({ type: "hexLifted", player: "black", cards: ["shackles"] });
+    });
+
+    it("breaks when the shackled player hits the caster", () => {
+      const board = emptyBoard();
+      place(board, "black", 0, 1);
+      place(board, "white", 3, 1);
+      const state = game({ current: "black", board, dice: [3], hexes: hexed(["shackles"]) });
+      const after = applyCommand(state, "black", { type: "move", from: 0, to: 3, die: 3 });
+      expect(after.state.hexes.black).toEqual([]);
+      expect(after.state.board.bar.white).toBe(1);
+    });
+
+    it("breaks when the shackled player hits with Quake", () => {
+      const board = emptyBoard();
+      place(board, "white", 20, 1);
+      const state = game({
+        current: "black",
+        board,
+        hexes: hexed(["shackles"]),
+        cards: hand("black", "quake"),
+      });
+      expect(play(state).state.hexes.black).toEqual([]);
+    });
+
+    it("holds through a Bribe, which moves a checker without hitting it", () => {
+      const board = emptyBoard();
+      place(board, "black", 20, 1);
+      place(board, "white", 10, 2);
+      const state = game({
+        current: "black",
+        board,
+        dice: [2],
+        hexes: hexed(["shackles"]),
+        cards: hand("black", "bribe"),
+      });
+      const after = applyCommand(state, "black", {
+        type: "playCard",
+        index: 0,
+        point: 10,
+        to: 8,
+      }).state;
+      expect(after.board.points[8]).toEqual({ owner: "white", count: 1 });
+      expect(after.hexes.black).toEqual(["shackles"]);
+    });
+
+    it("stays beside a Runaway that is spent on the same roll", () => {
+      const state = blackRolls({
+        hexes: hexed(["runaway", "shackles"]),
+        runners: { white: null, black: 0 },
+        rng: plainSeed,
+      });
+      const after = roll(state).state;
+      expect(after.hexes.black).toEqual(["shackles"]);
+      expect(after.running).toBe(0);
+    });
   });
 
   describe("Backstep", () => {
@@ -166,58 +225,24 @@ describe("wards", () => {
     expect(play(first.state).state.hexes.white).toEqual(["leadWeight"]);
   });
 
-  it.each(["white", "black"] as const)(
-    "Iron Horseshoe brings %s in for free without hitting or spending Backstep",
-    (current) => {
-      const board = emptyBoard();
-      board.bar[current] = 2;
-      const them = current === "white" ? "black" : "white";
-      const entry = (die: number) => (current === "white" ? 24 - die : die - 1);
-      place(board, them, entry(6), 1);
-      place(board, them, entry(5), 2);
-      const state = game({
-        current,
-        board,
-        dice: [6],
-        reversing: true,
-        cards: hand(current, "horseshoe"),
-      });
-      const after = play(state).state;
-      expect(after.board.bar[current]).toBe(1);
-      expect(after.board.bar[them]).toBe(0);
-      expect(after.board.points[entry(4)]).toEqual({ owner: current, count: 1 });
-      expect(after.wards[current]).toEqual([]);
-      expect(after.reversing).toBe(true);
-      expect(after.dice).toEqual([6]);
-      for (let die = 1; die <= 4; die++) place(board, them, entry(die), 1);
-      expect(() => play(state)).toThrow("No entry without a hit");
-    },
-  );
-
-  it("keeps a face-up Glass Mirror from an older game working", () => {
+  it("Glass Mirror sends the hex back onto the caster", () => {
     const state = game({
       current: "black",
-      cards: hand("black", "backstep"),
+      cards: hand("black", "leadWeight"),
       wards: { white: ["mirror"], black: [] },
     });
     const { state: after, events } = play(state);
-    expect(after.hexes).toEqual({ white: [], black: ["backstep"] });
+    expect(after.hexes).toEqual({ white: [], black: ["leadWeight"] });
     expect(after.wards.white).toEqual([]);
-    expect(events).toContainEqual({ type: "hexCast", player: "black", card: "backstep" });
+    expect(events).toContainEqual({ type: "hexCast", player: "black", card: "leadWeight" });
   });
 
-  it("sets Glass Mirror secretly and reveals it once when a hex rebounds", () => {
-    const set = play(game({ cards: hand("white", "mirror") })).state;
-    expect(JSON.stringify(viewFor(set, "black"))).not.toContain("mirror");
-    const cast = play({
-      ...set,
-      current: "black",
-      cards: { ...set.cards, black: cards({ hand: ["leadWeight"] }) },
-    });
-    expect(cast.events).toContainEqual({ type: "trapSprung", player: "white", card: "mirror" });
-    expect(cast.state.hexes.black).toEqual(["leadWeight"]);
-    expect(cast.state.traps.white).toEqual([]);
-    expect(cast.state.cards.white.discard).toEqual(["mirror"]);
+  it("Glass Mirror stands face up, in plain sight of the opponent", () => {
+    const { state, events } = play(game({ cards: hand("white", "mirror") }));
+    expect(state.wards.white).toEqual(["mirror"]);
+    expect(state.traps.white).toEqual([]);
+    expect(events).toEqual([{ type: "cardPlayed", player: "white", card: "mirror" }]);
+    expect(viewFor(state, "black").wards.white).toEqual(["mirror"]);
   });
 
   it("a rebounding hex is stopped by the caster's horseshoe, but never by their mirror", () => {
@@ -225,8 +250,7 @@ describe("wards", () => {
       game({
         current: "black",
         cards: hand("black", "backstep"),
-        traps: { white: ["mirror"], black: [] },
-        wards: { white: ["horseshoe"], black: ["horseshoe"] },
+        wards: { white: ["mirror", "horseshoe"], black: ["horseshoe"] },
       }),
     ).state;
     expect(blocked.hexes).toEqual({ white: [], black: [] });
@@ -236,17 +260,25 @@ describe("wards", () => {
       game({
         current: "black",
         cards: hand("black", "backstep"),
-        traps: { white: ["mirror"], black: ["mirror"] },
+        wards: { white: ["mirror"], black: ["mirror"] },
       }),
     ).state;
     expect(landed.hexes.black).toEqual(["backstep"]);
-    expect(landed.traps.black).toEqual(["mirror"]);
+    expect(landed.wards.black).toEqual(["mirror"]);
   });
 
   it("cannot stand twice", () => {
     const state = game({ wards: { white: ["mirror"], black: [] } });
-    expect(cardBlock(state, "mirror", [])).toBe("You already have Glass Mirror set");
+    expect(cardBlock(state, "mirror", [])).toBe("Your Glass Mirror is already standing");
     expect(cardBlock(state, "horseshoe", [])).toBeNull();
+  });
+
+  it("Iron Horseshoe is no way in from the bar: it only stands against a hex", () => {
+    const board = emptyBoard();
+    board.bar.white = 1;
+    const after = play(game({ board, dice: [6], cards: hand("white", "horseshoe") })).state;
+    expect(after.board.bar.white).toBe(1);
+    expect(after.wards.white).toEqual(["horseshoe"]);
   });
 });
 
@@ -268,42 +300,45 @@ describe("traps", () => {
       "You already have Counterpunch set",
     );
     expect(cardBlock(game(), "counterpunch", ["looseBoard"])).toBeNull();
-    expect(cardBlock(game(), "mirror", ["looseBoard", "counterpunch"])).toContain("only 2 traps");
   });
 
-  it("Loose Board replaces the two bonus moves with one single step, then discards", () => {
+  it("Loose Board takes one die from rolled doubles and goes to the discard", () => {
     const [a] = pairFrom(doublesSeed);
     const state = blackRolls({ rng: doublesSeed, traps: { white: ["looseBoard"], black: [] } });
     const { state: after, events } = roll(state);
-    expect(after.dice).toEqual([a, a, 1]);
+    expect(after.dice).toEqual([a, a, a]);
     expect(after.traps.white).toEqual([]);
     expect(after.cards.white.discard).toEqual(["looseBoard"]);
     expect(events).toContainEqual({ type: "trapSprung", player: "white", card: "looseBoard" });
   });
 
-  it("Loose Board also springs on doubles made by Second Wind", () => {
+  it("Loose Board also springs on doubles made by a card", () => {
     const state = game({
       current: "black",
       dice: [6, 2],
-      rng: doublesSeed,
-      cards: hand("black", "reroll"),
+      cards: hand("black", "loaded"),
       traps: { white: ["looseBoard"], black: [] },
     });
-    const after = play(state).state;
-    expect(after.dice).toEqual([...pairFrom(doublesSeed), 1]);
-    expect(after.hexes.black).toEqual([]);
+    expect(play(state).state.dice).toEqual([6, 6, 6]);
   });
 
-  it("Loose Board springs only if Lucky Charm matches the last die", () => {
-    const state = game({
-      rng: 4,
-      current: "black",
-      dice: [2, 6],
-      cards: hand("black", "charm"),
-      traps: { white: ["looseBoard"], black: [] },
-    });
-    expect(play(state).state.traps.white).toEqual(["looseBoard"]);
-    expect(play({ ...state, dice: [6] }).state.dice).toEqual([6, 6, 1]);
+  it("Loose Board takes one die from doubles Lucky Charm pairs up", () => {
+    let sprung = 0;
+    for (let rng = 0; rng < 100; rng++) {
+      const state = game({
+        rng,
+        current: "black",
+        dice: [2, 5],
+        cards: hand("black", "charm"),
+        traps: { white: ["looseBoard"], black: [] },
+      });
+      const { state: after } = play(state);
+      if (after.traps.white.length > 0) continue;
+      expect(after.dice).toHaveLength(4);
+      expect(new Set(after.dice.slice(1)).size).toBe(1);
+      sprung++;
+    }
+    expect(sprung).toBeGreaterThan(0);
   });
 
   it("Loose Board waits through rolls that are not doubles", () => {
@@ -323,7 +358,7 @@ describe("traps", () => {
       const state = game({
         current: "black",
         board: board(),
-        dice: [3, 1],
+        dice: [3],
         traps: { white: ["counterpunch"], black: [] },
       });
       const { state: after, events } = applyCommand(state, "black", {
@@ -343,23 +378,17 @@ describe("traps", () => {
       ]);
     });
 
-    it.each([
-      { dice: [3, 1], protectedByShield: true },
-      { dice: [3], protectedByShield: false },
-    ])(
-      "holds off against a protected or last-die hit with $dice",
-      ({ dice, protectedByShield }) => {
-        const state = game({
-          current: "black",
-          board: board(),
-          dice,
-          shielded: { white: false, black: protectedByShield },
-          traps: { white: ["counterpunch"], black: [] },
-        });
-        const after = applyCommand(state, "black", { type: "move", from: 0, to: 3, die: 3 }).state;
-        expect(after.board.bar).toEqual({ white: 1, black: 0 });
-        expect(after.traps.white).toEqual(["counterpunch"]);
-      },
-    );
+    it("holds off against a hitter shielded by Bulwark", () => {
+      const state = game({
+        current: "black",
+        board: board(),
+        dice: [3],
+        shielded: { white: false, black: true },
+        traps: { white: ["counterpunch"], black: [] },
+      });
+      const after = applyCommand(state, "black", { type: "move", from: 0, to: 3, die: 3 }).state;
+      expect(after.board.bar).toEqual({ white: 1, black: 0 });
+      expect(after.traps.white).toEqual(["counterpunch"]);
+    });
   });
 });

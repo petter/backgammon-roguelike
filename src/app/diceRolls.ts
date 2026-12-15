@@ -7,7 +7,9 @@ export const physical = (values: number[]) =>
 
 /** Effects resolved as part of the throw, before any card can be played. */
 const biting = (event: GameEvent | undefined) =>
-  event?.type === "hexStruck" || (event?.type === "trapSprung" && event.card === "looseBoard");
+  event?.type === "hexStruck" ||
+  event?.type === "hexLifted" ||
+  (event?.type === "trapSprung" && event.card === "looseBoard");
 
 /**
  * The change hexes made to a roll as it was thrown: the `diceChanged` that follows `rolled`

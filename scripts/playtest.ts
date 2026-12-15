@@ -44,16 +44,18 @@ function cut(view: PlayerView): Command {
     tandem: 4,
     leadWeight: 4,
     runaway: 2,
-    daredevil: 5,
+    shackles: 7,
     flipBones: 6,
     backstep: 4,
   };
   const values = offer.map((id) => {
     let value = weights[id] ?? 3;
-    if (id === "quake")
-      value = board.points.some((p, i) => p.owner === enemy && distance(you, i) <= 6) ? 6 : 0;
-    if (id === "horseshoe" && board.bar[you]) value = 10;
-    if (id === "daredevil" && board.off[you]) value = 1;
+    if (id === "quake") {
+      const lone = board.points.some(
+        (p, i) => p.owner === enemy && p.count === 1 && distance(you, i) <= 6,
+      );
+      value = lone ? 6 : 0;
+    }
     if (id === "tandem" && !board.points.some((p) => p.owner === you && p.count === 2)) value = 1;
     if ((id === "counterpunch" || id === "shield") && board.off[you] && board.off[enemy]) value = 0;
     return view.hand.includes(id) || view.traps.some((t) => t === id) ? value * 0.3 : value;
@@ -96,7 +98,7 @@ function runnerScore(view: PlayerView, point: number): number {
   return value;
 }
 
-/** Split an enemy pair for a follow-up hit, or spoil their Daredevil bet. */
+/** Split an enemy pair for a follow-up hit. */
 function bribe(view: PlayerView, hit: boolean): Target | null {
   const { you, board } = view;
   const enemy = opponent(you);
@@ -109,10 +111,9 @@ function bribe(view: PlayerView, hit: boolean): Target | null {
     const split = pair && !pointAt(board, to).count;
     const after = applyMove(board, { player: enemy, from: point, to, die }).board;
     const open = pair && legalMoves({ ...view, board: after }).some((m) => m.to === point);
-    const marked = point === view.dare[enemy];
-    if (!open && !marked && (hit || view.hand.length < 3)) continue;
+    if (!open && (hit || view.hand.length < 3)) continue;
     const opening = split ? 6 : 0;
-    const value = (open ? 23 + distance(you, point) / 2 : opening) + (marked ? 28 : 0) - die * 2;
+    const value = (open ? 23 + distance(you, point) / 2 : opening) - die * 2;
     if (value > bestValue) {
       bestValue = value;
       best = { point, to };
@@ -166,14 +167,14 @@ function action(view: PlayerView, rng: Rng, attack: boolean): Command {
   const low = Math.min(...dice);
   const high = Math.max(...dice);
   const urgent = hand.length >= 4 || board.off[enemy] >= 10 || board.off[you] >= 10;
-  if (playable("horseshoe") && (board.bar[you] || urgent || view.counts[enemy].traps))
-    return use("horseshoe");
   for (const id of [
+    "horseshoe",
     "mirror",
     "looseBoard",
     "counterpunch",
     "theCut",
     "leadWeight",
+    "shackles",
     "backstep",
     "quake",
   ] as const) {
@@ -203,18 +204,13 @@ function action(view: PlayerView, rng: Rng, attack: boolean): Command {
   if (playable("loaded") && (low <= 3 || urgent || stuck)) return use("loaded");
   if (playable("coinToss") && (stuck || high - low >= 3 || (urgent && low < 3)))
     return use("coinToss");
-  if (playable("flipBones") && (stuck || (low <= 2 && high <= 3))) return use("flipBones");
+  if (playable("flipBones") && (stuck || high <= 3)) return use("flipBones");
   if (playable("reroll") && (stuck || (!hit && high <= 2))) return use("reroll");
   if (playable("chisel") && (stuck || urgent || allHome(board, you) || (!hit && high >= 5)))
     return use("chisel");
-  if (playable("charm") && (dice.length <= 1 || stuck)) return use("charm");
+  // Any die left can pair with the new one, so the sooner the better.
+  if (playable("charm") && (dice.length > 0 || stuck)) return use("charm");
   if (playable("quietStep") && !hit) return use("quietStep");
-  if (!moves.length && hand.includes("daredevil")) {
-    const [target] = cardTargets(view, "daredevil").toSorted(
-      (a, b) => distance(you, b.point) - distance(you, a.point),
-    );
-    if (target) return aim("daredevil", target);
-  }
 
   if (!moves.length) return { type: "endTurn" };
   const scores = moves.map((m) => score(view, m, attack) + rng.next() / 2);
@@ -234,7 +230,7 @@ function series(count: number, firstSeed: number, focus: CardId | null) {
   let turns = 0;
   let singles = 0;
   let pairs = 0;
-  let paid = 0;
+  let broken = 0;
   let restricted = 0;
   for (let seed = firstSeed; seed < firstSeed + count; seed++) {
     let { state } = newGame(seed);
@@ -272,7 +268,7 @@ function series(count: number, firstSeed: number, focus: CardId | null) {
         if (event.type === "hexWarded") stats(event.ward).triggered++;
         if (event.type === "handFull") skips++;
         if (event.type === "hit") hits++;
-        if (event.type === "dareWon") paid++;
+        if (event.type === "hexLifted") broken++;
         if (event.type === "pieceMoved" && event.player === p) moved = true;
       }
       state = result.state;
@@ -293,7 +289,7 @@ function series(count: number, firstSeed: number, focus: CardId | null) {
   );
   if (focus) return;
   console.info(
-    `cut singles=${singles} pairs=${pairs} daredevil paid=${paid} runaway restricted moves=${restricted}`,
+    `cut singles=${singles} pairs=${pairs} shackles broken=${broken} runaway restricted moves=${restricted}`,
   );
   console.info("card      taken   played   played/taken   triggers");
   for (const [card, { picked, played, triggered }] of cards) {

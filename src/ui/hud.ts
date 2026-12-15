@@ -17,7 +17,6 @@ export interface HudActions {
   /** The player tried a card that cannot be played now; `reason` says why. */
   onBlocked: (reason: string) => void;
   onCancel: () => void;
-  onBet: () => void;
   onSplit: (index: number) => void;
   onChoose: (pile: "single" | "pair") => void;
   onPick: (offerIndex: number) => void;

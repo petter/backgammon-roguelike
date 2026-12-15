@@ -346,10 +346,6 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
     onCancel: cancelAim,
     onSplit: (index) => session.send({ type: "splitOffer", index }),
     onChoose: (pile) => session.send({ type: "choosePile", pile }),
-    onBet: () => {
-      if (aim?.card === "daredevil" && typeof selected === "number")
-        session.send({ type: "playCard", index: aim.index, point: selected });
-    },
     onBlocked: (reason) => {
       sfx.denied();
       hud.notify(reason);

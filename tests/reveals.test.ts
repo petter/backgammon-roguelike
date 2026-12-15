@@ -12,7 +12,7 @@ describe("revealFor", () => {
     const board = emptyBoard();
     place(board, "white", 10, 1);
     place(board, "black", 8, 1);
-    const state = game({ board, dice: [2, 1], traps: { white: [], black: ["counterpunch"] } });
+    const state = game({ board, dice: [2], traps: { white: [], black: ["counterpunch"] } });
     const { events } = applyCommand(state, "white", { type: "move", from: 10, to: 8, die: 2 });
 
     const sprung = events.findIndex((event) => event.type === "trapSprung");
@@ -29,18 +29,7 @@ describe("revealFor", () => {
 
   it("shows a biting hex and what it does to the roll", () => {
     const reveal = revealFor({ type: "hexStruck", player: "white", card: "leadWeight" }, whose);
-    expect(reveal).toMatchObject({
-      kind: "hex",
-      effect: "Your highest die loses half its pips, rounded down",
-    });
-  });
-
-  it("reveals a hidden Glass Mirror as the hex rebounds", () => {
-    const event = { type: "trapSprung", player: "black", card: "mirror" } as const;
-    expect(revealFor(event, whose)).toMatchObject({
-      kind: "trap",
-      effect: "Your hex bounces back",
-    });
+    expect(reveal).toMatchObject({ kind: "hex", effect: "Your highest die drops by 1" });
   });
 
   it("shows nothing for an ordinary event", () => {
@@ -89,7 +78,7 @@ describe("coinReveal", () => {
       outcomes.add(flip.heads);
       expect(coinReveal(flip, whose)).toEqual(
         flip.heads
-          ? { heads: true, title: "Heads!", effect: "Your roll gains two 4s" }
+          ? { heads: true, title: "Heads!", effect: "Your roll gains a die" }
           : { heads: false, title: "Tails", effect: "Your lowest die is lost" },
       );
     }

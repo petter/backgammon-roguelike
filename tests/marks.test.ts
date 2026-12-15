@@ -31,13 +31,4 @@ describe("marksFor", () => {
       expect.objectContaining({ card: null, faceDown: true, label: "A trap" }),
     ]);
   });
-
-  it("shows both seats the face Lead Weight has saved", () => {
-    const banked = game({ stolenPips: { white: 3, black: 0 } });
-    for (const viewer of ["white", "black"] as const) {
-      expect(marksFor(viewFor(banked, viewer), "white")).toMatchObject([
-        { kind: "boon", card: "leadWeight", title: "Gain a 3 on the next roll." },
-      ]);
-    }
-  });
 });

@@ -1,5 +1,5 @@
 /**
- * Smoke-test the five card interactions in the production build. The same seed
+ * Smoke-test the four new card interactions in the production build. The same seed
  * can be played by hand at /?seed=N. Uses the phone and board projection from perf.
  * pnpm build && PERF_SCALE=1 node scripts/playtest-ui.ts
  */
@@ -45,7 +45,6 @@ async function run(page: Page, seed: number, card: CardId) {
   const pick = applyCommand(start, p, { type: "pickCard", index }).state;
   const turn = applyCommand(pick, p, { type: "roll" }).state;
   await diceDown(page);
-  if (card === "daredevil") await finishMoves(page, turn);
   const play = async () => {
     // Read the raised card before committing it on a touch screen.
     await page.tap("#hand .card");
@@ -73,20 +72,12 @@ async function run(page: Page, seed: number, card: CardId) {
     await page.waitForSelector("#aim");
     // Let the board settle into the space above the targeting controls.
     await sleep(300);
-    if (card === "daredevil") {
-      await press(page, 6);
-      await page.waitForSelector("#aim-confirm");
-      await page.tap("#aim-confirm");
-      await page.waitForSelector("#offer-cards .card");
-      assert.match(await page.innerText("#turn"), /White/);
-    } else {
-      await press(page, card === "tandem" ? 23 : 0);
-      if (card === "tandem") await press(page, 19);
-      if (card === "bribe") await press(page, 2);
-      await page.waitForSelector("#aim", { state: "hidden" });
-      assert.equal(await page.locator("#hand .card").count(), 0);
-      assert.equal(await page.locator("#dice .face").count(), card === "tandem" ? 1 : 2);
-    }
+    await press(page, card === "tandem" ? 23 : 0);
+    if (card === "tandem") await press(page, 19);
+    if (card === "bribe") await press(page, 2);
+    await page.waitForSelector("#aim", { state: "hidden" });
+    assert.equal(await page.locator("#hand .card").count(), 0);
+    assert.equal(await page.locator("#dice .face").count(), card === "tandem" ? 1 : 2);
   }
   console.info(`Passed ${name} · seed ${seed}`);
 }
@@ -100,7 +91,6 @@ try {
       [4, "tandem"],
       [3, "bribe"],
       [3, "runaway"],
-      [68, "daredevil"],
       [0, "theCut"],
     ] as const) {
       await run(session.page, seed, card);

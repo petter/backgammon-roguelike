@@ -41,10 +41,10 @@ describe("planShift", () => {
   });
 
   it("rolls a die of lowered doubles down, the other moves of the doubles appearing", () => {
-    // Lead Weight on a rolled 6-6.
-    expect(planShift([6, 6], [3, 6, 6, 6])).toEqual({
+    // Lead Weight on a rolled 6-6, played as 5-6-6-6.
+    expect(planShift([6, 6], [5, 6, 6, 6])).toEqual({
       thrown: [
-        { faces: [6, 5, 4, 3], end: 0 },
+        { faces: [6, 5], end: 0 },
         { faces: [6], end: 1 },
       ],
       added: [2, 3],
