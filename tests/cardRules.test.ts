@@ -239,7 +239,7 @@ describe("card combinations", () => {
   it.each(players)("checks both trap slots and duplicate wards and hexes for %s", (current) => {
     const state = game({
       current,
-      cards: hand(current, "looseBoard", "counterpunch", "looseBoard", "counterpunch"),
+      cards: hand(current, "looseBoard", "counterpunch", "looseBoard", "counterpunch", "coldFeet"),
     });
     const set = play(play(state).state).state;
     for (const [index, card] of set.cards[current].hand.entries()) {

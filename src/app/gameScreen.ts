@@ -421,14 +421,11 @@ export function runGame(deps: GameScreenDeps, options: GameScreenOptions): () =>
       ) {
         sfx.denied();
         haptics.denied();
-        if (view.running !== null && moves.some((m) => m.from === view?.running))
-          hud.notify("Runaway · Move the checker with the red ring first");
-        else
-          hud.notify(
-            diceToPlay(view) === 1
-              ? "You must play the higher die when only one can be played"
-              : "Moving that checker first would waste a die. Use as many dice as you can.",
-          );
+        hud.notify(
+          diceToPlay(view) === 1
+            ? "You must play the higher die when only one can be played"
+            : "Moving that checker first would waste a die. Use as many dice as you can.",
+        );
       }
       refresh();
     },

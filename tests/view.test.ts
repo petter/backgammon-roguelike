@@ -35,8 +35,6 @@ describe("viewFor", () => {
         "counts",
         "current",
         "dice",
-        "running",
-        "runners",
         "hand",
         "hexes",
         "offer",

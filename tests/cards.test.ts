@@ -136,15 +136,14 @@ describe("hexes", () => {
       expect(after.hexes.black).toEqual(["shackles"]);
     });
 
-    it("stays beside a Runaway that is spent on the same roll", () => {
+    it("stays beside a Backstep that is spent on the same roll", () => {
       const state = blackRolls({
-        hexes: hexed(["runaway", "shackles"]),
-        runners: { white: null, black: 0 },
+        hexes: hexed(["backstep", "shackles"]),
         rng: plainSeed,
       });
       const after = roll(state).state;
       expect(after.hexes.black).toEqual(["shackles"]);
-      expect(after.running).toBe(0);
+      expect(after.reversing).toBe(true);
     });
   });
 

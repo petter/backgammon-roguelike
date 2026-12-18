@@ -11,22 +11,22 @@ import type { CoinReveal, Reveal } from "../ui/reveal.ts";
 export function revealFor(event: GameEvent, whose: (player: Player) => string): Reveal | null {
   if (event.type === "trapSprung") {
     const victim: Player = event.player === "white" ? "black" : "white";
-    const effect =
-      event.card === "counterpunch"
-        ? `${whose(victim)} hitter goes to the bar too`
-        : `${whose(victim)} doubles lose a die`;
+    const effects = {
+      counterpunch: "hitter goes to the bar too",
+      looseBoard: "doubles lose a die",
+      coldFeet: "checker stays put. The die is spent.",
+    };
     return {
       card: event.card,
       kind: "trap",
       title: `${whose(event.player)} ${CARDS[event.card].name} springs!`,
-      effect,
+      effect: `${whose(victim)} ${effects[event.card]}`,
     };
   }
   if (event.type === "hexStruck") {
     const effects = {
       leadWeight: "highest die drops by 1",
       shackles: "highest die drops by 1",
-      runaway: "red-ringed checker must keep moving",
       backstep: "next move goes backwards",
     } as const;
     return {

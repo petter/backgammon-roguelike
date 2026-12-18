@@ -8,7 +8,6 @@ import type { HudActions, HudModel } from "./hud.ts";
 const guidance: Record<TargetCard, [string, string]> = {
   tandem: ["Choose a glowing pair.", "Choose an empty point for both checkers."],
   bribe: ["Choose a glowing enemy checker.", "Move it forward. You keep the die."],
-  runaway: ["Choose an enemy to keep moving next turn.", ""],
 };
 
 export function createAim(actions: () => HudActions | null) {

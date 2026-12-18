@@ -26,14 +26,11 @@ export function marksFor(view: PlayerView, player: Player): Mark[] {
   if (turn && view.reversing) {
     mark("hex", "backstep", "Bites now: the next checker move goes backwards, if one can.");
   }
-  if (turn && view.running !== null)
-    mark("hex", "runaway", "Keep moving the red-ringed checker while it can move.");
   for (const hex of view.hexes[player]) {
     mark(
       "hex",
       hex,
       {
-        runaway: "The red-ringed checker must keep moving next turn.",
         shackles: "A hex. Bites at every roll until it is broken by a hit or by doubles.",
         leadWeight: "A hex. Bites at the next roll.",
         backstep: "A hex. Bites at the next roll.",

@@ -10,8 +10,6 @@ type Added =
   | "hexes"
   | "wards"
   | "traps"
-  | "runners"
-  | "running"
   | "cut"
   | "reversing"
   | "turn";
@@ -19,7 +17,8 @@ type Added =
 const retired: Record<string, CardId> = {
   sageSmoke: "tandem",
   curseEater: "bribe",
-  crackedDice: "runaway",
+  crackedDice: "coldFeet",
+  runaway: "coldFeet",
   daredevil: "shackles",
   keenEye: "theCut",
 };
@@ -42,7 +41,8 @@ function migrate(piles: PlayerCards): PlayerCards {
  * One saved before turns were counted starts counting at 0 from where it stands.
  * One saved while Glass Mirror was a trap stands it up as the ward it is again; pips Lead
  * Weight had banked for a later roll are dropped. A Daredevil card becomes the Shackles of
- * Greed that replaced it, and a bet still standing is off.
+ * Greed that replaced it, and a bet still standing is off. Runaway cards become Cold Feet.
+ * A cast Runaway is already in the discard, so its mark simply expires.
  */
 export function upToDate(
   game: Omit<GameState, Added> &
@@ -51,9 +51,19 @@ export function upToDate(
       bonusDice?: Record<Player, number>;
       stolenPips?: Record<Player, number>;
       dare?: Record<Player, number | null>;
+      runners?: Record<Player, number | null>;
+      running?: number | null;
     },
 ): GameState {
-  const { extraOffer, bonusDice: _bonus, stolenPips: _stolen, dare: _dare, ...saved } = game;
+  const {
+    extraOffer,
+    bonusDice: _bonus,
+    stolenPips: _stolen,
+    dare: _dare,
+    runners: _runners,
+    running: _running,
+    ...saved
+  } = game;
   // A trap then, a ward now: the saved list may hold it though the type no longer does.
   const trapped = (player: Player) => (game.traps?.[player] ?? []) as CardId[];
   const traps = (player: Player) =>
@@ -83,8 +93,6 @@ export function upToDate(
     wards: { white: wards("white"), black: wards("black") },
     traps: { white: traps("white"), black: traps("black") },
     cut: game.cut ?? (pending ? { by: pending, single: null } : null),
-    runners: game.runners ?? { white: null, black: null },
-    running: game.running ?? null,
     reversing: game.reversing ?? false,
     turn: game.turn ?? 0,
   };

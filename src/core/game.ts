@@ -6,7 +6,14 @@ import {
   opponent,
   type Player,
 } from "./board.ts";
-import { breakShackles, cardBlock, counterpunch, playCard, rollDice } from "./cardPlay.ts";
+import {
+  breakShackles,
+  cardBlock,
+  coldFeet,
+  counterpunch,
+  playCard,
+  rollDice,
+} from "./cardPlay.ts";
 import { type CardId, starterDeck } from "./cards.ts";
 import { legalMoves, stillReversing } from "./moves.ts";
 import { createRng, type Rng, shuffle } from "./rng.ts";
@@ -21,7 +28,6 @@ import {
   type Result,
   withPlayer,
 } from "./state.ts";
-import { trackCheckers } from "./targets.ts";
 
 export { cardBlock } from "./cardPlay.ts";
 export { diceToPlay, legalMoves, possibleMoves } from "./moves.ts";
@@ -86,7 +92,6 @@ function beginTurn(state: GameState, player: Player): Result {
     cards: withPlayer(state.cards, player, mine),
     shielded: withPlayer(state.shielded, player, false),
     reversing: false,
-    running: null,
     turn: state.turn + 1,
   };
   if (mine.hand.length < HAND_LIMIT) deal(mine, OFFER_SIZE, rng);
@@ -151,8 +156,6 @@ export function newGame(
       wards: { white: [], black: [] },
       traps: { white: [], black: [] },
       cut: null,
-      runners: { white: null, black: null },
-      running: null,
       reversing: false,
       turn: 0,
       wins,
@@ -231,22 +234,23 @@ function moveChecker(state: GameState, wanted: Omit<Move, "player">): Result {
   );
   if (!legal) throw new GameError("That move is not legal");
 
-  const applied = applyMove(state.board, legal);
-  const dice = [...state.dice];
-  dice.splice(dice.indexOf(legal.die), 1);
-  const events: GameEvent[] = [...applied.events];
+  const events: GameEvent[] = [];
   const moved: GameState = {
     ...state,
-    board: applied.board,
-    dice,
+    dice: state.dice.toSpliced(state.dice.indexOf(legal.die), 1),
     reversing: stillReversing(state.reversing, legal),
   };
+  // A hidden trap cannot affect move hints. The attempt spends the die and any Backstep.
+  if (coldFeet(moved, legal, events)) return { state: moved, events };
+
+  const applied = applyMove(state.board, legal);
+  moved.board = applied.board;
+  events.push(...applied.events);
   if (legal.to !== "off" && applied.events.some((event) => event.type === "hit")) {
     breakShackles(moved, applied.events, events);
     counterpunch(moved, legal.to, events);
   }
 
-  trackCheckers(moved, events);
   if (moved.board.off[player] < CHECKERS_PER_PLAYER) return { state: moved, events };
   return win(moved, events);
 }

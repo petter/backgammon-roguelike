@@ -1,13 +1,12 @@
 # Card playtest
 
 The deck holds [20 cards](../README.md#cards), 56 to a player. Sixteen are original
-cards, playing by their original rules. Tandem, Bribe, Runaway and The Cut replaced
-Sage Smoke, Curse Eater, Cracked Dice and Keen Eye. A normal offer gives three
-different options.
+cards, playing by their original rules. Tandem, Bribe, Cold Feet and The Cut occupy
+the other four slots. A normal offer gives three different options.
 
 ## One game with the new cards
 
-The neutral bots finished seed `7000` in 50 turns. Black won. The trace uses
+The neutral bots finished seed `7000` in 80 turns. Black won. The trace uses
 zero-based point indices. The examples below use White's point numbers, 1–24.
 
 - **Turns 2–3**. Black stood an Iron Horseshoe. White's Shackles of Greed ran
@@ -18,19 +17,17 @@ zero-based point indices. The examples below use White's point numbers, 1–24.
   the bar as well.
 - **Turn 8**. Black hit a White runner on 15, then spent the leftover 1 on Tandem
   to walk a pair from 22 to 23.
-- **Turn 12**. Under The Cut, Black set Lead Weight apart from Runaway and Second
+- **Turn 12**. Under The Cut, Black set Lead Weight apart from Cold Feet and Second
   Wind. White took the pair. Black rolled double 3s into White's Loose Board and
   kept three of them. Black then cast Lead Weight at White's Glass Mirror, which
   threw it back onto Black.
-- **Turns 13–14**. White marked a Black checker on 5 with the Runaway from that
-  pair. Black rolled 5 and 4, and the rebounded Lead Weight turned the 5 into a
-  second 4. Lowered dice never make doubles.
-- **Turn 24**. Black copied a 3 with Bribe to push one of White's two checkers on 4
-  down to 1, then hit the one left behind with a 2.
-- **Turn 27**. White cut a 4 into two 2s with Chisel and played Tandem twice,
-  walking a pair from 9 to 7 to 5.
-- **Turns 35–37**. White cast Backstep at Black's Glass Mirror. It came back, and
-  White's next roll, double 6s, had to start with a backward move.
+- **Turns 13–16**. White set Cold Feet. It waited through Black's entire next
+  turn. On turn 16, Black tried to cover the blot on 21 from 19. The 2 was
+  spent, both checkers stayed put and Black used the 3 to move from 19 to 22.
+- **Turns 17–18**. White set a second Cold Feet. Black played Bulwark, then
+  lost a 1 trying to cover 22 from 21. Bulwark still protected both blots.
+- **Turn 55**. White used Bribe to move one Black checker from 9 to 14, hit the
+  other with a 4, then used the original 5 to re-enter after Counterpunch.
 
 ## What makes each pick worth considering
 
@@ -46,7 +43,7 @@ zero-based point indices. The examples below use White's point numbers, 1–24.
 | Coin Toss      | Stake a blocked die, or risk an exact move when you need to catch up.                           |
 | Bulwark        | Split a point to attack or use a lone checker to close an entry for a turn.                     |
 | The Cut        | Stake a strong single against a pair that work well together. Both hands need room for two.     |
-| Runaway        | Break up an opposing pair. Check whether the forced checker can hit you on the way through.     |
+| Cold Feet      | Split a pair with Bribe and punish the repair. A second matching die lets them try again.       |
 | Lucky Charm    | Play it while two different dice are left. Either can pair with the new die for doubles.        |
 | Backstep       | Check which of your own blots a backward move could reach before casting.                       |
 | Flip the Bones | Every die turns over. Spend a good high die first so that only the low one flips.               |
@@ -68,9 +65,8 @@ zero-based point indices. The examples below use White's point numbers, 1–24.
   built and played, then dropped. Shackles of Greed took its place back.
 - A version of Bribe spent the die used to move the enemy. Copying it instead
   lets players split a point and still hit with the same die.
-- Runaway can give the opponent a free hit if the caster marks the wrong
-  checker. A second pilot waited until the end of the turn to target a pair
-  nearer the opponent's home. Forcing this draft still underperformed.
+- Cold Feet replaced Runaway, which could hand the opponent a free hit.
+  Runaway won 46.7% of forced drafts in the previous deck.
 
 ## Replaying the balance checks
 
@@ -90,34 +86,31 @@ when offered and the other passes it. The drafting seat alternates with the seed
 During The Cut both bots value the piles for their own position. All three cards
 count as taken. Turn counts exclude the two changes of control during The Cut.
 
-The 2,000 neutral games averaged 81.3 turns and 28.8 hits. The opener won 53.0%.
-No ordinary offer repeated a name. The single card won 3,701 of 9,621 pile
-choices (38.5%). Shackles of Greed was played 3,266 times, bit 3,962 rolls and was
-broken 1,933 times. Runaway narrowed the legal choices on 7,730 moves.
+The 2,000 neutral games averaged 85.3 turns and 30.6 hits. The opener won 50.5%.
+No ordinary offer repeated a name. The single card won 3,741 of 10,029 pile
+choices (37.3%). Shackles of Greed was played 3,425 times, bit 3,703 rolls and was
+broken 1,793 times. Cold Feet stopped 7,931 covers from 9,386 traps set (84.5%).
 
-| Card    | Played / taken in neutral games | Win rate when always drafted |
-| ------- | ------------------------------: | ---------------------------: |
-| Tandem  |                           84.4% |                        52.0% |
-| Bribe   |                           71.0% |                        51.5% |
-| Runaway |                           99.9% |                        46.7% |
-| The Cut |                           99.6% |                        53.6% |
+| Card      | Played / taken in neutral games | Win rate when always drafted |
+| --------- | ------------------------------: | ---------------------------: |
+| Tandem    |                           84.6% |                        51.3% |
+| Bribe     |                           72.6% |                        51.0% |
+| Cold Feet |                           95.0% |                        53.5% |
+| The Cut   |                           99.4% |                        50.0% |
 
 The focused runs covered 2,000 games per card, 40,000 total. Among the original
-cards, Lucky Charm (60.0%) and Counterpunch (58.4%) led. Lead Weight (41.6%),
-Iron Horseshoe (44.0%), Quiet Step (44.3%) and Coin Toss (44.4%) trailed. The
-other ten fell between 47% and 53%, Shackles of Greed at 48.0%. Forcing a draft measures the opportunity cost of passing other cards
+cards, Counterpunch (60.0%) and Lucky Charm (57.0%) led. Lead Weight (39.6%),
+Iron Horseshoe (40.5%), Coin Toss (41.5%) and Quiet Step (44.0%) trailed.
+Forcing a draft measures the opportunity cost of passing other cards
 and carrying extra copies, as well as the value of playing a card. Players who
 draft situationally may see different results.
 
-Runaway is the first of the new cards to watch in human games. The alternate pilot
-won 47.5% on the same seeds. The original pilot won 47.4% on a second set of seeds.
-Check whether players use it to separate a pair in contact, or find it helps
-the opponent too often. In the other direction, watch whether repeated Cuts
-give the chooser too many cards.
+The bots try to cover exposed checkers even when a trap is visible. In human games,
+watch for players spending a low die to test a trap before committing a higher
+one, or covering with Quiet Step instead. To repeat the Cold Feet draft alone, run
 
 ```sh
-PLAYTEST_RUNNER=expose node scripts/playtest.ts 2000 runaway 7000
-node scripts/playtest.ts 2000 runaway 12000
+node scripts/playtest.ts 2000 coldFeet 7000
 ```
 
 ## Playing through the interface
@@ -133,4 +126,8 @@ PERF_SCALE=1 node scripts/playtest-ui.ts
 ```
 
 To try the same openings by hand, start a local game with `?seed=4` for Tandem,
-`?seed=3` for Bribe or Runaway, or `?seed=0` for The Cut.
+`?seed=3` for Bribe or Cold Feet, or `?seed=0` for The Cut.
+
+For Cold Feet, set the trap and move White from 6 to 4 to 3. End the turn and
+pick any card for Black. With double 3s, move from 1 to 4 three times. The first
+move lands, the second springs the trap and the third covers the blot.

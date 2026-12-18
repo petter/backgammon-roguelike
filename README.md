@@ -115,7 +115,7 @@ the discard pile, which reshuffles when the deck runs out. See the
 | Coin Toss         | Wild   | Common    | Heads: an extra die. Tails: lose your lowest die                                     |
 | Bulwark           | Tactic | Uncommon  | Your lone checkers cannot be hit until your next turn                                |
 | The Cut           | Tempo  | Uncommon  | They split their next offer into one and two. You choose a pile first.               |
-| Runaway           | Curse  | Uncommon  | Mark an enemy. Next turn it must keep moving while it can. They choose the dice.     |
+| Cold Feet         | Trap   | Uncommon  | Cancel their next cover from another point. They still spend the die.                |
 | Lucky Charm       | Dice   | Rare      | Roll one extra die                                                                   |
 | Backstep          | Curse  | Rare      | Next turn, their first checker move goes backwards if it can                         |
 | Flip the Bones    | Dice   | Rare      | Turn each die over (1 for 6, 2 for 5, 3 for 4); never doubles                        |
@@ -140,10 +140,6 @@ checkers.
 **Curses** (hexes) land on the opponent and bite when they next roll. All but Shackles
 are spent then. Shackles break when the shackled player hits the caster, with a checker,
 Quake or a sprung Counterpunch, or rolls natural doubles. Bribe is not a hit.
-Runaway follows the red-ringed checker onto a stack. The player must still enter from the
-bar, obey Backstep and use as many dice as possible. Once another checker moves from a
-point, the obligation ends. A reflected Runaway marks the caster's rearmost checker on the
-board.
 
 **Wards** answer hexes: Iron Horseshoe and Glass Mirror stand on the table in plain sight
 and wait for the next one. A mirrored hex lands on its caster, where only a horseshoe can
@@ -151,8 +147,12 @@ stop it, because mirrors do not volley.
 
 **Traps** are set face down: the opponent sees that one is set, never which, until it
 springs. A player may have two set, of different kinds. Counterpunch holds against a
-shielded attacker, and rather than spring when it would leave both players shut out on
-the bar for good.
+shielded attacker or when it would leave both players shut out on the bar for good.
+
+**Cold Feet** springs when the opponent spends a die to cover one of their lone checkers
+from another point. Both checkers stay put. The die is spent, along with Backstep if it
+forced the attempt. The opponent can try again with another die. Bar entry, Quiet Step,
+Bribe and Tandem leave the trap set. Bulwark protects against hits, so it cannot stop Cold Feet.
 
 You see the size of your opponent's hand and the backs of their traps. Click a card at
 either edge of the board to read what it does. Only the owner can inspect a hidden trap.

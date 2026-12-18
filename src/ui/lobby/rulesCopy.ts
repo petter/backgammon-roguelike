@@ -97,9 +97,8 @@ export const ROGUELIKE_RULES: readonly RulesSection[] = [
     body: [
       "Curses lay a hex on your opponent that bites on their next roll. Most clear then, though Shackles of Greed bites every roll until they hit you or roll doubles. You cannot cast a hex they already bear.",
       "Standing wards wait in plain sight to block the next hex or rebound it onto the caster. Only a blocking ward stops a rebound: mirrors do not volley.",
-      "Runaway marks an enemy checker with a red ring. They must keep moving it while legal, even after it joins a stack. They choose the dice. Bar entry, Backstep and using as many dice as possible take priority. Once a different checker moves from a point, the chase ends.",
       "Traps sit face down, up to two different kinds: your opponent sees one is set, never which, until it springs.",
-      "A reflected Runaway marks your rearmost checker on the board.",
+      "Cold Feet springs when you spend a die to move from one point onto one of your lone checkers. The checker stays put and you lose that die. A backward attempt uses up Backstep too. Entry from the bar and free moves are safe.",
     ],
   },
   {

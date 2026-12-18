@@ -169,10 +169,8 @@ function parseCommand(raw: unknown): Command | null {
       const play: Command = { type: c.type, index: c.index };
       if (c.point === undefined && c.to === undefined) return play;
       if (!isIndex(c.point) || c.point >= POINT_COUNT) return null;
-      play.point = c.point;
-      if (c.to === undefined) return play;
       if (!isIndex(c.to) || c.to >= POINT_COUNT) return null;
-      return { ...play, to: c.to };
+      return { ...play, point: c.point, to: c.to };
     }
     case "move": {
       const from = c.from === "bar" || isIndex(c.from) ? c.from : null;

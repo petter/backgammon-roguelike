@@ -1,16 +1,16 @@
 import { applyMove, legalMovesForDie, opponent, pointAt } from "./board.ts";
 import type { CardId } from "./cards.ts";
 import { legalMoves } from "./moves.ts";
-import { type CardTurn, type GameEvent, type GameState, withPlayer } from "./state.ts";
+import type { CardTurn, GameEvent, GameState } from "./state.ts";
 
-export type TargetCard = "tandem" | "bribe" | "runaway";
+export type TargetCard = "tandem" | "bribe";
 export interface Target {
   point: number;
-  to?: number;
+  to: number;
 }
 
 export function needsTarget(card: CardId): card is TargetCard {
-  return card === "tandem" || card === "bribe" || card === "runaway";
+  return card === "tandem" || card === "bribe";
 }
 
 /** Both the board highlights and the server use this list. No hidden information. */
@@ -19,9 +19,6 @@ export function cardTargets(turn: CardTurn, card: TargetCard): Target[] {
   const { board, current, dice, shielded } = turn;
   const them = opponent(current);
   switch (card) {
-    case "runaway":
-      if (turn.hexes[them].includes(card)) return [];
-      return board.points.flatMap((p, point) => (p.owner === them ? [{ point }] : []));
     case "bribe":
       if (shielded[them] || board.bar[current] || board.bar[them]) return [];
       return [...new Set(dice)].flatMap((die) =>
@@ -46,7 +43,7 @@ export function cardTargets(turn: CardTurn, card: TargetCard): Target[] {
 /** Validated board actions. The distance determines the die, even on doubles. */
 export function moveByCard(
   next: GameState,
-  card: "bribe" | "tandem",
+  card: TargetCard,
   from: number,
   to: number,
   events: GameEvent[],
@@ -61,33 +58,5 @@ export function moveByCard(
     const moved = applyMove(next.board, { player, from, to, die });
     next.board = moved.board;
     events.push(...moved.events);
-  }
-}
-
-/** Marks travel with the top checker. A hit removes it. */
-export function trackCheckers(next: GameState, events: GameEvent[]): void {
-  let followed = false;
-  for (const event of events) {
-    if (event.type !== "pieceMoved" && event.type !== "hit") continue;
-    const { player } = event;
-    const from = event.type === "hit" ? event.point : event.from;
-    const to = event.type === "pieceMoved" && event.to !== "off" ? event.to : null;
-    if (from === "bar") continue;
-    if (next.runners[player] === from) {
-      next.runners = withPlayer(next.runners, player, to);
-      if (to === null)
-        next.hexes = withPlayer(
-          next.hexes,
-          player,
-          next.hexes[player].filter((hex) => hex !== "runaway"),
-        );
-    }
-    if (player !== next.current || next.running === null) continue;
-    if (event.type === "hit") {
-      if (next.running === from) next.running = null;
-    } else if (!followed) {
-      next.running = from === next.running ? to : null;
-      followed = true; // Tandem moves the same stack twice.
-    }
   }
 }

@@ -72,8 +72,8 @@ describe("rollBitten", () => {
     expect(bitten && throwFor(events, bitten)).toBeNull();
   });
 
-  it("distinguishes a Runaway mark from a change to the throw", () => {
-    const { events, rolled } = rollUnder(["runaway"], (dice) => dice.length === 4);
+  it("distinguishes Backstep from a change to the throw", () => {
+    const { events, rolled } = rollUnder(["backstep"], (dice) => dice.length === 4);
     expect(throwFor(events, rolled)).toEqual({ thrown: rolled.dice });
   });
 

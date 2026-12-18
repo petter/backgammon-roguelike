@@ -128,11 +128,11 @@ export const CARDS = {
     rarity: "rare",
     text: "Trap: when they hit your checker, their hitter goes to the bar too.",
   },
-  runaway: {
-    name: "Runaway",
-    kind: "Curse",
+  coldFeet: {
+    name: "Cold Feet",
+    kind: "Trap",
     rarity: "uncommon",
-    text: "Mark an enemy. Next turn it must keep moving while it can. They choose the dice.",
+    text: "Trap: Stop a move from another point onto their lone checker. They still spend the die.",
   },
   bribe: {
     name: "Bribe",
@@ -167,11 +167,11 @@ export function starterDeck(): CardId[] {
 }
 
 /** Curses: cast on the opponent, they bite when that player next rolls. */
-export type HexId = "leadWeight" | "backstep" | "runaway" | "shackles";
+export type HexId = "leadWeight" | "backstep" | "shackles";
 /** Wards that stand on the table, in plain sight, until a hex sets them off. */
 export type WardId = "horseshoe" | "mirror";
 /** Traps: set face down, they spring on something the opponent does. */
-export type TrapId = "looseBoard" | "counterpunch";
+export type TrapId = "looseBoard" | "counterpunch" | "coldFeet";
 
 export function isHex(card: CardId): card is HexId {
   return CARDS[card].kind === "Curse";
