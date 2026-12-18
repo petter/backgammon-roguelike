@@ -1,0 +1,102 @@
+/* The cutie easter egg (azizam.ts): hearts rising over everything, and a note in the middle. */
+.azizam {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.azizam-heart {
+  position: absolute;
+  bottom: 0;
+  left: var(--x);
+  font-size: var(--size);
+  line-height: 1;
+  opacity: 0;
+  translate: -50% 100%;
+  animation: azizam-rise var(--duration) cubic-bezier(0.3, 0.1, 0.5, 1) var(--delay) both;
+}
+
+@keyframes azizam-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg) scale(0.6);
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(calc(var(--drift) * 0.4), -55vh) rotate(calc(var(--spin) * -0.5)) scale(1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), -115vh) rotate(var(--spin)) scale(1.1);
+  }
+}
+
+.azizam-note {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 18px 28px;
+  border: 1px solid #ffb3c788;
+  border-radius: 999px;
+  background: #3a0f1ee6;
+  box-shadow:
+    0 0 40px #ff5c8a66,
+    0 12px 32px #0009;
+  color: #ffe6ee;
+  font:
+    700 clamp(18px, 5vw, 28px) / 1.25 Cinzel,
+    "Iowan Old Style",
+    Georgia,
+    serif;
+  letter-spacing: 0.04em;
+  text-align: center;
+  translate: -50% -50%;
+  animation: azizam-note 4.4s ease both;
+}
+
+@keyframes azizam-note {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  20%,
+  85% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .azizam-note {
+    animation-name: azizam-note-calm;
+  }
+
+  @keyframes azizam-note-calm {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    10%,
+    85% {
+      opacity: 1;
+    }
+  }
+}

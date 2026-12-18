@@ -1,6 +1,7 @@
 import { CHARACTER_IDS, CHARACTERS, type CharacterId, characterOf } from "../../core/characters.ts";
 import { CODE_LENGTH, NAME_MAX } from "../../net/protocol.ts";
 import { characterArt } from "../characterArt.ts";
+import { celebrate, isCutie } from "./azizam.ts";
 import { cleanCode } from "./code.ts";
 
 /** What a player chooses about themselves before taking a seat. */
@@ -78,6 +79,22 @@ export function identity(): {
   const mottoName = part(element, ".character-motto b");
   const motto = part(element, ".character-motto i");
   name.value = recall(NAME_KEY);
+  // A cutie typing their own name is greeted once the typing pauses; not again until the
+  // name changes away and back. A remembered name greets no one.
+  let greeted = isCutie(name.value);
+  let pause = 0;
+  name.addEventListener("input", () => {
+    clearTimeout(pause);
+    if (!isCutie(name.value)) {
+      greeted = false;
+      return;
+    }
+    if (greeted) return;
+    pause = window.setTimeout(() => {
+      greeted = true;
+      celebrate();
+    }, 500);
+  });
   let current = characterOf(recall(CHARACTER_KEY));
   const show = () => {
     mottoName.textContent = CHARACTERS[current].name;
