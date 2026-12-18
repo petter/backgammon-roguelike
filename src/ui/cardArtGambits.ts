@@ -83,22 +83,29 @@ ${checker([89, 54], 18, -7, EBONY_CHECKER)}
 ${coin(61, 65, 5)}${coin(60, 61, 1)}${coin(73, 70, -6)}${coin(77, 54, 23, 0.88)}
 ${coin(84, 29, -49, 1.35)}${glint(87, 20, 6)}${glint(53, 59, 4)}${glint(94, 44, 3)}`,
 
-  // An ebony checker breaks loose on a steep scree slope, throwing a comet's tail.
-  runaway: `${land("runaway", ["#231937", "#be5268"], "#622d4c", "#3b2038")}
-<path d="M0 19L26 11L33 17L69 7L57 15L85 9L99 14L120 9V0H0Z" fill="#1e1831"/>
-<path d="M5 49L28 39L40 47L59 32L80 45L105 24L120 39V69H0Z" fill="#64325a"/>
-<path d="M97 29L106 24L116 36L106 30L104 33Z" fill="#be6675"/>
-<path d="M0 38L120 72V84H0Z" fill="#27172e" ${edge("#1c1127")}/>
-<path d="M0 39L55 54L42 56L24 49ZM63 58L117 72L90 69L80 64L59 63Z" fill="#9c4b56"/>
-<path d="M74 62C45 51 30 60 12 33Q24 40 36 38C25 32 19 22 6 13Q40 23 55 35Q51 25 40 17C63 20 80 35 91 47Z" fill="#db3525" ${edge("#7c2532")}/>
-<path d="M77 59Q54 47 38 48L45 44Q34 40 25 27L49 38L40 28Q57 34 66 43L61 31Q80 37 84 50Z" fill="#ff9131"/>
-<path d="M79 58Q55 52 47 44L61 47L52 38L79 46Z" fill="#ffe788"/>
-${shadow(84, 66, 22, 3, 0.5)}
-${checker([81, 44], 22, 61, EBONY_CHECKER)}
-<ellipse cx="81" cy="44" rx="15" ry="5.8" transform="rotate(61 81 44)" fill="none" stroke="#f99547" stroke-width="1.2"/>
-<path d="M75 40L82 42L81 38L89 49L82 46L83 51Z" fill="#ffdb71"/>
-<path d="M75 61L55 59M62 65L45 62M97 49L111 54M100 57L116 62M30 20L20 16M63 26L55 20" stroke="#ffad69" stroke-width="1.3" stroke-linecap="round"/>
-${glint(88, 63, 5)}${star(40, 58)}${star(48, 16, 1.3)}${star(29, 35)}${star(69, 66, 1.4)}`,
+  // A fur-lined boot caught mid-stride in a fan of blue ice.
+  coldFeet: `${land("coldFeet", ["#152659", "#79cedf"], "#648ac3", "#b5ecf4")}
+<circle cx="90" cy="23" r="13" fill="#fff6cc"/>
+<path d="M0 56L17 36L28 47L53 28L79 50L104 31L120 47V59Q83 52 58 58T0 59Z" fill="#426397"/>
+<path d="M7 48L17 36L25 44L17 41L15 45L14 43ZM90 42L104 31L117 44L105 38L102 42L101 38Z" fill="#cbf5ff"/>
+${star(10, 29)}${star(31, 10, 1.3)}${star(73, 24)}${star(109, 10)}${glint(19, 19, 4)}
+${shadow(65, 68, 45, 5, 0.32)}
+<path d="M32 62L23 28L40 44L61 12L67 45L82 28L78 57L94 47L88 65Z" fill="#63bfee" ${edge("#29699f")}/>
+<path d="M23 28L34 48L32 62ZM61 12L55 40L45 42ZM82 28L76 49L67 45Z" fill="#c0ffff"/>
+<g transform="rotate(-9 60 44)">
+<path d="M37 20H63L66 40Q70 48 81 47Q94 46 93 60L83 63H41Q36 56 40 46Z" fill="#ac3030" ${edge("#4e2030")}/>
+<path d="M42 24L48 25L48 41L44 45ZM67 47Q77 52 84 49L89 52Q78 55 67 47" fill="#ff8050"/>
+<path d="M57 24L63 24L66 42L58 44ZM41 51L55 48L64 56H40Z" fill="#721d37"/>
+<path d="M39 43L65 37L68 43L40 49ZM38 57L93 56L95 60Q94 66 60 63L55 61V65H38Z" fill="#482235" ${edge("#31192b")}/>
+<rect x="50" y="39" width="11" height="8" rx="1" transform="rotate(-13 55 43)" stroke="#ffce53" stroke-width="2.5" fill="#783522"/>
+<path d="M34 20Q31 13 39 13Q42 8 49 12Q55 8 59 12Q69 10 67 18Q71 25 62 26Q58 29 53 26Q47 30 42 26Q32 28 34 20Z" fill="#fff1cf" ${edge("#744553")}/>
+<path d="M35 20Q38 23 43 21Q48 25 52 22Q59 25 66 20Q66 27 61 25Q56 28 53 25Q47 29 42 25Q35 27 35 20" fill="#deb994"/>
+</g>
+<path d="M12 65L32 63L19 47L39 57L41 37L55 58L68 49L64 62L79 55L76 63L106 43L96 66L109 68L82 72L41 70Z" fill="#52b9eb" ${edge("#326497")}/>
+<path d="M19 47L40 66L39 57ZM41 37L48 65L55 58ZM68 49L55 58L58 69ZM79 55L68 66L64 62ZM106 43L88 64L76 63Z" fill="#dcffff"/>
+<path d="M41 37L39 57L48 65ZM68 49L58 69L64 62ZM106 43L88 64L96 66Z" fill="#85edfd"/>
+<path d="M17 68L49 71L27 72ZM52 67L89 65L76 69ZM86 73L115 69L98 73Z" fill="#efffff"/>
+${glint(41, 38, 6)}${glint(103, 47, 4)}${glint(69, 67, 3.5)}`,
 
   // Three printed backs. The light falls exactly along the line of the cut.
   theCut: `<defs><radialGradient id="art-theCut-baize" r=".7"><stop stop-color="#357b65"/><stop offset="1" stop-color="#112f30"/></radialGradient></defs>

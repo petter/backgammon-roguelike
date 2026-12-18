@@ -30,8 +30,6 @@ export function boardChoices(
   const points = [...new Set(legal.flatMap((m) => (typeof m.to === "number" ? [m.to] : [])))];
   const movable = selected === null ? [...new Set(choices.map((m) => m.from))] : [];
   const sources = movable.map((from) => ({ from, at: top(from) }));
-  const marked = (indices: Array<number | null>) =>
-    indices.flatMap((p) => (p === null ? [] : [top(p)]));
   return {
     sources: sources.map((source) => source.at),
     leaving: sources
@@ -47,7 +45,6 @@ export function boardChoices(
       };
     }),
     off: legal.some((m) => m.to === "off"),
-    runners: marked([view.running, view.runners.white, view.runners.black]),
   };
 }
 
@@ -61,6 +58,5 @@ export function pointChoice(
   const landing = aim.choices.find((choice) => choice.point === selected && choice.to === point);
   if (landing) return landing;
   if (!aim.choices.some((choice) => choice.point === point)) return null;
-  if (aim.card === "runaway") return { point };
   return point === selected ? null : point;
 }

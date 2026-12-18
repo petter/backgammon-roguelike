@@ -21,8 +21,6 @@ export function game(partial: Partial<GameState> = {}): GameState {
     wards: { white: [], black: [] },
     traps: { white: [], black: [] },
     cut: null,
-    running: null,
-    runners: { white: null, black: null },
     reversing: false,
     turn: 1,
     wins: { white: 0, black: 0 },

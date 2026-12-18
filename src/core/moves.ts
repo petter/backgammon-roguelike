@@ -105,7 +105,7 @@ function bestPlay(board: BoardState, dice: number[], reversing: boolean, search:
  * if it can begin such a play. This is the backgammon rule for two dice, carried over
  * unchanged to turns where cards have left more.
  */
-function standardMoves(turn: TurnInfo): Move[] {
+export function legalMoves(turn: TurnInfo): Move[] {
   const moves = possibleMoves(turn);
   if (moves.length === 0) return moves;
   const search: Search = {
@@ -134,19 +134,10 @@ function standardMoves(turn: TurnInfo): Move[] {
   }
 }
 
-/** Runaway never overrides bar entry, Backstep or the obligation to use the roll. */
-export function legalMoves(turn: TurnInfo): Move[] {
-  const moves = standardMoves(turn);
-  if (turn.running === null) return moves;
-  const forced = moves.filter((move) => move.from === turn.running);
-  return forced.length ? forced : moves;
-}
-
 /** How many of the dice the rules require to be played from here. For explaining a refusal. */
 export function diceToPlay(turn: TurnInfo): number {
   const [move] = legalMoves(turn);
   if (!move) return 0;
-  const followed = move.from === turn.running && move.to !== "off" ? move.to : null;
   return (
     1 +
     diceToPlay({
@@ -154,7 +145,6 @@ export function diceToPlay(turn: TurnInfo): number {
       board: applyMove(turn.board, move).board,
       dice: without(turn.dice, move.die),
       reversing: stillReversing(turn.reversing, move),
-      running: move.from === "bar" ? turn.running : followed,
     })
   );
 }

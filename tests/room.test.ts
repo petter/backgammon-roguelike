@@ -997,8 +997,6 @@ describe("playing", () => {
         wards: _wards,
         traps: _traps,
         cut: _cut,
-        runners: _runners,
-        running: _running,
         reversing: _reversing,
         turn: _turn,
         ...old

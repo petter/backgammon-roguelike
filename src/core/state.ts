@@ -40,10 +40,6 @@ export interface GameState {
   traps: Record<Player, TrapId[]>;
   /** The Cut waits for room in both hands. Only a split offer is public. */
   cut: { by: Player; single: number | null } | null;
-  /** Point of the checker each player's pending Runaway hex has marked. */
-  runners: Record<Player, number | null>;
-  /** The current player's forced checker, separate from a reflected hex for next turn. */
-  running: number | null;
   /** A Backstep hex has bitten: the player's next checker move must go backwards if it can. */
   reversing: boolean;
   /** Turns begun this game, both players' counted: 1 is the first player's first turn. */
@@ -118,7 +114,7 @@ export class GameError extends Error {}
 /** The public facts that decide which checker moves are legal. */
 export type TurnInfo = Pick<
   GameState,
-  "board" | "current" | "dice" | "phase" | "shielded" | "reversing" | "running"
+  "board" | "current" | "dice" | "phase" | "shielded" | "reversing"
 >;
 
 /** The public facts that decide whether a card can be played, beside the player's own traps. */

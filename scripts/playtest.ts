@@ -43,7 +43,6 @@ function cut(view: PlayerView): Command {
     theCut: 2.5,
     tandem: 4,
     leadWeight: 4,
-    runaway: 2,
     shackles: 7,
     flipBones: 6,
     backstep: 4,
@@ -70,34 +69,6 @@ function cut(view: PlayerView): Command {
   };
 }
 
-/** Prefer breaking an anchor, but avoid forcing the enemy into an easy hit. */
-function runnerScore(view: PlayerView, point: number): number {
-  const enemy = opponent(view.you);
-  const away = distance(enemy, point);
-  const step = enemy === "white" ? -1 : 1;
-  // Alternate policy: wait until our board is settled. Prefer an exposed pair
-  // near their home, where bringing a checker all the way back costs the most.
-  if (process.env.PLAYTEST_RUNNER === "expose") {
-    const count = pointAt(view.board, point).count;
-    let pressure = count === 2 ? 9 : 0;
-    if (count === 1) pressure -= 3;
-    for (let d = 1; d <= 6; d++) {
-      const ahead = view.board.points[point + step * d];
-      if (ahead?.owner === view.you && ahead.count === 1) pressure -= 5;
-      if (ahead?.owner === view.you && ahead.count >= 2 && count === 2) pressure += 3;
-      if (ahead?.owner === null) pressure += 1;
-    }
-    return pressure - away * 0.5;
-  }
-  let value = (pointAt(view.board, point).count === 2 ? 10 : 0) + (away > 6 ? 6 : 0) - away / 10;
-  for (let die = 1; die <= 6; die++) {
-    const p = view.board.points[point + step * die];
-    if (p?.owner === view.you && p.count === 1) value -= 2.5;
-    if (p?.count === 0) value++;
-  }
-  return value;
-}
-
 /** Split an enemy pair for a follow-up hit. */
 function bribe(view: PlayerView, hit: boolean): Target | null {
   const { you, board } = view;
@@ -105,7 +76,6 @@ function bribe(view: PlayerView, hit: boolean): Target | null {
   let best: Target | null = null;
   let bestValue = 0;
   for (const { point, to } of cardTargets(view, "bribe")) {
-    if (to === undefined) continue;
     const die = Math.abs(point - to);
     const pair = pointAt(board, point).count === 2;
     const split = pair && !pointAt(board, to).count;
@@ -172,6 +142,7 @@ function action(view: PlayerView, rng: Rng, attack: boolean): Command {
     "mirror",
     "looseBoard",
     "counterpunch",
+    "coldFeet",
     "theCut",
     "leadWeight",
     "shackles",
@@ -189,15 +160,9 @@ function action(view: PlayerView, rng: Rng, attack: boolean): Command {
   }
   if (!hit && hand.includes("tandem")) {
     const target = cardTargets(view, "tandem").find(
-      (t) => t.to !== undefined && (Math.abs(t.point - t.to) >= 2 || high === 1),
+      (t) => Math.abs(t.point - t.to) >= 2 || high === 1,
     );
     if (target) return aim("tandem", target);
-  }
-  if (hand.includes("runaway") && (process.env.PLAYTEST_RUNNER !== "expose" || !moves.length)) {
-    const [target] = cardTargets(view, "runaway").toSorted(
-      (a, b) => runnerScore(view, b.point) - runnerScore(view, a.point),
-    );
-    if (target) return aim("runaway", target);
   }
   const blot = board.points.some((p) => p.owner === you && p.count === 1);
   if (playable("shield") && (urgent || blot || hit)) return use("shield");
@@ -231,7 +196,6 @@ function series(count: number, firstSeed: number, focus: CardId | null) {
   let singles = 0;
   let pairs = 0;
   let broken = 0;
-  let restricted = 0;
   for (let seed = firstSeed; seed < firstSeed + count; seed++) {
     let { state } = newGame(seed);
     const first = state.current;
@@ -245,12 +209,6 @@ function series(count: number, firstSeed: number, focus: CardId | null) {
       const cmd =
         view.phase === "pick" ? draft(view, rng, focus, taker) : action(view, rng, seed % 4 < 2);
       if (cmd.type === "pickCard" && new Set(view.offer).size < view.offer.length) duplicates++;
-      if (
-        cmd.type === "move" &&
-        view.running !== null &&
-        legalMoves({ ...view, running: null }).length > legalMoves(view).length
-      )
-        restricted++;
       if (cmd.type === "choosePile") {
         if (cmd.pile === "single") singles++;
         else pairs++;
@@ -288,9 +246,7 @@ function series(count: number, firstSeed: number, focus: CardId | null) {
     `hits=${(hits / count).toFixed(1)} no move=${pct(passes, turns)}% skipped=${skips} repeats=${duplicates}`,
   );
   if (focus) return;
-  console.info(
-    `cut singles=${singles} pairs=${pairs} shackles broken=${broken} runaway restricted moves=${restricted}`,
-  );
+  console.info(`cut singles=${singles} pairs=${pairs} shackles broken=${broken}`);
   console.info("card      taken   played   played/taken   triggers");
   for (const [card, { picked, played, triggered }] of cards) {
     console.info(card, picked, played, picked ? `${pct(played, picked)}%` : "-", triggered);

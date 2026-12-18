@@ -206,7 +206,7 @@ test("The Cut reports one pile choice without inflating normal offer counts", ()
   const report = gameReporter("local");
   report(
     update({ ...underWay, phase: "split" }, [
-      { type: "cardsOffered", player: "white", cards: ["runaway", "bribe", "charm"] },
+      { type: "cardsOffered", player: "white", cards: ["coldFeet", "bribe", "charm"] },
     ]),
   );
   report(update(underWay, [{ type: "pileChosen", player: "black", pile: "single" }]));

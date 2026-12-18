@@ -51,7 +51,25 @@ async function run(page: Page, seed: number, card: CardId) {
     await page.tap("#hand .card-raised");
   };
   await play();
-  if (card === "theCut") {
+  if (card === "coldFeet") {
+    await page.waitForSelector(".table-trap.table-back");
+    assert.equal(await page.locator("#hand .card").count(), 0);
+    await finishMoves(page, turn);
+    await page.click("#end");
+    assert.equal(await page.locator('.table-trap[aria-label="A trap, face down"]').count(), 1);
+    await page.tap("#offer-cards .card");
+    await diceDown(page);
+    // Seed 3 rolls double threes. Move onto an empty point, cover, then retry.
+    for (const left of [3, 2, 1]) {
+      await press(page, 0);
+      await press(page, 3);
+      assert.equal(await page.locator("#dice .face").count(), left);
+      if (left === 2) {
+        assert.match(await page.innerText(".reveal-trap .reveal-caption"), /Cold Feet.*springs/);
+        assert.equal(await page.locator(".table-trap").count(), 0);
+      }
+    }
+  } else if (card === "theCut") {
     await finishMoves(page, turn);
     await page.click("#end");
     await page.waitForSelector("#offer.cut .card");
@@ -90,7 +108,7 @@ try {
     for (const [seed, card] of [
       [4, "tandem"],
       [3, "bribe"],
-      [3, "runaway"],
+      [3, "coldFeet"],
       [0, "theCut"],
     ] as const) {
       await run(session.page, seed, card);

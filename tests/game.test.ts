@@ -944,7 +944,6 @@ describe("cards", () => {
               s.wards,
               s.traps,
               s.cut,
-              s.runners,
               s.reversing,
             ]);
           // Rerolls may land on the same faces, but must have had dice to roll.

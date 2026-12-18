@@ -8,6 +8,16 @@ import { game, hand } from "./helpers.ts";
 const whose = (player: Player) => (player === "white" ? "Your" : "Ada's");
 
 describe("revealFor", () => {
+  it("explains why Cold Feet spent a die without moving a checker", () => {
+    const reveal = revealFor({ type: "trapSprung", player: "black", card: "coldFeet" }, whose);
+    expect(reveal).toEqual({
+      card: "coldFeet",
+      kind: "trap",
+      title: "Ada's Cold Feet springs!",
+      effect: "Your checker stays put. The die is spent.",
+    });
+  });
+
   it("turns up a sprung Counterpunch before the hitter is sent to the bar, saying why", () => {
     const board = emptyBoard();
     place(board, "white", 10, 1);
