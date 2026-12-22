@@ -113,7 +113,7 @@
         #fff1da1f 51.8% 55%,
         #fff1da0a 55.8%
       )
-      var(--glint, 0%) 0 / 140% 100%;
+      var(--glint, 0 0 / 140% 100%);
   mix-blend-mode: screen;
   opacity: var(--film-shine, 1);
 }
@@ -179,13 +179,21 @@
   font-size: var(--table-w, 52px);
 }
 
-/* No two of them lie quite flat, so the lamp crosses each of them elsewhere. */
+/* No two of them lie quite flat, so the lamp crosses each of them elsewhere, here wide, there not. */
 .table-card:nth-child(even) {
-  --glint: 70%;
+  --glint: 70% 0 / 140% 100%;
 }
 
 .table-card:nth-child(3n) {
-  --glint: 35%;
+  --glint: 35% 0 / 170% 100%;
+}
+
+.table-side[data-near="false"] .table-card:nth-child(odd) {
+  --glint: 88% 0 / 185% 100%;
+}
+
+.table-side[data-near="false"] .table-card:nth-child(even) {
+  --glint: 8% 0 / 230% 100%;
 }
 
 /* The far edge of the table is the furthest from the lamp. */
@@ -196,19 +204,23 @@
   --film-shine: 0.8;
 }
 
-.table-hex {
+.table-hex,
+.table-zoom-hex > .table-zoom-card {
   --ring: #5b477a;
 }
 
-.table-ward {
+.table-ward,
+.table-zoom-ward > .table-zoom-card {
   --ring: #64717d;
 }
 
-.table-trap {
+.table-trap,
+.table-zoom-trap > .table-zoom-card {
   --ring: #7a3a21;
 }
 
-.table-boon {
+.table-boon,
+.table-zoom-boon > .table-zoom-card {
   --ring: #8a6c36;
 }
 
@@ -293,8 +305,17 @@
   --ink: #ffc9a3;
 }
 
-/* Held up to be read, so never quite square to the window. */
+/*
+ * Held up to be read, so never quite square to the window, and still in its sleeve: the same two
+ * sheets as on the table, so near that the welds down their sides show.
+ */
 .table-zoom-card {
+  --rim: 0.3em;
+  --film: color-mix(in srgb, var(--ring), #1a0f06 8%);
+  /* It is as large as the card, which makes itself smaller than that: see below. */
+  --high: calc(16.3em * (1 / var(--fine) - 1) / 2);
+  --wide: calc(11.54em * (1 / var(--fine) - 1) / 2);
+  position: relative;
   display: flex;
   flex: none;
   rotate: -0.8deg;
@@ -303,10 +324,72 @@
   transform: var(--leaning);
 }
 
+.table-zoom-card::before,
+.table-zoom-card::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--high) - var(--rim) * 2.1) calc(var(--wide) - var(--rim))
+    calc(var(--high) - var(--rim));
+  border-radius: calc(var(--rim) * 0.7);
+}
+
+.table-zoom-card::before {
+  z-index: -1;
+  background: linear-gradient(
+    148deg,
+    color-mix(in srgb, var(--film), #ffe9c4 16%),
+    var(--film) 45%,
+    color-mix(in srgb, var(--film), #000 18%)
+  );
+  box-shadow:
+    inset 0.02em 0.02em 0.015em color-mix(in srgb, var(--film), #fff0d4 45%),
+    0.02em 0.03em 0 color-mix(in srgb, var(--film), #000 50%),
+    1.1em 0.55em 1.2em -0.15em #0000008f,
+    2.8em 1.15em 2.6em -0.4em #00000085;
+}
+
+/* The clear sheet. It stops short of the other at the mouth, and is welded to it at the sides. */
+.table-zoom-card::after {
+  inset: calc(var(--high) - var(--rim) * 1.2) calc(var(--wide) - var(--rim))
+    calc(var(--high) - var(--rim));
+  border-radius: 0 0 calc(var(--rim) * 0.7) calc(var(--rim) * 0.7);
+  background:
+    linear-gradient(
+        90deg,
+        #fff1da52,
+        #fff1da14 12% 30%,
+        #fff1da66 44% 52%,
+        #fff1da1f 66%,
+        #fff1da47
+      )
+      0 0 / 100% 0.03em no-repeat,
+    linear-gradient(#0000 4%, #fff1da5c 14% 30%, #fff1da1a 48%, #fff1da45 62% 70%, #0000 92%) 0.09em
+      0 / 0.025em 100% no-repeat,
+    linear-gradient(#0000 10%, #fff1da26 30% 50%, #0000 80%) calc(100% - 0.09em) 0 / 0.025em 100%
+      no-repeat,
+    linear-gradient(
+      114deg,
+      #fff1da08 38%,
+      #fff1da24 59%,
+      #fff1da2e 63%,
+      #fff1da0a 63.4% 66%,
+      #fff1da1c 66.4% 69%,
+      #fff1da08 69.4%
+    );
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
 /* What it grows by is taken off its sides again, so that the words beside it stay put. */
 .table-zoom-card .card {
   margin: calc(16.3em * (1 / var(--fine) - 1) / 2) calc(11.54em * (1 / var(--fine) - 1) / 2);
   pointer-events: none;
+}
+
+/* Between the two sheets it throws no shadow but the dark line where it lies on the one. */
+.table-zoom-card > * {
+  --coat: 0.18;
+  box-shadow: 0.012em 0.02em 0.03em #0000008c;
 }
 
 .table-zoom-back {

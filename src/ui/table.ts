@@ -164,7 +164,7 @@ function createZoom(): {
   root.setAttribute("aria-labelledby", "table-zoom-title");
   root.hidden = true;
   const holder = document.createElement("div");
-  holder.className = "table-zoom-card";
+  holder.className = "table-zoom-card card-large";
   const caption = document.createElement("div");
   caption.className = "table-zoom-caption";
   const kicker = document.createElement("p");
