@@ -282,10 +282,12 @@ kbd {
 
 /* Held from the far side of the table: the fan opens towards us. */
 #opponent-hand .card-back {
-  /* Each keeps the light off the one it lies on. */
+  /* Each keeps the light off the one it lies on, to its left. Out here there is not much. */
   box-shadow:
     0.003em 0.005em 0.006em #000000d1,
-    0 0 0.045em #00000099;
+    -0.03em 0.01em 0.06em #000000b3,
+    0.02em 0.04em 0.06em #00000080;
+  filter: brightness(0.76);
   transform: translateY(calc(var(--drop, 0px) * -0.35)) rotate(calc(var(--tilt, 0deg) * -1.1));
   transform-origin: top center;
 }
@@ -294,13 +296,15 @@ kbd {
 #hand .card {
   /* Letters this small have no contrast to spare for a reflection. */
   --coat: 0.14;
-  --linen: 0.14;
+  --linen: 0.05;
   /* Held, not lying: each keeps the light off the one behind it, most of all close by. */
   --lying:
-    0.03em 0.05em 0 #ab9f87, 0 0 0.12em 0.02em #000000d9, -0.12em 0.06em 0.3em 0.04em #000000a6,
-    0 0 0.7em #00000080;
-  /* Out of the lamp's pool, which is on the board. A card held up comes into the light. */
-  filter: brightness(0.88);
+    0.03em 0.05em 0 #ab9f87, 0 0 0.1em 0.01em #000000cc, -0.14em 0.07em 0.34em 0.03em #000000a6,
+    0.12em 0.2em 0.4em #00000080;
+  /* Held up to be read, never quite square to the window. Any perspective would blur its words. */
+  --held-up: translate(var(--shift, 0px), -8px) rotate(calc(var(--tilt, 0deg) * 0.2 - 0.7deg));
+  /* Out of the lamp's pool, which is on the board. A card held up comes nearer the light. */
+  --room: #cfcac1;
   margin-left: -62px;
   transform: translateY(var(--drop, 0px)) rotate(var(--tilt, 0deg)) scale(0.66);
   transform-origin: bottom center;
@@ -313,23 +317,25 @@ kbd {
 /*
  * A card is raised by focus, by a tap (`card-raised`, set from script) or by a pointer that
  * can hover. Hover is left out on touch screens, where it would stick to the last card tapped.
- * It straightens as it rises; `--shift` is set from script to keep it inside the window.
+ * It turns almost upright as it rises; `--shift` is set from script to keep it inside the window.
  */
 #hand .card:is(.card-raised, :focus-visible) {
   --coat: 0.3;
-  --linen: 0.26;
+  --linen: 0.08;
+  --room: #ebe6dc;
   z-index: 2;
   filter: none;
-  transform: translate(var(--shift, 0px), -8px) scale(1);
+  transform: var(--held-up);
 }
 
 @media (hover: hover) {
   #hand .card:hover {
     --coat: 0.3;
-    --linen: 0.26;
+    --linen: 0.08;
+    --room: #ebe6dc;
     z-index: 2;
     filter: none;
-    transform: translate(var(--shift, 0px), -8px) scale(1);
+    transform: var(--held-up);
   }
 }
 
@@ -340,6 +346,7 @@ kbd {
     translate 0.16s ease-out,
     box-shadow 0.16s ease-out,
     filter 0.16s,
+    --room 0.16s,
     --shine 0.55s ease-out;
 }
 
@@ -356,18 +363,8 @@ kbd {
 
 /* A card that cannot be played now looks faded, as if set aside; point at it to read it. */
 #hand .card-blocked {
-  filter: sepia(0.18) saturate(0.45) brightness(0.6);
+  filter: sepia(0.18) saturate(0.45) brightness(0.7);
   cursor: not-allowed;
-}
-
-#hand .card-blocked:is(.card-raised, :focus-visible) {
-  filter: none;
-}
-
-@media (hover: hover) {
-  #hand .card-blocked:hover {
-    filter: none;
-  }
 }
 
 .sr-only {

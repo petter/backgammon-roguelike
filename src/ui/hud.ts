@@ -82,7 +82,8 @@ export interface Hud {
  * sideways so that the full-size card stays inside the window, and hands that to the CSS.
  */
 function keepOnScreen(card: HTMLElement): void {
-  const margin = 8;
+  // Held a little askew, its corners reach some pixels further out than its sides.
+  const margin = 14;
   const half = card.offsetWidth / 2;
   // Layout position, which the scaling does not move: the card grows about this centre.
   const origin = card.offsetParent?.getBoundingClientRect().left ?? 0;

@@ -63,12 +63,16 @@
   --glow: #b3542f;
 }
 
-/* Sized like a large card; the back's em is its own width, so it is set to the face's. */
+/*
+ * Sized like a large card; the back's em is its own width, so it is set to the face's. Held up
+ * by hand, it is never quite square to the window.
+ */
 .reveal-flipper {
   display: block;
   width: 11.54em;
   height: 16.3em;
   perspective: 900px;
+  rotate: -0.8deg;
 }
 
 .reveal-spin {

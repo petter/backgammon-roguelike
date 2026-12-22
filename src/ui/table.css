@@ -42,22 +42,22 @@
 .table-card {
   /*
    * The lamp over the board stands to the left, and its light is thinner out here. The card
-   * lies tight on its rim, a slip of coloured card that shows all round it: lit along the
-   * upper left, turned from the light at the lower right, and flat on the table.
+   * lies in a sleeve of its kind's colour, which shows as a hair of film all round it, a
+   * little darker along the seam. Card and sleeve together are thinner than a fingernail, so
+   * they lie flat on the table and hardly throw a shadow.
    */
-  --rim: calc(var(--table-w, 52px) * 0.042);
-  --on-table:
-    0.4px 0.4px 0.8px 0.3px #000c, 0 0 0 calc(var(--rim) - 0.5px) var(--ring),
-    -0.4px -0.4px 0 calc(var(--rim) - 0.4px) color-mix(in srgb, var(--ring), #fff 40%),
-    0.4px 0.4px 0 calc(var(--rim) - 0.4px) color-mix(in srgb, var(--ring), #000 55%),
-    1px 0.6px 0.8px var(--rim) #000c, 2.5px 1.2px 3px var(--rim) #0007;
+  --rim: calc(var(--table-w, 52px) * 0.03);
+  --sleeve:
+    0 0 0.6px #0006, 0 0 0 calc(var(--rim) - 0.35px) var(--ring),
+    0 0 0 var(--rim) color-mix(in srgb, var(--ring), #000 38%);
+  --on-table: 0.4px 0.3px 0.6px var(--rim) #000b, 1.1px 0.7px 1.6px var(--rim) #0006;
   --linen: 0;
+  --room: #b8b2a7;
   position: relative;
   flex: none;
   margin: 0;
   padding: 0;
   cursor: zoom-in;
-  filter: brightness(0.7);
   pointer-events: auto;
 }
 
@@ -78,7 +78,7 @@
 /* A face-up card at the size that sits on the table, set from table.ts: 52px wide, 40px on a phone. */
 .table-card.card {
   font-size: calc(var(--table-w, 52px) / 11.54);
-  box-shadow: var(--on-table);
+  box-shadow: var(--sleeve), var(--on-table);
 }
 
 /* Set at the size it has in hand and shrunk whole: letters this small would slip off their lines. */
@@ -97,7 +97,7 @@
   border: 0;
   border-radius: 3px;
   background: none;
-  box-shadow: var(--on-table);
+  box-shadow: var(--sleeve), var(--on-table);
 }
 
 .table-back .card-back {
@@ -107,19 +107,19 @@
 }
 
 .table-hex {
-  --ring: #a46bff;
+  --ring: #8368b6;
 }
 
 .table-ward {
-  --ring: #a9c4e0;
+  --ring: #8a9db1;
 }
 
 .table-trap {
-  --ring: #b3542f;
+  --ring: #a04c2b;
 }
 
 .table-boon {
-  --ring: #f2bf4f;
+  --ring: #bb964b;
 }
 
 /* A hex waiting to bite breathes, so it is not missed: its rim pales and darkens again. */
@@ -157,7 +157,7 @@
 
 @keyframes table-breathe {
   50% {
-    --ring: #d1b2ff;
+    --ring: #a99ac5;
   }
 }
 
@@ -202,9 +202,11 @@
   --ink: #ffc9a3;
 }
 
+/* Held up to be read, so never quite square to the window. */
 .table-zoom-card {
   display: flex;
   flex: none;
+  rotate: -0.8deg;
 }
 
 .table-zoom-card .card {
@@ -288,11 +290,11 @@
 }
 
 @media (hover: hover) {
+  /* Lifted a little off the table, the shadow comes away from it. */
   .table-card.card:hover:not(:disabled) {
     box-shadow:
-      0.5px 0.5px 1px 0.5px #000c,
-      0 0 0 2.5px var(--ring),
-      3px 3px 3px #0009,
-      8px 7px 12px #0009;
+      var(--sleeve),
+      2px 2.5px 3px #000a,
+      5px 6px 9px #0008;
   }
 }
