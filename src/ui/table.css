@@ -35,8 +35,10 @@
   justify-content: flex-end;
 }
 
+/* The near side is fitted in by the board's near corner: its foot stays there, the rest leans back. */
 .table-side[data-place="side"][data-near="true"] {
   flex-wrap: wrap-reverse;
+  transform-origin: 50% 100%;
 }
 
 .table-card {
