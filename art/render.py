@@ -3,8 +3,9 @@ Draws the cards with Blender. Run from the root of the repository:
 
   blender -b --factory-startup -P art/render.py -- [names...] [--draft] [--out folder]
 
-A name is a card's id, a rarity, `back`, `varnish`, `linen`, `tooth`, `film`, `sleeve`, `gleam`,
-`glare`, `prism`, `foil` or `gilt`; without any, everything is drawn. The pictures go straight into src/ui.
+A name is a card's id, a rarity, `back`, `varnish`, `linen`, `tooth`, `cut`, `film`, `sleeve`, `gleam`,
+`glare`, `prism`, `foil`, `holo` or `gilt`; without any, everything is drawn. The pictures go straight
+into src/ui.
 `--draft` makes quick, rough ones, and `--out` puts them somewhere else.
 """
 
@@ -25,7 +26,7 @@ import stock
 import studio
 
 BOOKS = ("scenes.dice", "scenes.board", "scenes.hexes", "scenes.gambits")
-# Which rarity each map of foil is taken from. Rare and Epic are stamped alike.
+# Which rarity each map of foil is taken from.
 FOILED = {"foil": "rare", "holo": "epic", "gilt": "legendary"}
 
 

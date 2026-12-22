@@ -83,8 +83,8 @@ def rays(cx, cy, inner, outer, count, turn=0.0):
 def teeth(edge, pitch, deep, low):
     """
     A row of small points all round the inside of a rectangle, tips inward. Along the bottom
-    they are only `low`, clear of the small print above them. Gives the distance to them, whether
-    each dot is on every second point, and whether it is on the half that looks at the lamp.
+    they are only `low`, clear of the small print above them. Gives the distance to them, which
+    point each dot is on, and whether it is on the half that looks at the lamp.
     """
     x0, y0, x1, y1 = edge
     dx, dy = np.minimum(X - x0, x1 - X), np.minimum(Y - y0, y1 - Y)
@@ -92,7 +92,16 @@ def teeth(edge, pitch, deep, low):
     along = np.where(dx < dy, (Y - y0) / ((y1 - y0) / round((y1 - y0) / pitch)), (X - x0) / ((x1 - x0) / round((x1 - x0) / pitch)))
     into = np.minimum(dx, dy)
     slope = 1 - np.abs(2 * (along % 1) - 1)
-    return (into - deep * slope) * 0.6, np.floor(along).astype(int) % 2, along % 1 < 0.5
+    # A hundred for each side, so that no two points have the same number.
+    side = 2 * (dx < dy) + np.where(dx < dy, X > MID[0], Y > MID[1])
+    return (into - deep * slope) * 0.6, np.floor(along).astype(int) + 100 * side, along % 1 < 0.5
+
+
+def lamps(seed):
+    """What thin lines of silver mirror of a room: a few lamps, and the dark between them."""
+    at = 0.86 * X + 0.5 * Y + 0.3 * fractal(seed, 1.9)
+    hung = ((1.2, 0.8), (3.6, 0.25), (6.6, 1.1), (9.6, 0.3), (12.0, 0.7), (15.4, 1.2), (17.6, 0.3))
+    return 0.42 + 0.58 * np.clip(sum(np.exp(-(((at - x) / wide) ** 2)) for x, wide in hung), 0, 1)
 
 
 class Sheet:
@@ -103,8 +112,10 @@ class Sheet:
         self.ink[:] = paper
         self.foil = np.zeros((H, W), dtype=np.float32)
         self.relief = np.zeros((H, W), dtype=np.float32)
-        # Where foil is cut so that it is turned from what the foil round it mirrors.
+        # Where foil is cut so that it is turned from what the foil round it mirrors, and where it is
+        # of a plainer kind than the rest.
         self.turned = np.zeros((H, W), dtype=np.float32)
+        self.plain = np.zeros((H, W), dtype=np.float32)
         self.seed = seed
 
     def lay(self, where, color, density=1.0):
@@ -130,7 +141,7 @@ STYLES = {
     "common": {"frame": ("#6c675d", "#8b8578"), "rail": "#2c2823", "edge": "#ded6c4", "gem": "#e9e6df"},
     "uncommon": {"frame": ("#214a29", "#3a7140"), "rail": "#17261a", "edge": "#b9d3a6", "gem": "#3fc03a"},
     "rare": {"frame": ("#163765", "#2a5d9f"), "rail": "#121e30", "edge": "#dfe3ea", "gem": "#1c78d6", "foil": True, "metal": 0.5, "shine": "#3f77c4"},
-    "epic": {"frame": ("#43246a", "#7440ac"), "rail": "#221632", "edge": "#e6e4ec", "gem": "#a13ce6", "foil": True, "metal": 0.82, "shine": "#8f5bd2"},
+    "epic": {"frame": ("#43246a", "#7440ac"), "rail": "#221632", "edge": "#e6e4ec", "gem": "#a13ce6", "foil": True, "metal": 0.7, "shine": "#8f5bd2"},
     "legendary": {"frame": ("#cb9c4a", "#e0b660"), "rail": "#2c1a0b", "edge": "#f3d48c", "gem": "#ff8412", "foil": True, "metal": 1.0},
 }
 
@@ -151,14 +162,18 @@ def front(rarity):
     sheet = Sheet(PAPER, seed)
     dark, light = (tone(c) for c in style["frame"])
     edge = tone(style["edge"])
-    gold = rarity == "legendary"
+    gold, holo = rarity == "legendary", rarity == "epic"
+    if holo:
+        # Its lines are silver that does not split the light as the frame does: what they mirror is printed.
+        edge = edge * lamps(seed + 8)[..., None]
 
     rect = (BORDER, BORDER, WIDE - BORDER, TALL - BORDER)
     frame = box(*rect, 0.3)
     cloth = np.clip(0.5 + 0.17 * fractal(seed, 1.9) + 0.1 * fractal(seed + 1, 0.7), 0, 1)[..., None]
     base = dark + (light - dark) * cloth
     shine = tone(style.get("shine", "#000000"))
-    row, odd, sunny = teeth(rect, 0.427, 0.3, 0.15)
+    row, which, sunny = teeth(rect, 0.427, 0.3, 0.15)
+    odd = which % 2
     point = np.where(odd[..., None] == 1, light * 1.22, dark * 0.72)
     sheet.lay(cover(frame), base)
     if not gold:
@@ -178,8 +193,14 @@ def front(rarity):
         sheet.lay(cover(np.maximum(frame, np.abs(foot) - 0.016)), tone("#5a3208"), 0.62)
     elif style.get("foil"):
         # Every other point is foil of the frame's own colour, seen only where light falls on it.
-        sheet.stamp(cover(frame) * cover(row + 0.012) * (odd == 1), shine, 0.012)
-    ice = sheet.foil.copy()
+        cut = cover(frame) * cover(row + 0.012) * (odd == 1)
+        sheet.stamp(cut, shine, 0.012)
+        if holo:
+            # These are cut like stones: each side of a point is turned its own way.
+            sheet.turned = cut * np.random.default_rng(seed + 9).uniform(0, 1.2, (400, 2))[which, sunny.astype(int)]
+            sheet.ink *= 1 + (cut * np.where(sunny, 0.3, -0.5))[..., None]
+            sheet.relief -= cut * ~sunny * 0.012
+    split = sheet.foil.copy()
 
     def edging(shape, wide=0.1):
         if style.get("foil"):
@@ -212,9 +233,8 @@ def front(rarity):
     else:
         sheet.lay(cover(across), edge, 0.75)
     gem(sheet, tone(style["gem"]), edge, bool(style.get("foil")))
-    if rarity == "epic":
-        # The lines are plain silver, and hold the frame together: they split the light half as much.
-        sheet.turned = 0.5 * np.clip((sheet.foil - ice) / (1 - style["metal"]), 0, 1)
+    if holo:
+        sheet.plain = np.clip((sheet.foil - split) / (1 - style["metal"]), 0, 1)
     worn(sheet, seed)
     return sheet
 

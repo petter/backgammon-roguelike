@@ -86,8 +86,8 @@
 }
 
 /*
- * Holographic foil is broken up like thin ice, and flashes where the lamp sweeps over it. The whole
- * frame of an Epic card is printed on it; the lines that hold the frame are plainer silver.
+ * Holographic foil splits the lamp into colours, seen here through violet ink. The points round the
+ * frame of an Epic card are cut into it like stones; the lines that hold the frame are plain silver.
  */
 .rarity-epic .card-frame::before {
   background-image: url("./stock/linen.webp"), url("./stock/prism.webp");
