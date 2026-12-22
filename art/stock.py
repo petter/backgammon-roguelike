@@ -325,6 +325,27 @@ def specks(size=280, seed=21):
     return np.concatenate([np.ones((size, size, 3)) * paper, bare[..., None]], axis=-1).astype(np.float32)
 
 
+def cut(seed=5):
+    """
+    The light on the cut edge of the stock, as a picture that is see-through but for it: pale
+    where the edge looks at the lamp, up on the left, and brown where it is turned from it. A
+    blade leaves fibres and rolls the paper over a little, so neither runs on evenly: here the
+    light breaks off, and there the edge is furred.
+    """
+    away = press.box(0, 0, press.WIDE, press.TALL, 0.58)
+    down, over = np.gradient(away, 1 / press.DOTS)
+    facing = -(0.75 * down + 0.66 * over)
+    patches, strands = press.fractal(seed, 1.15, finest=0.05), press.fractal(seed + 1, 0.5, finest=0.012)
+    into = np.maximum(-away, 0) / (0.021 * np.clip(1 + 0.3 * patches + 0.3 * strands, 0.35, 2))
+    edge = np.exp(-(into ** 1.6)) * np.clip(0.62 + 0.34 * patches + 0.26 * strands, 0.08, 1.35)
+    rolled = 0.09 * np.exp(-((away / 0.1) ** 2))
+    solid = np.where(facing > 0, 0.72 * edge + rolled, 0.34 * edge + rolled) * np.abs(facing) * (away < 0)
+    # In few steps, or it would not pack.
+    solid = np.round(np.clip(solid, 0, 1) * 255 / 5) * 5 / 255
+    tone = np.where(facing[..., None] > 0, (1.0, 0.98, 0.94), (0.24, 0.19, 0.125))
+    return shrink(np.concatenate([tone, solid[..., None]], axis=-1).astype(np.float32), 2)
+
+
 def varnish(samples, scale):
     """
     The varnish by itself: the reflection of two lamps in a clear coat over nothing at all. The

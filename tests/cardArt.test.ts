@@ -21,6 +21,7 @@ describe("card art", () => {
       "sleeve",
       "linen",
       "tooth",
+      "cut",
       "foil",
       "holo",
       "gilt",

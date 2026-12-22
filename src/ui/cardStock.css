@@ -20,27 +20,25 @@
 }
 
 /*
- * The cut edge: it catches the lamp on one side and turns away from it on the other. And the
- * tooth of the paper, over ink of every kind: specks the ink did not reach, so that words set
- * here and the pictures and rails in the photographs look printed in one go.
+ * The cut edge: it catches the lamp on one side and turns away from it on the other, unevenly, as
+ * the blade left it. And the tooth of the paper, over ink of every kind: specks the ink did not
+ * reach, so that words set here and the pictures and rails in the photographs look printed in one
+ * go.
  */
 .card-frame::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--tooth, none) 0 0 / 5.5em;
-  box-shadow:
-    inset 0.02em 0.02em 0.015em #fffaf099,
-    inset -0.012em -0.015em 0.02em #4a3c2940;
+  background:
+    url("./stock/cut.webp") 0 0 / 100% 100%,
+    var(--tooth, linear-gradient(#0000, #0000)) 0 0 / 5.5em;
   pointer-events: none;
 }
 
 /* A card being played has the lamp on its other side: see `.reveal-face` in `card.css`. */
 .reveal-face > .card-frame::after {
-  box-shadow:
-    inset -0.02em 0.02em 0.015em #fffaf099,
-    inset 0.012em -0.015em 0.02em #4a3c2940;
+  transform: scaleX(-1);
 }
 
 .rarity-common .card-frame {
@@ -191,22 +189,22 @@
 :is(.card, .card-back):nth-child(4n + 2) {
   --lie: linear-gradient(97deg, #f1ece4, #fff 46%);
   --off:
-    0.13em 0.045em 0.14em #0000004d, 1.2em -0.85em 0.3em -1.05em #0000004d,
-    3.26em -2.8em 0.55em -3.05em #00000066;
+    0.11em 0.05em 0.12em #0000004d, 0.95em -0.4em 0.14em -0.88em #00000038,
+    2.62em -2.02em 0.18em -2.52em #0000003d, 4.55em -3.9em 0.24em -4.42em #00000042;
 }
 
 :is(.card, .card-back):nth-child(4n + 3) {
   --lie: linear-gradient(71deg, #fff 48%, #ebe5db);
   --off:
-    0.13em 0.045em 0.14em #0000004d, 1.18em 1.12em 0.3em -1.05em #0000004d,
-    3.28em 3.17em 0.55em -3.05em #00000073;
+    0.11em 0.05em 0.12em #0000004d, 0.95em 0.5em 0.14em -0.88em #00000038,
+    2.62em 2.14em 0.18em -2.52em #0000003d, 4.55em 4.04em 0.24em -4.42em #00000047;
 }
 
 :is(.card, .card-back):nth-child(4n) {
   --lie: linear-gradient(174deg, #fff 22%, #eee8df 68%, #f8f5f0);
   --off:
-    0.12em 0.04em 0.13em #00000052, 2.14em 0.1em 0.35em -2em #0000004d,
-    4.69em 0.1em 0.6em -4.5em #00000066;
+    0.11em 0.045em 0.12em #0000004d, 1.86em 0.1em 0.16em -1.78em #00000038,
+    3.62em 0.1em 0.2em -3.5em #0000003d, 5.36em 0.1em 0.26em -5.2em #00000042;
 }
 
 /* Turned to the lamp: it runs along the foil and over the picture, and stays off the words. */
@@ -260,12 +258,11 @@
       color-mix(in srgb, var(--room), #211407 var(--fade, 8%))
     ),
     var(--tooth, linear-gradient(#0000, #0000)) 0 0 / 0.477em,
+    url("./stock/cut.webp") 0 0 / 100% 100%,
     #e3d9c3 url("./stock/back.webp") 0 0 / 100% 100%;
-  background-blend-mode: multiply, multiply, normal, normal;
-  /* The cut edge, as on the faces, and `--lying`: both in em of the back's own width. */
+  background-blend-mode: multiply, multiply, normal, normal, normal;
+  /* As `--lying`, in em of the back's own width. */
   box-shadow:
-    inset 0.0018em 0.0018em 0.0013em #fffaf099,
-    inset -0.001em -0.0013em 0.0018em #4a3c2940,
     0.002em 0.0017em 0 var(--edge),
     0 0 0.0026em 0.0009em #00000094,
     0.008em 0.0035em 0.006em #000000b8,

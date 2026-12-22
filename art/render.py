@@ -47,6 +47,8 @@ def paper(name, draft):
         return stock.linen()
     if name == "tooth":
         return stock.specks()
+    if name == "cut":
+        return stock.cut()
     if name in ("film", "sleeve"):
         return getattr(plastic, name)()
     if name in FOILED:
@@ -69,7 +71,7 @@ def main():
     scenes = {}
     for book in BOOKS:
         scenes.update(importlib.import_module(book).SCENES)
-    papers = [*press.STYLES, "back", "varnish", "linen", "tooth", "film", "sleeve", "gleam", "glare", "prism", *FOILED]
+    papers = [*press.STYLES, "back", "varnish", "linen", "tooth", "cut", "film", "sleeve", "gleam", "glare", "prism", *FOILED]
     for name in [a for a in given if a != "--draft"] or [*papers, *scenes]:
         start = time.time()
         folder = os.path.join(out, "stock" if name in papers else "art")

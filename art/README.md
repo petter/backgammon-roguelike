@@ -7,9 +7,10 @@ that model, light and shoot it. Nothing here ships. The results do, as WebP file
   then painted over with brush strokes, as a printed card carries a painting.
 - `src/ui/stock/<rarity>.webp` and `back.webp`: the paper, 739×1043, without words.
   `src/ui/card.css` sets the words over it as text.
-- `src/ui/stock/varnish.webp`, `linen.webp` and `tooth.webp`: the finish, laid over paper,
-  picture and words alike. Varnish is the lamp's reflection; linen is a small tile of the pressed
-  threads, and tooth one of the paper that shows through ink, seen only up close.
+- `src/ui/stock/varnish.webp`, `linen.webp`, `tooth.webp` and `cut.webp`: the finish, laid over
+  paper, picture and words alike. Varnish is the lamp's reflection; linen is a small tile of the
+  pressed threads, and tooth one of the paper that shows through ink, seen only up close. Cut is the
+  light along the edge of the card, as uneven as a blade leaves it.
 - `src/ui/stock/film.webp` and `sleeve.webp`: the clear side of a sleeve, over the cards that lie
   on the table and over one looked at up close. Not photographed but worked out, from how a thin
   sheet lies between its welds: what it mirrors and, up close, the shade in the gap round the card.
