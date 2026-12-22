@@ -302,9 +302,9 @@
   padding: 0.11em;
   border-radius: 50%;
   /*
-   * A little seal, engraved like the gem at the other end: a disc and a hairline ring, cut from
-   * the ink by one picture. An outline would be rounded to whole dots, and look heavy on a small
-   * card.
+   * A little token, engraved like the gem at the other end: its rim and the milling round it are
+   * cut from the ink by one picture. An outline would be rounded to whole dots, and look heavy
+   * on a small card.
    */
   background: var(--kind-ink, #ddd0b4);
   mask: url("./stock/seal.svg") 0 0 / 100% 100%;
@@ -312,15 +312,20 @@
   color: var(--ink, #2a2118);
 }
 
+/* The ink of the sign has run a little too, so its corners are not quite sharp. */
 .card-kind-glyph svg {
   display: block;
   width: 72%;
   height: 72%;
+  stroke: currentColor;
+  stroke-width: 0.2;
+  stroke-linejoin: round;
 }
 
 /* On the disc, cut-out details show the disc's ink through the dark glyph. */
 .card-kind-glyph .cut {
   fill: var(--kind-ink, #ddd0b4);
+  stroke: none;
 }
 
 .card-kind-glyph .cut-line {
