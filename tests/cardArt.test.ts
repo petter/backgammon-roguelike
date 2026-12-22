@@ -13,7 +13,16 @@ describe("card art", () => {
   });
 
   it("has card stock for every rarity, the back, the finish and the foil", () => {
-    const stock = [...Object.keys(RARITIES), "back", "varnish", "linen", "foil", "gilt", "gleam"];
+    const stock = [
+      ...Object.keys(RARITIES),
+      "back",
+      "varnish",
+      "linen",
+      "tooth",
+      "foil",
+      "gilt",
+      "gleam",
+    ];
     expect(names("stock")).toEqual(stock.map((name) => `${name}.webp`).toSorted());
   });
 });

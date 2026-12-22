@@ -246,13 +246,13 @@ def develop(a, bloom=0.25, threshold=0.72, contrast=1.04, saturation=1.22, vigne
 def printed(a):
     """
     What ink on card stock can show: white is the paper under a breath of ink, never brighter
-    than the bare paper beside it, and the deepest black is still a dark brown that gives back
-    a little light. The lamp that lights the card in stock.py falls on the picture too, so it
-    fades to the lower right just as the paper round it does. Paper and lamp are measured off
-    the photographs of the stock.
+    than the bare paper beside it, and the deepest black is the ink of the frame and the words,
+    a dark brown that gives back a little light. The lamp that lights the card in stock.py falls
+    on the picture too, so it fades to the lower right just as the paper round it does. Paper
+    and lamp are measured off the photographs of the stock.
     """
     paper = np.array([0.972, 0.930, 0.833], dtype=np.float32) * 0.95
-    black = np.array([0.128, 0.112, 0.102], dtype=np.float32)
+    black = np.array([0.154, 0.136, 0.124], dtype=np.float32)
     h, w, _ = a.shape
     y, x = np.mgrid[0:h, 0:w]
     # Across and down the whole card, of which the picture is a part.

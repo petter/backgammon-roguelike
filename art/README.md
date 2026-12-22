@@ -7,8 +7,9 @@ that model, light and shoot it. Nothing here ships. The results do, as WebP file
   then painted over with brush strokes, as a printed card carries a painting.
 - `src/ui/stock/<rarity>.webp` and `back.webp`: the paper, 739×1043, without words.
   `src/ui/card.css` sets the words over it as text.
-- `src/ui/stock/varnish.webp` and `linen.webp`: the finish, laid over paper, picture and words
-  alike. Varnish is the lamp's reflection; linen is a small tile of the pressed threads.
+- `src/ui/stock/varnish.webp`, `linen.webp` and `tooth.webp`: the finish, laid over paper,
+  picture and words alike. Varnish is the lamp's reflection; linen is a small tile of the pressed
+  threads, and tooth one of the paper that shows through ink, seen only up close.
 - `src/ui/stock/gleam.webp`, `foil.webp` and `gilt.webp`: the light in the foil. `gleam` is what
   foil mirrors. The other two are maps of where a card is foil, `foil` for Rare and Epic and
   `gilt` for Legendary. The game slides the one behind the other, so that no two cards shine

@@ -177,6 +177,28 @@ def linen(size=512, threads=112, seed=7):
     return np.repeat(shade[..., None], 3, axis=-1).astype(np.float32)
 
 
+def specks(size=280, seed=21):
+    """
+    The tooth of the paper: how much of it shows through ink of any kind, as the see-through part
+    of a picture in the paper's own colour. The browser lays it over words, pictures and rails
+    alike, so that all of them look printed in one go. Fine and even, or black would look dusty.
+    """
+    rng = np.random.default_rng(seed)
+    f = np.hypot(np.fft.fftfreq(size)[:, None], np.fft.rfftfreq(size)[None, :])
+
+    def cloud(low, high):
+        """Noise with nothing in it coarser than `low` or finer than `high`, in waves a dot."""
+        keep = np.exp(-((f / high) ** 2)) * (1 - np.exp(-((f / low) ** 2)))
+        noise = np.fft.irfft2(np.fft.rfft2(rng.standard_normal((size, size))) * keep, s=(size, size))
+        return noise / noise.std()
+
+    bare = 0.05 + 0.02 * cloud(0.06, 0.4) + 0.008 * cloud(0.006, 0.03)
+    # In few steps, or noise like this will not pack.
+    bare = np.clip(np.round(bare * 255 / 4) * 4 / 255, 0, 1)
+    paper = np.array([0.89, 0.85, 0.765])
+    return np.concatenate([np.ones((size, size, 3)) * paper, bare[..., None]], axis=-1).astype(np.float32)
+
+
 def varnish(samples, scale):
     """
     The varnish by itself: the reflection of two lamps in a clear coat over nothing at all. The

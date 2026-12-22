@@ -13,6 +13,7 @@ BORDER = 0.46
 LEFT, RIGHT = 0.9, WIDE - 0.9
 # Top and bottom of each panel. The same numbers place the words in src/ui/card.css.
 NAME, ART, RAIL, RULES = (0.88, 2.48), (2.72, 8.72), (8.72, 10.02), (10.24, 14.92)
+SMALL = (15.15, 15.68)
 GEM = (RIGHT - 0.62, sum(RAIL) / 2)
 
 DOTS = 100
@@ -177,6 +178,9 @@ def front(rarity):
         sheet.lay(cover(line(shape, 0.035)), INK, 0.9)
 
     edging(frame, 0.085)
+    if style.get("foil") and not gold:
+        # Small print cannot be read off a mirror: the foil is left out under it, for flat ink.
+        sheet.lay(cover(box(LEFT, SMALL[0], RIGHT, SMALL[1], 0.07)), dark * 0.62)
     name, rules = ticket(LEFT, *(NAME[0],), RIGHT, NAME[1], 0.2), ticket(LEFT, RULES[0], RIGHT, RULES[1], 0.24)
     for shape, k in ((name, 3), (rules, 5)):
         parchment(sheet, shape, seed + k)

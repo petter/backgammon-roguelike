@@ -3,7 +3,7 @@ Draws the cards with Blender. Run from the root of the repository:
 
   blender -b --factory-startup -P art/render.py -- [names...] [--draft] [--out folder]
 
-A name is a card's id, a rarity, `back`, `varnish`, `linen`, `gleam`, `foil` or `gilt`;
+A name is a card's id, a rarity, `back`, `varnish`, `linen`, `tooth`, `gleam`, `foil` or `gilt`;
 without any, everything is drawn. The pictures go straight into src/ui. `--draft` makes quick,
 rough ones, and `--out` puts them somewhere else.
 """
@@ -44,6 +44,8 @@ def paper(name, draft):
     samples, times = (40, 1) if draft else (96, 2)
     if name == "linen":
         return stock.linen()
+    if name == "tooth":
+        return stock.specks()
     if name in FOILED:
         return stock.foiled(FOILED[name])
     if name in ("varnish", "gleam"):
@@ -64,7 +66,7 @@ def main():
     scenes = {}
     for book in BOOKS:
         scenes.update(importlib.import_module(book).SCENES)
-    papers = [*press.STYLES, "back", "varnish", "linen", "gleam", *FOILED]
+    papers = [*press.STYLES, "back", "varnish", "linen", "tooth", "gleam", *FOILED]
     for name in [a for a in given if a != "--draft"] or [*papers, *scenes]:
         start = time.time()
         folder = os.path.join(out, "stock" if name in papers else "art")
