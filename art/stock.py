@@ -179,13 +179,15 @@ def varnish(samples, scale):
     The varnish by itself: the reflection of two lamps in a clear coat over nothing at all. The
     browser adds this light on top of picture and words alike, so they share one surface. They
     are two of those the foil mirrors in `gleam`, so that both coats shine in the same places.
+    Narrow and fairly sharp, with dark ink close on either side: a wide soft light only makes a
+    print look faded.
     """
     reset()
     plain()
     room_light(0.0)
-    sheet(lambda t: {}, Base_Color=(0, 0, 0), Roughness=0.17, Specular_IOR_Level=0.5)
+    sheet(lambda t: {}, Base_Color=(0, 0, 0), Roughness=0.11, Specular_IOR_Level=0.5)
     overhead()
-    hang(-8.5, 11.5, 6.0, 20, 4200, (1, 1, 1), -32)
-    hang(7.0, -4.6, 5, 8, 1250, (1, 1, 1), -32)
+    hang(-8.5, 11.5, 3.2, 20, 2240, (1, 1, 1), -32)
+    hang(7.0, -4.6, 2.8, 9, 700, (1, 1, 1), -32)
     a = shoot(samples, scale, 0.0, SIZE).mean(axis=-1, keepdims=True)
     return np.repeat(a / a.max(), 3, axis=-1)
