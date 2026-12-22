@@ -333,9 +333,10 @@ export function createHud(): Hud {
       // The opponent's hand, face down: how many cards, never which ones or how rare.
       const held = view.counts[other].hand;
       opponentHand.replaceChildren(
-        ...Array.from({ length: held }, () => {
+        ...Array.from({ length: held }, (_, index) => {
           const back = document.createElement("span");
           back.className = "card-back";
+          fanCard(back, index, held);
           return back;
         }),
       );

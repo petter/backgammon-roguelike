@@ -279,11 +279,18 @@ kbd {
   margin-left: 0;
 }
 
+/* Held from the far side of the table: the fan opens towards us. */
+#opponent-hand .card-back {
+  transform: translateY(calc(var(--drop, 0px) * -0.35)) rotate(calc(var(--tilt, 0deg) * -1.1));
+  transform-origin: top center;
+}
+
 /* In hand, cards sit small along the bottom edge and grow when pointed at or focused. */
 #hand .card {
+  /* Where a card touches the one it lies on. The lamp is on the left, so no shadow falls there. */
+  --touch: drop-shadow(0 1px 1.5px #00000080);
   margin-left: -62px;
-  /* Each card shades the one it lies on. */
-  filter: drop-shadow(-3px 2px 3px #00000059);
+  filter: var(--touch);
   transform: translateY(var(--drop, 0px)) rotate(var(--tilt, 0deg)) scale(0.66);
   transform-origin: bottom center;
 }
@@ -295,22 +302,14 @@ kbd {
 /*
  * A card is raised by focus, by a tap (`card-raised`, set from script) or by a pointer that
  * can hover. Hover is left out on touch screens, where it would stick to the last card tapped.
+ * It straightens as it rises; `--shift` is set from script to keep it inside the window.
  */
-#hand .card:is(.card-raised, :focus-visible) .card-foot {
-  display: flex;
-}
-
-/* A raised card straightens. `--shift` is set from script to keep it inside the window. */
 #hand .card:is(.card-raised, :focus-visible) {
   z-index: 2;
   transform: translate(var(--shift, 0px), -8px) scale(1);
 }
 
 @media (hover: hover) {
-  #hand .card:hover .card-foot {
-    display: flex;
-  }
-
   #hand .card:hover {
     z-index: 2;
     transform: translate(var(--shift, 0px), -8px) scale(1);
@@ -339,17 +338,17 @@ kbd {
 
 /* A card that cannot be played now looks faded, as if set aside; point at it to read it. */
 #hand .card-blocked {
-  filter: saturate(0.35) brightness(0.72) drop-shadow(-3px 2px 3px #00000059);
+  filter: saturate(0.35) brightness(0.72) var(--touch);
   cursor: not-allowed;
 }
 
 #hand .card-blocked:is(.card-raised, :focus-visible) {
-  filter: drop-shadow(-3px 2px 3px #00000059);
+  filter: var(--touch);
 }
 
 @media (hover: hover) {
   #hand .card-blocked:hover {
-    filter: drop-shadow(-3px 2px 3px #00000059);
+    filter: var(--touch);
   }
 }
 

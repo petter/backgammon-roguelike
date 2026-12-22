@@ -20,7 +20,7 @@ function part(tag: string, className: string, content = ""): HTMLElement {
 export function createCard(
   card: CardId,
   onClick?: () => void,
-  /** Shown big enough to study, as when picking: larger, with the collector line. */
+  /** Shown big enough to study, as when picking. */
   large = false,
 ): HTMLButtonElement {
   const { name, kind, rarity, text } = CARDS[card];
@@ -53,7 +53,7 @@ export function createCard(
 
 /**
  * Arranges a card as one of `count` held in a fan: the outer cards lean away from the
- * middle and sit a little lower. The hand's styles read the two properties set here.
+ * middle and sit a little lower. The styles of both hands read the two properties set here.
  */
 export function fanCard(card: HTMLElement, index: number, count: number): void {
   const offset = index - (count - 1) / 2;
