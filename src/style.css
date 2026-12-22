@@ -45,20 +45,23 @@ body:has(#lobby:not([hidden])) #stage {
   display: block;
 }
 
-/* The table does not end at the strips: it runs on out of the lamplight, under the hand. */
+/*
+ * The table does not end at the strips: it runs on out of the lamplight, under the hand. A pixel
+ * over the edge, or a line of table shows through where the edge falls between two dots.
+ */
 #stage::before,
 #stage::after {
   content: "";
   position: absolute;
-  inset: 0 0 auto;
-  height: 56px;
-  background: linear-gradient(#14110f, transparent);
+  inset: -1px 0 auto;
+  height: min(56px, 8%);
+  background: linear-gradient(#14110f, #14110f00);
   pointer-events: none;
 }
 
 #stage::after {
-  inset: auto 0 0;
-  rotate: 180deg;
+  inset: auto 0 -1px;
+  background: linear-gradient(#14110f00, #14110f);
 }
 
 #hud {
@@ -273,9 +276,25 @@ kbd {
 
 /* As tall as the small cards look, not as their unscaled boxes, so it packs tightly. */
 #hand {
+  position: relative;
   align-items: flex-end;
   height: 140px;
   padding: 0 10px 16px 0;
+}
+
+/*
+ * The table beneath the hand, in what light reaches it, with the shadow of the cards on it.
+ * Over nothing at all, lit paper looks like a lit screen.
+ */
+#hand:not(:empty)::before {
+  content: "";
+  position: absolute;
+  inset: -62% -16% -36% -34%;
+  z-index: -1;
+  background:
+    radial-gradient(closest-side at 57% 60%, #000000b3 45%, #0000),
+    radial-gradient(closest-side at 46% 46%, #4d3826 20%, #4d382600);
+  pointer-events: none;
 }
 
 #offer-cards {
@@ -287,26 +306,33 @@ kbd {
 /* The opponent's hand, face down along the top edge. Every back is identical. */
 #opponent-hand {
   --linen: 0;
+  /* How wide each card is, and how much of it shows beside the next. */
+  --back: 52px;
+  --step: 34px;
   display: flex;
-  min-height: 48px;
+  /* Held out from the far side, so they come in over the edge of the window. */
+  align-items: flex-end;
+  height: 48px;
   margin-left: auto;
-}
-
-.card-back:first-child {
-  margin-left: 0;
 }
 
 /* Held from the far side of the table: the fan opens towards us, out of the lamp's pool. */
 #opponent-hand .card-back {
-  --room: #c4bfb6;
-  --coat: 0.2;
+  --room: #aca395;
+  --coat: 0.16;
+  margin-left: calc(var(--step) - var(--back));
   /* The lamp is to the left, so a card darkens the one it lies on only along the crease. */
   box-shadow:
     0.003em 0.005em 0.006em #000000d1,
     -0.004em 0.002em 0.012em #000000b3,
     0.02em 0.04em 0.06em #00000080;
+  font-size: var(--back);
   transform: translateY(calc(var(--drop, 0px) * -0.3)) rotate(calc(var(--tilt, 0deg) * -0.9));
   transform-origin: top center;
+}
+
+#opponent-hand .card-back:first-child {
+  margin-left: 0;
 }
 
 /* In hand, cards sit small along the bottom edge and grow when pointed at or focused. */
@@ -324,7 +350,7 @@ kbd {
   /* Held up to be read, never quite square to the window. Any perspective would blur its words. */
   --held-up: translate(var(--shift, 0px), -8px) rotate(calc(var(--tilt, 0deg) * 0.13 - 0.7deg));
   /* Out of the lamp's pool, which is on the board. A card held up comes nearer the light. */
-  --room: #cfcac1;
+  --room: #c9c0b1;
   margin-left: -80px;
   transform: translateY(var(--drop, 0px)) rotate(var(--tilt, 0deg)) scale(0.66);
   transform-origin: bottom center;
@@ -342,7 +368,7 @@ kbd {
 #hand .card:is(.card-raised, :focus-visible) {
   --coat: 0.3;
   --linen: 0.08;
-  --room: #ebe6dc;
+  --room: #dfd6c7;
   z-index: 2;
   filter: none;
   transform: var(--held-up);
@@ -352,7 +378,7 @@ kbd {
   #hand .card:hover {
     --coat: 0.3;
     --linen: 0.08;
-    --room: #ebe6dc;
+    --room: #dfd6c7;
     z-index: 2;
     filter: none;
     transform: var(--held-up);
@@ -627,13 +653,13 @@ kbd {
 /* Lifted off the table, and over the card beside it. */
 #offer-cards .card:focus-visible {
   z-index: 1;
-  transform: translateY(-0.5em) rotate(-1deg);
+  transform: translateY(-0.5em) rotate(-1deg) scale(1.03);
 }
 
 @media (hover: hover) {
   #offer-cards .card:hover {
     z-index: 1;
-    transform: translateY(-0.5em) rotate(-1deg);
+    transform: translateY(-0.5em) rotate(-1deg) scale(1.03);
   }
 }
 
@@ -732,11 +758,9 @@ body:has(#opponent-away:not([hidden])) #offer .panel {
   }
 
   #opponent-hand {
-    min-height: 40px;
-  }
-
-  #opponent-hand .card-back {
-    font-size: 28px;
+    --back: 44px;
+    --step: 18px;
+    height: 40px;
   }
 
   #players {
@@ -870,14 +894,13 @@ body:has(#opponent-away:not([hidden])) #offer .panel {
   }
 
   #opponent-hand {
+    --back: 22px;
+    --step: 12px;
     flex: none;
-    min-height: 0;
+    /* This strip cuts off whatever leaves it, so here the cards are held whole inside it. */
+    align-items: center;
+    height: 38px;
     margin-left: 0;
-  }
-
-  .card-back {
-    font-size: 16px;
-    margin-left: -6px;
   }
 
   #hud .row.bottom {

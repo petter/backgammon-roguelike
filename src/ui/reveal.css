@@ -23,6 +23,8 @@
   --glow: #ff7a3d;
   --delay: 0s;
   --hold: 3s;
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -30,6 +32,21 @@
   animation:
     reveal-in 0.25s var(--delay) cubic-bezier(0.2, 1.4, 0.4, 1) both,
     reveal-out 0.35s calc(var(--delay) + var(--hold)) ease-in forwards;
+}
+
+/*
+ * The lamplight a card is held up in, falling on the table behind it and catching its shadow.
+ * Only the first of several brings it: the light of a later one would lie over those before.
+ * And only with bare table beside the board: over the board it would dull the felt and checkers.
+ */
+@media (min-width: 1200px) and (min-aspect-ratio: 3/2) {
+  .reveal:first-child::before {
+    content: "";
+    position: absolute;
+    inset: -110px -150px -60px;
+    z-index: -1;
+    background: radial-gradient(closest-side at 44% 44%, #5e432c 15%, #5e432c00);
+  }
 }
 
 /* Faded out, but holding its place until those beside it have gone too. */
