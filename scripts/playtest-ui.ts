@@ -1,6 +1,7 @@
 /**
- * Smoke-test the four new card interactions and the list of cards in the production build. The
- * same seed can be played by hand at /?seed=N. Uses the phone and board projection from perf.
+ * Smoke-test the four new card interactions, the list of cards and a hand under a mouse in the
+ * production build. The same seed can be played by hand at /?seed=N. Uses the phone and board
+ * projection from perf.
  * pnpm build && PERF_SCALE=1 node scripts/playtest-ui.ts
  */
 import assert from "node:assert/strict";
@@ -114,6 +115,36 @@ async function readRules(page: Page) {
   console.info("Passed the rules");
 }
 
+/** Pointed at by its foot, a card in hand rises off the pointer. It has to stay up all the same. */
+async function restOnCard(page: Page) {
+  const browser = page.context().browser();
+  assert.ok(browser);
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await context.route(
+    (target) => target.hostname !== "127.0.0.1",
+    (route) => route.abort(),
+  );
+  await context.addInitScript(() => localStorage.setItem("guides:off", "1"));
+  const desk = await context.newPage();
+  await desk.goto(`${url}/?seed=7`);
+  await desk.click('[data-go="local"]');
+  await desk.click("#offer-cards button");
+  const card = desk.locator("#hand .card");
+  await card.waitFor();
+  // Let it settle in the hand.
+  await sleep(600);
+  const box = await card.boundingBox();
+  assert.ok(box);
+  // To and fro: a browser may not look again at what is under a pointer that is held still.
+  for (let nudge = 0; nudge < 12; nudge++) {
+    await desk.mouse.move(box.x + box.width / 2 + (nudge % 2), box.y + box.height - 3);
+    await sleep(40);
+    assert.ok(await card.evaluate((c) => c.matches(":hover")), "The card dropped again");
+  }
+  await context.close();
+  console.info("Passed a card pointed at by its foot");
+}
+
 try {
   const session = await open(url, 7);
   try {
@@ -128,6 +159,7 @@ try {
       await run(session.page, seed, card);
     }
     await readRules(session.page);
+    await restOnCard(session.page);
     assert.deepEqual(errors, []);
   } finally {
     await session.close();

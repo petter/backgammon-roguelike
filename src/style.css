@@ -373,10 +373,13 @@ kbd {
    * throws its shadow away from the one under it, and only darkens the crease between them.
    */
   --lying:
-    0.04em 0.04em 0 var(--edge), 0 0 0.05em 0.015em #000000b3, -0.1em 0.03em 0.32em #0000008c,
-    0.5em 0.12em 0.4em #00000080, 1.8em 0.3em 1.6em #00000080;
-  /* Held up to be read, never quite square to the window, and leaning back a little. */
-  --held-up: scale(calc(1 / var(--fine))) translate(var(--shift, 0px), -8px) var(--leaning)
+    0.03em 0.03em 0.055em 0.01em var(--edge), 0 0 0.06em 0.02em #000000b3,
+    -0.1em 0.03em 0.32em #0000008c, 0.5em 0.12em 0.4em #00000080, 1.8em 0.3em 1.6em #00000080;
+  /*
+   * Drawn up out of the fan and held up to be read: well clear of the others, never quite square
+   * to the window, and leaning back a little.
+   */
+  --held-up: scale(calc(1 / var(--fine))) translate(var(--shift, 0px), -2.1em) var(--leaning)
     rotate(calc(var(--tilt, 0deg) * 0.13 - 0.7deg));
   /* Out of the lamp's pool, which is on the board. A card held up comes nearer the light. */
   --room: #c9c0b1;
@@ -414,7 +417,7 @@ kbd {
  */
 #hand .card:is(.card-raised, :focus-visible) {
   --coat: 0.3;
-  --linen: 0.08;
+  --linen: 0.34;
   --room: #e7ddcb;
   z-index: 2;
   filter: none;
@@ -424,11 +427,18 @@ kbd {
 @media (hover: hover) {
   #hand .card:hover {
     --coat: 0.3;
-    --linen: 0.08;
+    --linen: 0.34;
     --room: #e7ddcb;
     z-index: 2;
     filter: none;
     transform: var(--held-up);
+  }
+
+  /* It answers to a pointer where it stood too, or it would drop back as soon as it had risen. */
+  #hand .card:hover .card-foot::after {
+    content: "";
+    position: absolute;
+    inset: 0 -1.8em -8em;
   }
 }
 
