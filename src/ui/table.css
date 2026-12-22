@@ -40,22 +40,12 @@
 }
 
 .table-card {
-  /*
-   * The lamp over the board stands to the left, and its light is thinner out here. The card
-   * lies in a sleeve of its kind's colour, which shows as a hair of film all round it: in the
-   * same dim light as the card, so darker than its paper, and darker still on the side away
-   * from the lamp. Card and sleeve together are thinner than a fingernail, so they lie flat on
-   * the table and hardly throw a shadow.
-   */
-  --rim: calc(var(--table-w, 52px) * 0.03);
-  --film: color-mix(in srgb, var(--ring), #140d08 var(--dim, 14%));
-  --sleeve:
-    0 0 0.6px #0006, -0.3px -0.3px 0.4px calc(var(--rim) - 1.05px) var(--film),
-    -0.4px -0.4px 0.35px calc(var(--rim) - 0.6px) color-mix(in srgb, var(--film), #e9d3a4 7%),
-    0.15px 0.15px 0 calc(var(--rim) - 0.15px) color-mix(in srgb, var(--film), #000 50%);
-  --on-table:
-    0.4px 0.2px 0.6px var(--rim) #000c, 0.8px 0.3px 1.2px var(--rim) #0005,
-    1.2px 0.3px 2px var(--rim) #0002;
+  /* The lamp over the board stands to the left, and its light is thinner out here. */
+  --rim: calc(var(--table-w, 52px) * 0.027);
+  --film: color-mix(in srgb, var(--ring), #1a0f06 var(--dim, 30%));
+  /* Card and sleeve together are thinner than a fingernail, and hardly throw a shadow. */
+  --on-table: 0.4px 0.2px 0.6px #000c, 0.8px 0.3px 1.2px #0005, 1.2px 0.3px 2px #0002;
+  --in-sleeve: 0.2px 0.2px 0.6px #000a;
   --linen: 0;
   --room: #a59e92;
   position: relative;
@@ -64,6 +54,31 @@
   padding: 0;
   cursor: zoom-in;
   pointer-events: auto;
+}
+
+/*
+ * The card lies in a sleeve of its kind's colour: a hair wider than the card all round, longer at
+ * the open end, and welded, so its corners are nearly square where the card's are round. It is in
+ * the same dim light as the card, so darker than its paper.
+ */
+.table-side .table-card::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--rim) * -1.75) calc(var(--rim) * -1) calc(var(--rim) * -1);
+  z-index: -1;
+  border-radius: calc(var(--rim) * 0.8);
+  background: linear-gradient(
+    148deg,
+    color-mix(in srgb, var(--film), #e9d3a4 10%),
+    var(--film) 40%,
+    color-mix(in srgb, var(--film), #000 24%)
+  );
+  box-shadow:
+    inset 0 0 0 0.35px color-mix(in srgb, var(--film), #e9d3a4 20%),
+    var(--on-table);
+  mix-blend-mode: normal;
+  opacity: 1;
+  transition: box-shadow 0.16s ease-out;
 }
 
 /* Put down by hand, so never quite square to the board. */
@@ -98,7 +113,7 @@
 /* A face-up card at the size that sits on the table, set from table.ts: 52px wide, 40px on a phone. */
 .table-card.card {
   font-size: calc(var(--table-w, 52px) / 11.54);
-  box-shadow: var(--sleeve), var(--on-table);
+  box-shadow: var(--in-sleeve);
 }
 
 /* Set at the size it has in hand and shrunk whole: letters this small would slip off their lines. */
@@ -117,7 +132,7 @@
   border: 0;
   border-radius: 3px;
   background: none;
-  box-shadow: var(--sleeve), var(--on-table);
+  box-shadow: var(--in-sleeve);
 }
 
 /* In its sleeve like any other: with a shadow of its own as well, it would look like a stack. */
@@ -142,7 +157,7 @@
 /* The far edge of the table is the furthest from the lamp. */
 .table-side[data-near="false"] .table-card {
   --room: #8d867a;
-  --dim: 26%;
+  --dim: 42%;
 }
 
 .table-hex {
@@ -338,10 +353,11 @@
 
 @media (hover: hover) {
   /* Lifted a little off the table, the shadow comes away from it. */
+  .table-card:hover {
+    --on-table: 3px 1px 3px #000a, 8px 1px 9px #0008;
+  }
+
   .table-card.card:hover:not(:disabled) {
-    box-shadow:
-      var(--sleeve),
-      3px 1px 3px #000a,
-      8px 1px 9px #0008;
+    box-shadow: var(--in-sleeve);
   }
 }
