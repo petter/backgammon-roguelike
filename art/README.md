@@ -3,7 +3,8 @@
 The cards in the game are photographs of card stock that was never printed: Blender scripts
 that model, light and shoot it. Nothing here ships. The results do, as WebP files:
 
-- `src/ui/art/<card id>.webp`: the picture on each card, 624×384.
+- `src/ui/art/<card id>.webp`: the picture on each card, 624×384. Modelled and lit in Blender,
+  then painted over with brush strokes, as a printed card carries a painting.
 - `src/ui/stock/<rarity>.webp` and `back.webp`: the paper, 739×1043, without words.
   `src/ui/card.css` sets the words over it as text.
 - `src/ui/stock/varnish.webp` and `linen.webp`: the finish, laid over paper, picture and words
@@ -25,7 +26,7 @@ blender -b --factory-startup -P art/render.py -- quake legendary                
 blender -b --factory-startup -P art/render.py -- quake --draft --out /tmp/look       # a quick look
 ```
 
-A draft takes a few seconds a picture, a finished one up to half a minute on a recent Mac.
+A draft takes a few seconds a picture, a finished one half a minute or so on a recent Mac.
 The very first run is slower while Blender prepares the graphics card.
 
 ## Where things are
@@ -35,6 +36,7 @@ The very first run is slower while Blender prepares the graphics card.
 - `stock.py`: that print as paper and foil under a lamp, and the varnish, linen and light in
   the foil by themselves.
 - `scenes/`: one function for each card's picture, listed in `SCENES` at the foot of each file.
+- `paint.py`: the painter. Broad strokes first, finer ones only where the picture needs them.
 - `studio.py`: sky, lamps, camera, developing. `materials.py`, `pieces.py`, `nature.py`,
   `shapes.py` and `nodes.py`: what the scenes are built from.
 

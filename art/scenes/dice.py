@@ -202,16 +202,23 @@ def charm():
     def clover_green(name, **finish):
         return material(name, blade, Subsurface_Weight=0.25, Subsurface_Radius=(0.3, 1.0, 0.12), Subsurface_Scale=0.08, **finish)
 
-    green = clover_green("clover", Roughness=0.38, Coat_Weight=0.25, Coat_Roughness=0.2)
+    green = clover_green("clover", Roughness=0.46, Coat_Weight=0.12, Coat_Roughness=0.25)
     # Those behind are dull: a shine out of focus is only a white patch.
     dull = clover_green("clover behind", Roughness=0.75, Specular_IOR_Level=0.15)
     dew = material("dew", Base_Color=(1, 1, 1), Roughness=0.0, IOR=1.25, Transmission_Weight=1.0)
     outline = heart()
 
-    def surface(x, y):
-        return 0.34 * abs(x) ** 1.25 + 0.20 * y * y - 0.12 * y - 0.5 * max(0, abs(x) - 0.3) ** 2
-
     def leaflet(turn, seed, beads, mat):
+        # No two leaves of a clover are quite the same size, nor folded or curled alike.
+        rng = random.Random(seed * 7 + 2)
+        size, wide = rng.uniform(0.88, 1.06), rng.uniform(1.02, 1.2)
+        fold, curl, twist, wave = rng.uniform(0.2, 0.46), rng.uniform(0.08, 0.34), rng.uniform(-0.22, 0.22), rng.uniform(0, 6)
+
+        def surface(x, y):
+            ripple = 0.022 * math.sin(11 * y + 4 * x + wave) * min(1, abs(x) * 3)
+            droop = 0.5 * max(0, abs(x) - 0.3) ** 2
+            return fold * abs(x) ** 1.25 + curl * y * y - 0.12 * y + twist * x * y + ripple - droop
+
         rings, m = 18, len(outline)
         verts = [(x * k / rings, y * k / rings) for k in range(rings + 1) for x, y in outline]
         faces = []
@@ -225,7 +232,7 @@ def charm():
             x, y = verts[loop.vertex_index]
             layer.data[loop.index].uv = (x + 0.5, y)
         obj.data.shade_smooth()
-        place(obj, rot=(0, 0, turn))
+        place(obj, rot=(0, 0, turn + rng.uniform(-7, 7)), scale=(size * wide, size, size))
         rng = random.Random(seed)
         for _ in range(beads):
             y = rng.uniform(0.3, 0.86)
@@ -241,7 +248,7 @@ def charm():
         parts.append(tube([(0, 0, 0.02), (0.02, -0.05, -0.6), (-0.1, -0.25, -1.4), (-0.3, -0.5, -2.6)], 0.04, mat))
         return group(parts, loc, rot, scale)
 
-    clover(4, (0.0, 0, 0.16), (64, 8, 4), 1.04, 3, 12, green)
+    clover(4, (0.0, 0, 0.13), (62, 9, 7), 0.95, 3, 12, green)
     rng = random.Random(8)
     for i in range(18):
         x = rng.choice([-1, 1]) * rng.uniform(1.1, 3.2)
@@ -251,7 +258,7 @@ def charm():
         clover(3, (rng.uniform(-2.4, 2.4), rng.uniform(0.9, 2.0), rng.uniform(-1.9, -1.35)), (rng.uniform(10, 40), 0, rng.uniform(0, 90)), 0.75, 60 + i)
     moon = glow("moon", (1.0, 0.92, 0.72), 5)
     ball(0.6, moon, (3.35, 11, 2.3), detail=5)
-    bokeh(22, 3, (3.6, 1.5, 1.6), (0, 6, 0.4), [(0.75, 0.9, 0.16), (0.5, 0.85, 0.2)], 0.03, 1.1)
+    bokeh(22, 3, (3.6, 1.5, 1.6), (0, 6, 0.4), [(0.75, 0.9, 0.16), (0.5, 0.85, 0.2)], 0.03, 0.8)
     lamp((-2.4, -2.6, 4.2), (0, 0, 0.2), 1.0, 210, (0.88, 0.95, 1.0))
     lamp((2.8, 3.4, 3.0), (0, 0, 0.2), 1.6, 420, (0.6, 0.76, 1.0))
     camera((0, -6.9, 0.9), (0.05, 0, 0.14), lens=80, fstop=1.8, focus=(0, -0.2, 0.2))
@@ -268,7 +275,7 @@ def coin_toss():
     normal = Euler([math.radians(a) for a in turn]).to_matrix() @ Vector((0, 0, 1))
     mirrored(at, normal, 30, (1.9, 0.8), 3.6, (1, 0.9, 0.7), eye)
     die(4, 2, 1, loc=(0.5, 0.3, 0.33), rot=(0, 0, -38), scale=0.66)
-    bokeh(30, 11, (4.5, 1.2, 1.5), (0, 7.5, 1.9), [(1, 0.5, 0.14), (1, 0.66, 0.28), (1, 0.36, 0.08)], 0.06, 9)
+    bokeh(30, 11, (4.5, 1.2, 1.5), (0, 7.5, 1.9), [(1, 0.5, 0.14), (1, 0.66, 0.28), (1, 0.36, 0.08)], 0.06, 0.8)
     room(26, (1, 0.8, 0.52))
     lamp((-3.2, -2.6, 4.0), (0, 0, 0.8), 1.2, 330, (1, 0.84, 0.6))
     lamp((1.6, 3.6, 3.2), (0, 0, 1.0), 1.4, 330, (1, 0.62, 0.26))

@@ -90,7 +90,7 @@ def horseshoe():
     """An iron horseshoe nailed to an old post, points up to hold the luck in."""
     sky((0.92, 0.5, 0.2), (0.12, 0.24, 0.44), 1.0, clouds=((1.0, 0.72, 0.42), 1.9, 0.4), ambient=(0.11, 0.13, 0.18), low=-0.02, high=0.2)
     grid(60, 50, 60, 50, lambda x, y: -1.7 + 0.5 * math.sin(x * 0.18 + 0.7) + 0.35 * math.sin(y * 0.3 + x * 0.1), M.earth((0.1, 0.15, 0.03)), loc=(0, 27, 0))
-    bokeh(26, 5, (7, 6, 0.5), (0, 16, -0.7), [(1, 0.7, 0.3), (0.9, 0.85, 0.4)], 0.07, 1.6)
+    bokeh(26, 5, (7, 6, 0.5), (0, 16, -0.7), [(1, 0.7, 0.3), (0.9, 0.85, 0.4)], 0.07, 0.75)
     grey = M.wood((0.33, 0.2, 0.11), (0.075, 0.04, 0.022), 0.0, along="Z", seed=3, scale=1.0)
     box((1.55, 0.5, 5.2), grey, (0, 0.3, 0), bevel=0.05)
     rng = random.Random(2)

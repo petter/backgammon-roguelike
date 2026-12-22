@@ -18,6 +18,7 @@ sys.path.insert(0, HERE)
 # No compiled copies left lying in the repository.
 sys.dont_write_bytecode = True
 
+import paint
 import press
 import stock
 import studio
@@ -35,7 +36,8 @@ def picture(scene, draft):
     shot = studio.shoot(40 if draft else samples, times)
     if after:
         shot = after(shot)
-    return studio.printed(studio.shrink(studio.develop(shot, **look), times))
+    canvas = paint.painted(studio.develop(shot, **look), times)
+    return studio.printed(studio.shrink(canvas, times))
 
 
 def paper(name, draft):

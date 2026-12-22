@@ -196,8 +196,8 @@ def breeze(points, width, color=(0.92, 1.0, 0.98), strength=1.3, opacity=0.55, s
     return obj
 
 
-def bokeh(count, seed, spread, middle, colors, size=0.05, strength=14):
-    """Far lights, which the lens spreads into soft discs."""
+def bokeh(count, seed, spread, middle, colors, size=0.05, strength=0.8):
+    """Far lights, which the lens spreads into soft discs. Much stronger, and they burn out white."""
     from nodes import glow
 
     mats = [glow("bokeh", c, strength) for c in colors]
