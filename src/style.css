@@ -45,6 +45,22 @@ body:has(#lobby:not([hidden])) #stage {
   display: block;
 }
 
+/* The table does not end at the strips: it runs on out of the lamplight, under the hand. */
+#stage::before,
+#stage::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 56px;
+  background: linear-gradient(#14110f, transparent);
+  pointer-events: none;
+}
+
+#stage::after {
+  inset: auto 0 0;
+  rotate: 180deg;
+}
+
 #hud {
   position: fixed;
   inset: 0;
@@ -280,14 +296,15 @@ kbd {
   margin-left: 0;
 }
 
-/* Held from the far side of the table: the fan opens towards us. */
+/* Held from the far side of the table: the fan opens towards us, out of the lamp's pool. */
 #opponent-hand .card-back {
-  /* Each keeps the light off the one it lies on, to its left. Out here there is not much. */
+  --room: #c4bfb6;
+  --coat: 0.2;
+  /* The lamp is to the left, so a card darkens the one it lies on only along the crease. */
   box-shadow:
     0.003em 0.005em 0.006em #000000d1,
-    -0.03em 0.01em 0.06em #000000b3,
+    -0.004em 0.002em 0.012em #000000b3,
     0.02em 0.04em 0.06em #00000080;
-  filter: brightness(0.76);
   transform: translateY(calc(var(--drop, 0px) * -0.3)) rotate(calc(var(--tilt, 0deg) * -0.9));
   transform-origin: top center;
 }
@@ -297,9 +314,12 @@ kbd {
   /* Letters this small have no contrast to spare for a reflection. */
   --coat: 0.14;
   --linen: 0.05;
-  /* Held, not lying: each keeps the light off the one behind it, most of all close by. */
+  /*
+   * Held together, each on top of the one to its left. The lamp is to the left too, so a card
+   * darkens the one under it only along the crease between them, and throws its shadow away.
+   */
   --lying:
-    0.03em 0.05em 0 #ab9f87, 0 0 0.1em 0.01em #000000cc, -0.14em 0.07em 0.34em 0.03em #000000a6,
+    0.03em 0.05em 0 #ab9f87, 0 0 0.05em 0.015em #000000b3, -0.04em 0.02em 0.1em #00000080,
     0.12em 0.2em 0.4em #00000080;
   /* Held up to be read, never quite square to the window. Any perspective would blur its words. */
   --held-up: translate(var(--shift, 0px), -8px) rotate(calc(var(--tilt, 0deg) * 0.13 - 0.7deg));
@@ -363,7 +383,8 @@ kbd {
 
 /* A card that cannot be played now looks faded, as if set aside; point at it to read it. */
 #hand .card-blocked {
-  filter: sepia(0.18) saturate(0.45) brightness(0.7);
+  --room: #928a7e;
+  filter: saturate(0.6);
   cursor: not-allowed;
 }
 
@@ -603,12 +624,15 @@ kbd {
   display: none;
 }
 
+/* Lifted off the table, and over the card beside it. */
 #offer-cards .card:focus-visible {
+  z-index: 1;
   transform: translateY(-0.5em) rotate(-1deg);
 }
 
 @media (hover: hover) {
   #offer-cards .card:hover {
+    z-index: 1;
     transform: translateY(-0.5em) rotate(-1deg);
   }
 }
