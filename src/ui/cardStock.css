@@ -86,8 +86,8 @@
 }
 
 /*
- * Holographic foil is broken up like thin ice, and every splinter has colours of its own. The whole
- * frame of an Epic card is made of it, not only its lines.
+ * Holographic foil is broken up like thin ice, and flashes where the lamp sweeps over it. The whole
+ * frame of an Epic card is printed on it; the lines that hold the frame are plainer silver.
  */
 .rarity-epic .card-frame::before {
   background-image: url("./stock/linen.webp"), url("./stock/prism.webp");

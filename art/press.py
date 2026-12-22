@@ -179,6 +179,7 @@ def front(rarity):
     elif style.get("foil"):
         # Every other point is foil of the frame's own colour, seen only where light falls on it.
         sheet.stamp(cover(frame) * cover(row + 0.012) * (odd == 1), shine, 0.012)
+    ice = sheet.foil.copy()
 
     def edging(shape, wide=0.1):
         if style.get("foil"):
@@ -211,6 +212,9 @@ def front(rarity):
     else:
         sheet.lay(cover(across), edge, 0.75)
     gem(sheet, tone(style["gem"]), edge, bool(style.get("foil")))
+    if rarity == "epic":
+        # The lines are plain silver, and hold the frame together: they split the light half as much.
+        sheet.turned = 0.5 * np.clip((sheet.foil - ice) / (1 - style["metal"]), 0, 1)
     worn(sheet, seed)
     return sheet
 

@@ -152,32 +152,37 @@ def gleam(samples, scale):
 
 def splinters(h, w, step, rng):
     """
-    Breaks a sheet up like thin ice. Tells for each dot which splinter it is on, how far it is
-    from the middle of that, and how far from the crack; and how many splinters there are.
+    Breaks a sheet up like thin ice, into large splinters and small ones: some middles pull harder
+    than others. Tells for each dot which splinter it is on, how far it is from the middle of that,
+    and how far from the crack; and how many splinters there are.
     """
-    rows, cols = int(h / step) + 4, int(w / step) + 4
-    down, over = (np.mgrid[0:rows, 0:cols] - 1.5 + rng.uniform(-0.48, 0.48, (2, rows, cols))) * step
+    rows, cols = int(h / step) + 6, int(w / step) + 6
+    down, over = (np.mgrid[0:rows, 0:cols] - 2.5 + rng.uniform(-0.48, 0.48, (2, rows, cols))) * step
+    pull = rng.uniform(0, 0.7, (rows, cols)) * step * step
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    which, near, next_near = np.zeros((h, w), dtype=int), np.full((h, w), 1e9), np.full((h, w), 1e9)
-    for a in (-1, 0, 1):
-        for b in (-1, 0, 1):
-            i = np.clip(np.round(y / step + 1.5).astype(int) + a, 0, rows - 1)
-            j = np.clip(np.round(x / step + 1.5).astype(int) + b, 0, cols - 1)
-            far = np.hypot(y - down[i, j], x - over[i, j])
+    which, near, next_near = np.zeros((h, w), dtype=int), np.full((h, w), 1e18), np.full((h, w), 1e18)
+    for a in range(-2, 3):
+        for b in range(-2, 3):
+            i = np.clip(np.round(y / step + 2.5).astype(int) + a, 0, rows - 1)
+            j = np.clip(np.round(x / step + 2.5).astype(int) + b, 0, cols - 1)
+            far = (y - down[i, j]) ** 2 + (x - over[i, j]) ** 2 - pull[i, j]
             next_near = np.where(far < near, near, np.minimum(next_near, far))
             which, near = np.where(far < near, i * cols + j, which), np.minimum(near, far)
-    return which, (y - down.ravel()[which], x - over.ravel()[which]), next_near - near, rows * cols
+    apart = (y - down.ravel()[which], x - over.ravel()[which])
+    return which, apart, (next_near - near) / (2 * step), rows * cols
 
 
 def prism(samples, scale):
     """
-    What holographic foil mirrors. It is broken up like thin ice: every splinter is turned a
-    little its own way, so that it shows another bit of the room than those beside it. Most look
-    past the lamp, and are dark metal, each in a tone of its own. Those that catch it split its
-    light, run through half the colours there are from one side to the other, and pale in the heart
-    of it, though never to white. The threads break all this up a little, as in the other foils.
-    All in one picture, already as dark as foil in shadow. Where the foil is bare the browser shows
-    it twice as bright, so the colours keep to the lower half, or they would wash out.
+    What the holographic foil mirrors that the frame of an Epic card is printed on. It is broken up
+    like thin ice, and every splinter is turned a little its own way. Where the lamp sweeps over
+    them they catch it, one a little before the next, and split its light. The rest look past it,
+    and are dark metal, each in a tone of its own. All of it is seen through violet ink, which lets
+    blue through, and red, but no green: so the colours go from sky blue through violet to rose and
+    back again, slowly, and the same for all the splinters of a place. Any more, and they look like
+    confetti. The threads break it up a little, as in the other foils. All in one picture, already
+    as dark as foil in shadow. Where the foil is bare the browser shows it twice as bright, so the
+    colours keep to the lower half, or they would wash out.
     """
     light = strips(samples, scale).mean(axis=-1).repeat(2, 0).repeat(2, 1)
     h, w = light.shape
@@ -185,10 +190,10 @@ def prism(samples, scale):
     height = weave(h, round(h / w * WIDE * LARGER * 112 / 6.7), np.random.default_rng(11))[:, :w]
     slope = sum(np.roll(height, -1, axis) - np.roll(height, 1, axis) for axis in (0, 1))
     rng = np.random.default_rng(8)
-    which, (dy, dx), crack, count = splinters(h, w, 0.85 * em, rng)
-    aside, hue, bright = rng.normal(0, 1.5 * em, (2, count)), rng.normal(0, 0.22, count), rng.normal(1, 0.1, count)
-    tilt, tone, lone = rng.normal(0, 0.15, count), np.exp(rng.normal(0, 0.55, count)), rng.uniform(0, 1, count) < 0.02
-    tone = np.clip(tone, 0.6, 1.7)
+    which, (dy, dx), crack, count = splinters(h, w, 0.95 * em, rng)
+    aside, hue, bright = rng.normal(0, 0.9 * em, (2, count)), rng.normal(0, 0.1, count), rng.normal(1, 0.08, count)
+    tilt, tone = rng.normal(0, 0.09, count), np.clip(np.exp(rng.normal(0, 0.5, count)), 0.6, 1.7)
+    turn = rng.uniform(0, 2 * math.pi, count)[which]
 
     def smooth(at, low, high):
         at = np.clip((at - low) / (high - low), 0, 1)
@@ -198,16 +203,19 @@ def prism(samples, scale):
     # A splinter is nearly flat, so across it the reflection hardly changes.
     row = np.clip(y - 0.4 * dy + aside[0][which], 0, h - 1).astype(int)
     col = np.clip(x - 0.4 * dx + aside[1][which], 0, w - 1).astype(int)
-    turn = 40 * hue[which]
     across = (dx * np.cos(turn) + dy * np.sin(turn)) / em
-    lit = smooth(light[row, col] + (tilt + 0.5 * lone)[which] + 0.19 * across + 0.08 * slope, 0.36, 0.8)
-    wave = (0.86 * y - 0.5 * x) / em / 9 + hue[which] + 0.8 * across + 0.06 * slope
+    lit = smooth(light[row, col] + tilt[which] + 0.19 * across + 0.08 * slope, 0.3, 0.7)
+    wave = (0.86 * y - 0.5 * x) / em / 8 + hue[which] + 0.35 * across + 0.06 * slope
+    # Round the colour wheel, where red is 0 and 1 and blue two thirds: to either side of violet.
+    wave = 0.745 + 0.22 * np.sin(2 * math.pi * wave)
     colour = np.stack([0.5 + 0.5 * np.cos(2 * math.pi * (wave - k / 3)) for k in range(3)], axis=-1) ** 1.8
     colour = 0.3 + 0.7 * colour / colour.max(axis=-1, keepdims=True)
-    colour += (1 - colour) * 0.3 * smooth(lit[..., 0], 0.8, 1)
-    dark = np.array([0.27, 0.22, 0.38]) * (tone[which] * (1 + 0.5 * slope))[..., None] * (0.8 + 0.4 * colour)
+    # In the heart of the lamp they pale, though never to white.
+    colour += (1 - colour) * 0.5 * smooth(lit[..., 0], 0.8, 1)
+    colour *= (0.95, 0.85, 1)
+    dark = np.array([0.25, 0.19, 0.36]) * (tone[which] * (1 + 0.5 * slope))[..., None] * (0.8 + 0.4 * colour)
     shot = np.clip(dark + (colour - dark) * lit, 0, 1)
-    shot *= (bright[which] * (1 - 0.25 * np.clip(1 - crack / (0.03 * em), 0, 1)))[..., None]
+    shot *= (bright[which] * (1 - 0.35 * np.clip(1 - crack / (0.03 * em), 0, 1)))[..., None]
     return np.clip(0.5 * shot + 0.38 * shot * shot * lit, 0, 1).astype(np.float32)
 
 
