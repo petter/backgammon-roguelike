@@ -198,7 +198,7 @@ def heart(steps=40, width=0.86):
 
 def charm():
     """A four-leaf clover before a full moon."""
-    sky((0.03, 0.1, 0.16), (0.004, 0.014, 0.04), 1.0, clouds=((0.05, 0.13, 0.2), 8.0, 0.42), ambient=(0.035, 0.065, 0.11), low=-0.08, high=0.2)
+    sky((0.010, 0.040, 0.085), (0.002, 0.007, 0.024), 1.0, clouds=((0.022, 0.07, 0.125), 8.0, 0.42), ambient=(0.035, 0.065, 0.11), low=-0.08, high=0.2)
 
     def blade(t):
         near = t.node("ShaderNodeTexCoord").outputs["UV"]
@@ -214,16 +214,16 @@ def charm():
         ragged = t.math("MULTIPLY", t.noise(13, near, detail=4), 0.3)
         band = t.math("ADD", along, t.math("ADD", t.math("MULTIPLY", square, 2.1), ragged))
         pale = t.ramp(band, [(0.5, 0.0), (0.66, 1.0), (0.72, 0.8), (0.9, 0.0)], "EASE")
-        body = t.ramp(t.noise(3, detail=5), [(0.35, (0.012, 0.13, 0.018)), (0.7, (0.04, 0.29, 0.03))])
-        marked = t.mix(t.math("MULTIPLY", pale, 0.2), body, (0.34, 0.6, 0.28))
-        lined = t.mix(t.math("MULTIPLY", vein, 0.42), marked, (0.17, 0.48, 0.1))
+        body = t.ramp(t.noise(3, detail=5), [(0.32, (0.004, 0.062, 0.016)), (0.55, (0.014, 0.15, 0.02)), (0.72, (0.06, 0.27, 0.02))])
+        marked = t.mix(t.math("MULTIPLY", pale, 0.45), body, (0.3, 0.54, 0.22))
+        lined = t.mix(t.math("MULTIPLY", vein, 0.3), marked, (0.16, 0.42, 0.08))
         return {"Base_Color": t.mix(t.math("MULTIPLY", rib, 0.8), lined, (0.42, 0.66, 0.26)),
                 "Normal": t.bump(t.math("ADD", t.math("MULTIPLY", vein, -0.07), t.math("MULTIPLY", rib, -1.0)), 0.25, 0.02)}
 
     def clover_green(name, **finish):
-        return material(name, blade, Subsurface_Weight=0.25, Subsurface_Radius=(0.3, 1.0, 0.12), Subsurface_Scale=0.08, **finish)
+        return material(name, blade, Subsurface_Weight=0.4, Subsurface_Radius=(0.5, 1.0, 0.08), Subsurface_Scale=0.12, **finish)
 
-    green = clover_green("clover", Roughness=0.6, Specular_IOR_Level=0.3)
+    green = clover_green("clover", Roughness=0.42, Specular_IOR_Level=0.4)
     # Those behind are dull: a shine out of focus is only a white patch.
     dull = clover_green("clover behind", Roughness=0.75, Specular_IOR_Level=0.15)
     outline = heart()
@@ -232,7 +232,7 @@ def charm():
         # No two leaves of a clover are quite the same size, nor folded or curled alike.
         rng = random.Random(seed * 7 + 2)
         size, wide = rng.uniform(0.88, 1.06), rng.uniform(1.02, 1.2)
-        fold, curl, twist, wave = rng.uniform(0.2, 0.46), rng.uniform(0.08, 0.34), rng.uniform(-0.22, 0.22), rng.uniform(0, 6)
+        fold, curl, twist, wave = rng.uniform(0.5, 0.74), rng.uniform(0.08, 0.34), rng.uniform(-0.22, 0.22), rng.uniform(0, 6)
 
         def surface(x, y):
             ripple = 0.022 * math.sin(11 * y + 4 * x + wave) * min(1, abs(x) * 3)
@@ -273,18 +273,18 @@ def charm():
         fine = t.ramp(t.noise(6, detail=6, rough=0.7), [(0.3, 0.75), (0.7, 1.0)])
         return t.mix(1.0, t.mix(dark, (0.42, 0.34, 0.24), (1.0, 0.9, 0.66)), fine, "MULTIPLY")
 
-    ball(2.15, glow("moon", seas, 1.25), (0.75, 15, -0.35), detail=6)
+    ball(2.3, glow("moon", seas, 1.75), (0.75, 15, -0.2), detail=6)
     # Wet air round the moon, a shred of cloud across it, and mist lying over the ground.
-    haze((12, 1.5, 7), (0.75, 13.2, -0.3), 0.16, (0.7, 0.85, 1.0), 0.5, 0.2)
+    haze((12, 1.5, 7), (0.75, 13.2, -0.3), 0.10, (0.8, 0.88, 0.9), 0.5, 0.2)
     haze((11, 1.0, 1.5), (1.2, 12.0, -1.1), 0.9, (0.2, 0.34, 0.46), 1.6, 0.46)
     haze((9, 3.0, 1.6), (0, 3.6, -1.35), 1.2, (0.5, 0.72, 0.85), 1.1, 0.42)
     bokeh(26, 3, (3.4, 2.2, 1.3), (0, 4.6, -0.1), [(0.95, 0.9, 0.25), (0.7, 0.95, 0.3)], 0.03, 1.6)
-    lamp((-3.4, -2.0, 3.6), (0, 0, 0.2), 0.5, 300, (0.96, 0.98, 0.94))
-    lamp((1.6, 4.4, 2.6), (0, 0, 0.2), 1.6, 760, (1.0, 0.92, 0.7))
-    lamp((-3.4, 2.6, 1.0), (0, 0, 0), 1.6, 160, (0.45, 0.7, 1.0))
-    lamp((4.2, -3.4, 1.6), (2.4, 1.2, -1.2), 1.4, 60, (0.7, 0.9, 1.0))
+    lamp((-3.6, -1.4, 3.0), (0, 0, 0.2), 0.35, 520, (1.0, 0.93, 0.78))
+    lamp((1.2, 4.4, 2.2), (0, 0, 0.2), 1.3, 800, (1.0, 0.9, 0.62))
+    lamp((-3.4, 2.6, 1.0), (0, 0, 0), 1.6, 70, (0.45, 0.7, 1.0))
+    lamp((4.2, -3.4, 1.6), (2.4, 1.2, -1.2), 1.4, 24, (0.5, 0.75, 1.0))
     camera((0, -6.9, 0.9), (0.05, 0, 0.14), lens=78, fstop=2.0, focus=(0, -0.2, 0.2))
-    return {"bloom": 0.36, "threshold": 0.6}
+    return {"bloom": 0.5, "threshold": 0.56, "contrast": 1.12}
 
 
 def shattered(faces, bone, core, seed, count, burst):
