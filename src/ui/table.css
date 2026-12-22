@@ -42,10 +42,15 @@
 .table-card {
   /*
    * The lamp over the board stands to the left, and its light is thinner out here. The card
-   * lies tight on its rim, which lies on the table.
+   * lies tight on its rim, a slip of coloured card that shows all round it: lit along the
+   * upper left, turned from the light at the lower right, and flat on the table.
    */
+  --rim: calc(var(--table-w, 52px) * 0.042);
   --on-table:
-    0.5px 0.5px 1px 0.5px #000c, 0 0 0 2.5px var(--ring), 3px 1px 1.5px 1px #000b, 5px 2px 5px #0008;
+    0.4px 0.4px 0.8px 0.3px #000c, 0 0 0 calc(var(--rim) - 0.5px) var(--ring),
+    -0.4px -0.4px 0 calc(var(--rim) - 0.4px) color-mix(in srgb, var(--ring), #fff 40%),
+    0.4px 0.4px 0 calc(var(--rim) - 0.4px) color-mix(in srgb, var(--ring), #000 55%),
+    1px 0.6px 0.8px var(--rim) #000c, 2.5px 1.2px 3px var(--rim) #0007;
   --linen: 0;
   position: relative;
   flex: none;

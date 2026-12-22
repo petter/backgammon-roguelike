@@ -3,28 +3,7 @@ import type { Player } from "../core/board.ts";
 import { createCard } from "./card.ts";
 import { el } from "./dom.ts";
 import type { Mark } from "./marks.ts";
-
-export interface Rect {
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-}
-
-/** Where the board is drawn, in client pixels, and whose edge of it is nearest the viewer. */
-export interface TableGeometry {
-  board: Rect;
-  /** The felt the checkers stand on, inside the rails: cards never lie over it. */
-  play: Rect;
-  /** The part of the window the board is drawn in, clear of the HUD. */
-  field: Rect;
-  near: Player;
-  /**
-   * Where the board is seen from: straight above this spot in the window, this many pixels
-   * away, with the table leaning back by this many radians. Cards drawn from there lie on it.
-   */
-  eye: { x: number; y: number; distance: number; lean: number };
-}
+import { placeRow, type TableGeometry } from "./tableLayout.ts";
 
 export interface TableSide {
   player: Player;
@@ -42,68 +21,27 @@ export interface TableView {
   clear: () => void;
 }
 
-/** Room between the cards and the board's edge, and between neighbouring cards. */
-const GAP = 8;
-
-/** The size of a card lying on the table: smaller on a phone, whose board is small too. */
-function cardSize(): { w: number; h: number } {
-  const w = window.innerWidth <= 640 || window.innerHeight <= 500 ? 40 : 52;
-  return { w, h: Math.round(w * 1.413) };
-}
-
 /** How wide a card's face is drawn, in pixels, before it is shrunk whole to lie on the table. */
 const FACE_W = 150;
 
-function setWidth(style: CSSStyleDeclaration, w: number): void {
-  style.setProperty("--table-w", `${w}px`);
-  style.setProperty("--table-k", `${w / FACE_W}`);
-}
-
-/** The smallest a card shrinks to where room is short, as on a short phone. */
-const MIN_H = 20;
-
-/**
- * Where one side's cards lie: above or below the board where the window leaves room
- * there, as on a phone held upright; else in the space to the board's left; else at the
- * board's edge, over its rail but never its felt, shrunk to fit.
- */
-function placeSide(row: HTMLElement, at: TableGeometry, near: boolean): void {
-  const { board, play, field } = at;
-  let { w, h } = cardSize();
-  const style = row.style;
-  style.removeProperty("top");
-  style.removeProperty("bottom");
-  style.removeProperty("width");
-  const roomAbove = board.top - field.top;
-  const roomBelow = field.bottom - board.bottom;
-  const roomLeft = board.left - field.left;
-  // Out to the felt's edge, the rail included, less a little gap on either side.
-  const railRoom = Math.min(play.top - field.top, field.bottom - play.bottom) - 8;
-  const across = Math.max(w, Math.min(board.right, window.innerWidth - GAP) - board.left);
-  setWidth(style, w);
-  if (Math.min(roomAbove, roomBelow) >= h + GAP * 2) {
-    row.dataset.place = "edge";
-    style.left = `${Math.max(GAP, board.left)}px`;
-    style.width = `${across}px`;
-    if (near) style.top = `${board.bottom + GAP}px`;
-    else style.bottom = `${window.innerHeight - board.top + GAP}px`;
-  } else if (roomLeft >= w + GAP * 3) {
-    row.dataset.place = "side";
-    const width = roomLeft - GAP * 3;
-    style.left = `${board.left - GAP * 2 - width}px`;
+/** Lays one side's cards where they belong on the table. */
+function layRow(row: HTMLElement, at: TableGeometry, near: boolean): void {
+  const { style } = row;
+  const size = (card: number, width: number) => {
+    style.setProperty("--table-w", `${card}px`);
+    style.setProperty("--table-k", `${card / FACE_W}`);
     style.width = `${width}px`;
-    if (near) style.bottom = `${window.innerHeight - board.bottom}px`;
-    else style.top = `${board.top}px`;
-  } else {
-    row.dataset.place = "rail";
-    h = Math.max(MIN_H, Math.min(h, railRoom));
-    w = Math.round(h / 1.413);
-    setWidth(style, w);
-    style.left = `${Math.max(GAP, board.left)}px`;
-    style.width = `${across}px`;
-    if (near) style.top = `${play.bottom + 4}px`;
-    else style.bottom = `${window.innerHeight - play.top + 4}px`;
-  }
+  };
+  const { innerWidth: w, innerHeight: h } = window;
+  const spot = placeRow(at, near, { w, h }, (card, width) => {
+    size(card, width);
+    return row.offsetHeight;
+  });
+  row.dataset.place = spot.place;
+  size(spot.card, spot.width);
+  style.left = `${spot.left}px`;
+  style.top = spot.grows === "down" ? `${spot.y}px` : "";
+  style.bottom = spot.grows === "up" ? `${h - spot.y}px` : "";
 }
 
 /** A card on the table: face up, or the back of one. Pressed, it is shown up close. */
@@ -158,7 +96,7 @@ export function createTable(locate: () => TableGeometry | null): TableView {
       if (row.childElementCount === 0) continue;
       const near = player === at.near;
       row.dataset.near = String(near);
-      placeSide(row, at, near);
+      layRow(row, at, near);
     }
   };
 
