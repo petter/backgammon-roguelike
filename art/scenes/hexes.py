@@ -278,47 +278,51 @@ def mesh_path(points, thick, mat):
 
 
 def mirror():
-    """A hand mirror turns a bolt of hexing light back the way it came."""
-    sky((0.2, 0.08, 0.34), (0.018, 0.008, 0.06), 0.9, clouds=((0.05, 0.02, 0.1), 1.5, 0.52), ambient=(0.07, 0.045, 0.13), low=-0.02, high=0.26)
-    grid(40, 30, 200, 150, lambda x, y: 0.05 * math.sin(y * 4 + math.sin(x)) + 0.12 * math.sin(x * 0.6) - 0.05 + 0.1 * max(0, y - 3),
-         M.earth((0.32, 0.17, 0.08), lumps=0.35, scale=4))
-    silver = M.gold((1.0, 0.72, 0.32), 0.18, 0.55)
+    """A hand mirror throws a bolt of hexing light back at the hand that cast it."""
+    sky((0.72, 0.36, 0.5), (0.05, 0.02, 0.13), 0.95, clouds=((0.035, 0.015, 0.075), 3.4, 0.6), ambient=(0.07, 0.05, 0.12), low=-0.05, high=0.24)
+    grid(60, 60, 60, 60, lambda x, y: -2.1 + 0.4 * math.sin(x * 0.2 + 1.4) + 0.25 * math.sin(y * 0.3 + x * 0.12) + 0.03 * max(0, y + 20), M.earth((0.06, 0.045, 0.05)), loc=(0, 26, 0))
+    gilt = M.gold((1.0, 0.72, 0.32), 0.18, 0.55)
     tall, wide = 0.92, 0.7
     parts = []
 
     def oval(k, lift=0.0, n=72):
-        return [(wide * k * math.cos(2 * math.pi * i / n), wide * 0 + lift, tall * k * math.sin(2 * math.pi * i / n)) for i in range(n)]
+        return [(wide * k * math.cos(2 * math.pi * i / n), lift, tall * k * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
-    parts.append(tube(oval(1.0), 0.1, silver, closed=True, sides=8))
-    parts.append(tube(oval(0.885, -0.05), 0.034, silver, closed=True, sides=6))
+    parts.append(tube(oval(1.0), 0.1, gilt, closed=True, sides=8))
+    parts.append(tube(oval(0.885, -0.05), 0.034, gilt, closed=True, sides=6))
     for i in range(44):
         a = 2 * math.pi * i / 44
-        parts.append(ball(0.034, silver, (wide * 1.13 * math.cos(a), -0.03, tall * 1.1 * math.sin(a)), detail=3))
-    glass = material("glass", lambda t: {"Roughness": t.ramp(t.noise(3, detail=6), [(0.45, 0.01), (0.8, 0.12)])},
-                     Base_Color=(0.9, 0.93, 0.97), Metallic=1.0)
+        parts.append(ball(0.034, gilt, (wide * 1.13 * math.cos(a), -0.03, tall * 1.1 * math.sin(a)), detail=3))
+    glass = material("glass", lambda t: {"Roughness": t.ramp(t.noise(3, detail=6), [(0.45, 0.01), (0.8, 0.1)])},
+                     Base_Color=(0.86, 0.9, 0.97), Metallic=1.0)
     parts.append(slab([(x * 0.94, z * 0.94) for x, _, z in oval(0.93)], 0.03, glass, bevel=0.006, rot=(90, 0, 0)))
     parts.append(lathe([(0, -1.55), (0.09, -1.53), (0.15, -1.44), (0.1, -1.36), (0.075, -1.3), (0.1, -1.0), (0.085, -0.5), (0.13, -0.32), (0.09, -0.22), (0.17, -0.1), (0.2, 0.0), (0.1, 0.1), (0, 0.1)],
-                       silver, 48, (0, 0, -tall - 0.05), sharp=60))
+                       gilt, 48, (0, 0, -tall - 0.05), sharp=60))
     for sign in (-1, 1):
         curl = [(sign * x, -0.02, z) for x, z in ((0.06, tall + 0.06), (0.2, tall + 0.2), (0.34, tall + 0.12), (0.26, tall + 0.02), (0.2, tall + 0.09))]
-        parts.append(tube(curl, 0.034, silver, sides=6, taper=lambda t: 1.2 - 0.6 * t))
-    parts.append(ball(0.085, silver, (0, -0.02, tall + 0.2), detail=4))
-    group(parts, (0.3, 0, 1.36), (-7, 6, -22), 0.94)
-    hit = Vector((0.22, -0.16, 1.38))
-    light, rng = glow("bolt", (0.5, 0.16, 1.0), 9), random.Random(21)
-    strike(bolt((-3.0, 0.5, 2.7), hit, rng), 0.026, light, rng, 5)
-    strike(bolt(hit, (-2.9, -0.8, 0.12), rng), 0.023, light, rng, 4)
-    flash = glow("flash", (0.86, 0.7, 1.0), 14)
-    for i in range(12):
-        a = 2 * math.pi * i / 12 + rng.uniform(-0.15, 0.15)
-        far = 0.34 if i % 3 == 0 else rng.uniform(0.12, 0.2)
-        tube([tuple(hit), tuple(hit + Vector((math.cos(a) * far, -0.08, math.sin(a) * far)))], 0.016, flash, taper=lambda t: 1.0 - 0.95 * t, sides=4)
+        parts.append(tube(curl, 0.034, gilt, sides=6, taper=lambda t: 1.2 - 0.6 * t))
+    parts.append(ball(0.085, gilt, (0, -0.02, tall + 0.2), detail=4))
+    # Turned half to the hand and half to us, so that the glass shows us the hand.
+    group(parts, (1.05, 0, 0.22), (-4, 9, -36), 1.34)
+    claw((-2.5, -1.0, 0.0), (62, 0, 168), 1.0, 0.2, 1.7)
+    hit = Vector((0.9, -0.16, 0.42))
+    light, rng = glow("bolt", (0.52, 0.2, 1.0), 9), random.Random(4)
+    strike(bolt((-1.0, -1.15, 0.86), hit, rng, 0.1), 0.03, light, rng, 3)
+    strike(bolt(hit, (-1.5, -1.3, -0.2), rng, 0.13), 0.026, light, rng, 3)
+    ball(0.1, glow("flash", (0.86, 0.72, 1.0), 9), tuple(hit), detail=3)
+    embers = glow("ember", (0.72, 0.4, 1.0), 5), glow("ember", (1.0, 0.72, 0.34), 5)
+    for _ in range(22):
+        fly = Vector((-1, rng.uniform(-0.7, 0.1), rng.uniform(-1.2, 1.2))).normalized()
+        far = 0.2 + 1.2 * rng.random() ** 1.4
+        ball(0.014 * (1.2 - far / 1.9), rng.choice(embers), tuple(hit + fly * far), (3.6, 1, 1), (0, math.degrees(math.atan2(fly.z, -fly.x)), 0), detail=2)
     # Left out of reflections, or the glass shows the lamp itself as a white disc.
-    spark(hit + Vector((-0.12, -0.35, 0)), 26, (0.5, 0.2, 1.0), 0.2).visible_glossy = False
-    lamp((-3.4, -3.4, 4.2), (0.2, 0, 1.1), 1.2, 330, (0.94, 0.84, 1.0))
-    lamp((3.6, 3.0, 3.2), (0.2, 0, 1.1), 1.4, 460, (1, 0.66, 0.4))
-    camera((0, -9.8, 1.9), (-0.26, 0, 1.1), lens=72, fstop=2.2, focus=(0.2, -0.1, 1.2))
-    return {"bloom": 0.55, "threshold": 0.66}
+    spark(hit + Vector((-0.2, -0.4, 0)), 40, (0.55, 0.25, 1.0), 0.2).visible_glossy = False
+    haze((4.2, 3.0, 3.6), (-3.6, 0.6, 0.2), 0.7, (0.36, 0.2, 0.62), 1.7, 0.46, 0.4, 0.2)
+    lamp((-3.0, -3.4, 4.0), (0.8, 0, 0.2), 1.0, 640, (1, 0.86, 0.68))
+    lamp((4.4, 2.6, 3.0), (0.8, 0, 0.2), 1.4, 420, (1, 0.62, 0.36))
+    room(16, (0.95, 0.9, 1.0))
+    camera((0.1, -8.8, 0.35), (0.0, 0, 0.12), lens=62, fstop=2.2, focus=(0.8, -0.3, 0.2))
+    return {"bloom": 0.36, "threshold": 0.7, "vignette": 0.24}
 
 
 SCENES = {

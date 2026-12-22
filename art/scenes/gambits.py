@@ -6,11 +6,11 @@ import random
 import materials as M
 import press
 from mathutils import Vector
-from nature import bokeh, crystal, haze, rock
+from nature import bokeh, breeze, crystal, haze, rock
 from nodes import glow, material
 from pieces import checker, coin, die
 from shapes import ball, bezier, box, fuse, grid, group, lathe, mesh, modify, place, rounded, slab, tube
-from studio import camera, lamp, mirrored, plate, room, sky, spark
+from studio import camera, lamp, mirrored, plate, room, sky, spark, spotlight
 
 
 def coil(mat, turns, radius, height, bar, loc, rot=(0, 0, 0)):
@@ -22,11 +22,14 @@ def coil(mat, turns, radius, height, bar, loc, rot=(0, 0, 0)):
 def counterpunch():
     """A boxing glove springs from a trapdoor and sends a checker flying."""
     sky((0.05, 0.02, 0.012), (0.02, 0.008, 0.006), 0.9, ambient=(0.12, 0.08, 0.055), low=-0.05, high=0.35)
-    bokeh(30, 8, (6.5, 0.8, 1.7), (0.4, 8.6, 2.2), [(1, 0.5, 0.16), (1, 0.68, 0.3), (0.9, 0.3, 0.1)], 0.09, 0.8)
+    # A panelled wall, out of focus, with the light of a lamp on it right behind the blow.
+    for i in range(12):
+        box((1.36, 0.3, 7), M.wood((0.26, 0.12, 0.055), (0.07, 0.03, 0.014), 0.1, along="Z", seed=i), (i * 1.42 - 7.4, 9.6, 2.4), bevel=0.05)
+    spotlight((2.6, 3.0, 5.2), (1.5, 9.6, 3.2), 5200, 46, 1.0, (1, 0.62, 0.26), 0.3)
     green, walnut = M.felt((0.016, 0.1, 0.055)), M.wood((0.3, 0.13, 0.05), (0.08, 0.03, 0.012), 0.35)
     for x, y, w, d in ((-6.2, 0, 10.6, 18), (4.9, 0, 9.2, 18), (-0.3, 4.9, 1.24, 8.2), (-0.3, -5.6, 1.24, 9.4)):
         box((w, d, 0.4), green, (x, y, -0.2), bevel=0)
-    box((30, 0.6, 1.0), walnut, (0, 6.2, 0.2), bevel=0.06)
+    box((30, 0.6, 1.0), M.wood((0.3, 0.13, 0.05), (0.08, 0.03, 0.012), 0.0), (0, 6.2, 0.2), bevel=0.06)
     pit = material("pit", Base_Color=(0.012, 0.008, 0.006), Roughness=1.0)
     box((1.4, 1.8, 0.1), pit, (-0.3, -0.05, -0.9), bevel=0)
     for x, y, w, d in ((-0.96, -0.05, 0.12, 1.66), (0.36, -0.05, 0.12, 1.66), (-0.3, 0.76, 1.44, 0.12), (-0.3, -0.86, 1.44, 0.12)):
@@ -49,20 +52,26 @@ def counterpunch():
     plate = lathe([(0, -0.12), (0.33, -0.12), (0.33, -0.06), (0, -0.06)], metal, sharp=30)
     group([glove, band, welt, plate, *laces], base + lean * 1.42, (0, tilt, 8), 0.98)
     checker(True, (1.32, 0.1, 1.86), (58, 40, 0), 0.72)
-    flash = glow("flash", (1.0, 0.72, 0.3), 5)
+    # Where they meet: dust thrown off, chips of brass and of wood, and light behind it all. The
+    # chips fly behind glove and checker: before them they look like something painted on.
     hit = Vector((0.72, -0.15, 1.52))
     rng = random.Random(6)
-    for i in range(13):
-        a = 2 * math.pi * i / 13 + rng.uniform(-0.12, 0.12)
-        near, far = rng.uniform(0.42, 0.55), rng.uniform(0.72, 1.05)
-        d = Vector((math.cos(a), 0.55, math.sin(a)))
-        tube([tuple(hit + d * near), tuple(hit + d * (near + far) / 2), tuple(hit + d * far)], 0.022, flash, taper=lambda t: 1.0 - 0.9 * t, sides=4)
-    spark(hit + Vector((0, 0.3, 0)), 34, (1, 0.66, 0.3), 0.2)
-    checker(False, (2.12, 0.4, 0.17), (0, 0, 0), 0.62)
+    chips = M.gold((1.0, 0.7, 0.28), 0.3, 0.3), M.wood((0.62, 0.34, 0.14), (0.2, 0.09, 0.03), 0.2)
+    for i in range(54):
+        a = rng.uniform(0, 2 * math.pi)
+        way = Vector((math.cos(a) + 0.1, 0, math.sin(a) + 0.15)) * rng.uniform(0.65, 1.7)
+        turn = [rng.uniform(0, 360) for _ in range(3)]
+        rock(rng.uniform(0.02, 0.055), chips[i % 2], i, tuple(hit + way + Vector((0, rng.uniform(0.6, 1.1), 0))), turn, (2.1, 0.8, 0.45), detail=1)
+    haze((3.0, 1.6, 2.8), tuple(hit + Vector((0.1, 1.1, 0.1))), 1.2, (0.95, 0.66, 0.4), 2.0, 0.4, 0.3, 0.8)
+    for seed, points in ((3, [(-0.55, -0.3, 0.5), (-0.4, -0.35, 1.0), (-0.1, -0.35, 1.5), (0.2, -0.3, 1.95)]), (9, [(0.45, -0.4, 0.35), (0.72, -0.4, 0.7), (0.95, -0.4, 1.0), (1.2, -0.35, 1.25)])):
+        breeze(points, 0.4, (1.0, 0.86, 0.66), 1.0, 0.7, seed, face=(0, -1, 0.1))
+    spark(hit + Vector((0.05, 0.7, 0.1)), 60, (1, 0.62, 0.26), 0.25)
+    checker(False, (2.35, 2.6, 0.17), (0, 0, 0), 0.62)
+    checker(False, (2.38, 2.62, 0.43), (0, 0, 0), 0.62)
     lamp((-3.6, -3.2, 4.4), (0, 0, 0.9), 1.3, 520, (1, 0.9, 0.74))
     lamp((3.6, 3.4, 3.0), (0, 0, 1.0), 1.6, 620, (1, 0.6, 0.3))
     room(24, (1, 0.88, 0.72))
-    camera((0, -10.4, 2.9), (0.2, 0, 1.06), lens=74, fstop=2.0, focus=(0.1, -0.5, 1.1))
+    camera((0, -10.4, 2.9), (0.3, 0, 1.12), lens=84, fstop=2.0, focus=(0.1, -0.5, 1.1))
     return {"bloom": 0.24, "threshold": 0.74}
 
 

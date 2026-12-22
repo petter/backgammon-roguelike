@@ -39,8 +39,18 @@ def castle(mat, loc, scale):
 
 def shield():
     """A steel shield planted before a lone checker: arrows have struck it, and none got past."""
-    sky((1.0, 0.62, 0.28), (0.03, 0.1, 0.15), 1.0, clouds=((0.05, 0.1, 0.14), 7.0, 0.52), ambient=(0.1, 0.13, 0.16), low=0.02, high=0.13)
-    meadow(3, keep=lambda x, y: y > -2.2)
+    sky((1.0, 0.56, 0.24), (0.04, 0.08, 0.13), 1.0, clouds=((0.06, 0.06, 0.09), 5.0, 0.6), ambient=(0.1, 0.13, 0.16), low=0.02, high=0.15)
+    meadow(3, 15000, keep=lambda x, y: y > -2.2)
+    # Rank grass in tufts, thickest about the foot of the shield, and flowers in it.
+    rng = random.Random(7)
+    long_grass, straw = plant((0.045, 0.14, 0.02), (0.2, 0.36, 0.05)), plant((0.3, 0.26, 0.07), (0.6, 0.5, 0.16))
+    spots = [(-0.55, -0.42), (-0.1, -0.5), (0.3, -0.2), (1.0, 0.1), (1.75, 0.5), (-1.7, -0.6), (-2.6, 0.4), (2.7, -0.5), (0.9, -1.3), (-1.0, -1.7), (2.2, -1.6), (-2.7, -1.4), (3.2, 1.2), (-3.4, 1.6)]
+    for i, (x, y) in enumerate(spots):
+        blades(130, (0.22, 0.16), rng.uniform(0.42, 0.62), straw if i % 4 == 2 else long_grass, 20 + i, 0.014, lean=0.8, loc=(x, y, -0.02))
+    petals = [material("petal", Base_Color=c, Roughness=0.7) for c in ((0.82, 0.78, 0.66), (0.85, 0.5, 0.06), (0.5, 0.08, 0.07))]
+    for i in range(46):
+        x, y = rng.uniform(-3.6, 3.6), rng.uniform(-2.0, 2.6)
+        ball(rng.uniform(0.02, 0.036), petals[i % 3], (x, y, rng.uniform(0.2, 0.36)), (1, 1, 0.6), detail=2)
     tall, wide = 2.0, 0.86
 
     def reach(v):
@@ -90,7 +100,10 @@ def shield():
     group(parts, stand, lean)
     for s, v, way, long in ((-0.52, 0.25, (-0.75, -0.62, 0.62), 1.35), (-0.4, 0.66, (-0.85, -0.5, 0.42), 1.25), (0.58, 0.24, (0.62, -0.55, 0.8), 1.2)):
         arrow(stand + turned(lean) @ Vector(skin(s, v)), way, long)
-    checker(False, (1.32, 0.95, 0.42), (74, 0, -16), 0.62)
+    # Those that fell short.
+    for x, y, way, long in ((1.42, -0.9, (0.2, -0.3, 0.9), 0.8), (-1.5, -0.9, (-0.32, -0.2, 0.9), 0.72)):
+        arrow(Vector((x, y, 0.0)), way, long)
+    checker(False, (0.98, 0.7, 0.5), (72, 0, 14), 0.66)
     castle(material("far stone", Base_Color=(0.07, 0.08, 0.1), Roughness=1.0), (4.6, 26, 1.0), 1.15)
     haze((22, 6, 3.4), (0, 15, 0.6), 0.5, (1, 0.7, 0.48), 0.5, 0.25)
     eye = (0, -8.8, 1.35)
