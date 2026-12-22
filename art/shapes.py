@@ -206,31 +206,6 @@ def fuse(parts, mat, voxel=0.03, rounds=8):
     return obj
 
 
-def melded(a, b, reach):
-    """Two fields of distances run together as drops do, filling in where both are within `reach`."""
-    near = ((b - a) / reach / 2 + 0.5).clip(0, 1)
-    return b + (a - b) * near - reach * near * (1 - near)
-
-
-def liquid(distance, low, high, step, mat):
-    """
-    The skin of a liquid. `distance(x, y, z)` tells for every spot in the box from `low` to
-    `high` how far it is from the surface, less than nought inside.
-    """
-    import numpy as np
-    import openvdb
-
-    axes = [np.arange(a, b, step, dtype=np.float32) for a, b in zip(low, high)]
-    field = distance(*np.meshgrid(*axes, indexing="ij"))
-    volume = openvdb.FloatGrid(3 * step)
-    volume.copyFromArray(np.clip(field, -3 * step, 3 * step).astype(np.float32))
-    verts, faces = volume.convertToQuads()
-    obj = mesh("liquid", verts * step + np.array(low), faces.tolist(), mat)
-    modify(obj, "SMOOTH", factor=0.5, iterations=8)
-    bake(obj).data.shade_smooth()
-    return obj
-
-
 def cut(obj, tools, take_material=True):
     """Carves the tools out of the object; the cut faces show the tools' own material."""
     form = bmesh.new()

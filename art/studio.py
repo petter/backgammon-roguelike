@@ -6,9 +6,10 @@ import tempfile
 
 import bpy
 import numpy as np
-from mathutils import Vector
-from nodes import Tree
+from mathutils import Quaternion, Vector
+from nodes import Tree, glow
 from press import ART, LEFT, RIGHT, TALL, WIDE
+from shapes import grid
 
 # The picture window on a card is this shape. See `.card-art` in src/ui/card.css.
 WIDTH, HEIGHT = 624, 384
@@ -48,12 +49,13 @@ def plain(curve="Standard"):
     look.look = "None"
 
 
-def sky(horizon, zenith, strength=1.0, clouds=None, ambient=None, low=0.0, high=0.45, stars=0.0, axis=(0, 0, 1)):
+def sky(horizon, zenith, strength=1.0, clouds=None, ambient=None, low=0.0, high=0.45, stars=0.0, axis=(0, 0, 1), dull=True):
     """
     The backdrop, and the light it sheds. `clouds` is (colour, scale, cover); `ambient`
     replaces the light it sheds, where a picture wants a bright sky and a dark subject. It may
     also be a list of (place, colour) from 0 to 1 along `axis`, a room for metal to mirror that
-    is dark on one side and bright on the other.
+    is dark on one side and bright on the other. Without `dull` it is only mirrored, and lights
+    nothing that does not shine.
     """
     tree = Tree(bpy.context.scene.world.node_tree)
     out = next(n for n in tree.tree.nodes if n.type == "OUTPUT_WORLD")
@@ -77,6 +79,7 @@ def sky(horizon, zenith, strength=1.0, clouds=None, ambient=None, low=0.0, high=
         eye = tree.node("ShaderNodeLightPath").outputs["Is Camera Ray"]
         seen = tree.node("ShaderNodeMixShader", {0: eye, 1: shed, 2: seen}).outputs[0]
     tree.tree.links.new(seen, out.inputs[0])
+    bpy.context.scene.world.cycles_visibility.diffuse = dull
 
 
 def lamp(loc, at, size, power, color=(1, 1, 1), seen=False):
@@ -96,25 +99,51 @@ def lamp(loc, at, size, power, color=(1, 1, 1), seen=False):
     return obj
 
 
+def spotlight(loc, at, power, cone, edge=0.3, color=(1, 1, 1), radius=0.05):
+    """A lamp in a hood: a round pool of light, `cone` degrees wide, that fades towards its edge."""
+    data = bpy.data.lights.new("spotlight", "SPOT")
+    data.energy, data.color = power, color
+    data.spot_size, data.spot_blend = math.radians(cone), edge
+    data.shadow_soft_size = radius
+    obj = bpy.data.objects.new("spotlight", data)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.location = loc
+    obj.rotation_euler = (Vector(at) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    return obj
+
+
+def shown(at, normal, far, eye):
+    """The spot that a flat shiny face shows to the camera, `far` from it, and which way that lies."""
+    at, normal, eye = Vector(at), Vector(normal).normalized(), Vector(eye)
+    seen = (at - eye).normalized()
+    away = seen - 2 * seen.dot(normal) * normal
+    return at + away * far, away
+
+
 def mirrored(at, normal, power, size=1.6, far=4.0, color=(1, 1, 1), eye=None):
     """
     A soft box put exactly where a flat shiny face shows it to the camera. Metal is only as
     bright as what it reflects, so a coin or a blade needs one of its own. `eye` is where the
     camera will stand.
     """
-    at, normal, eye = Vector(at), Vector(normal).normalized(), Vector(eye)
-    seen = (at - eye).normalized()
-    away = seen - 2 * seen.dot(normal) * normal
-    return lamp(at + away * far, at, size, power, color)
+    return lamp(shown(at, normal, far, eye)[0], at, size, power, color)
 
 
-def reserve(lamps, thing):
-    """Keeps lamps to one thing and its parts: nothing else is lit by them, or mirrors them."""
-    own = bpy.data.collections.new("own")
-    for part in (thing, *thing.children):
-        own.objects.link(part)
-    for one in lamps:
-        one.light_linking.receiver_collection = own
+def sheen(at, normal, shades, turn, eye, far=3.4, size=3.0):
+    """
+    The gleam that runs across polished metal: a board that goes from shade to shade, put where a
+    flat face shows it to the camera. Nothing else sees it. Each shade is (place from 0 to 1,
+    colour, strength), and `turn` is which way across the face they run.
+    """
+    spot, away = shown(at, normal, far, eye)
+    most = max(strength for *_, strength in shades)
+    stops = [(place, tuple(c * strength / most for c in color)) for place, color, strength in shades]
+    lit = glow("sheen", lambda t: t.ramp(t.math("MULTIPLY_ADD", t.axis("X"), 1 / size, 0.5), stops, "EASE"), most)
+    board = grid(size, size, 1, 1, lambda x, y: 0, lit, spot)
+    board.rotation_mode = "QUATERNION"
+    board.rotation_quaternion = Quaternion(-away, math.radians(turn)) @ (-away).to_track_quat("Z", "Y")
+    board.visible_camera = board.visible_diffuse = board.visible_shadow = False
+    return board
 
 
 def room(power=30, color=(1, 0.9, 0.78), far=6.0, count=5, start=20, height=2.4, size=(0.7, 4.0)):

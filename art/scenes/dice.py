@@ -5,53 +5,51 @@ import random
 
 import materials as M
 from mathutils import Euler, Vector
-from nature import bokeh, breeze, leaf, plant, rock, scatter, splash
+from nature import bokeh, breeze, leaf, plant, rock, scatter
 from nodes import glow, material
-from pieces import coin, die
-from shapes import ball, bezier, box, cut, grid, group, lathe, mesh, place, slab, tube
-from studio import camera, glint, lamp, mirrored, plain, reserve, room, sky, spark
+from pieces import coin, cushion, die
+from shapes import ball, box, cut, grid, group, lathe, mesh, place, slab, tube
+from studio import camera, glint, lamp, mirrored, plain, room, sheen, sky, spotlight
 
 
 def loaded():
-    """A die of solid gold bursting out of a pool of the molten metal, with a crown of it thrown up round."""
+    """A die of solid gold on a cushion of crimson velvet, like a crown jewel."""
     plain("Khronos PBR Neutral")
-    # Gold has only the colour of what it mirrors: black behind, for the pool to fade into, and a
-    # golden room above and before it. One gives way to the other abruptly: every shade between is brown.
-    sky((0.004, 0.003, 0.002), (0.004, 0.003, 0.002), axis=(0, -0.15, 1),
-        ambient=[(0.6, (0.004, 0.003, 0.002)), (0.64, (0.85, 0.635, 0.115)), (0.8, (1.15, 0.885, 0.22)), (1.0, (1.5, 1.21, 0.58))])
-    tone, six = (1.0, 0.80, 0.16), {side: 6 for side in ("top", "front", "right", "bottom", "back", "left")}
-    molten = material("molten", Base_Color=tone, Metallic=1.0, Roughness=0.04)
-    enamel = material("enamel", Base_Color=(0.001, 0.001, 0.003), Roughness=0.16, Specular_IOR_Level=0.05)
-    at, turn, eye = Vector((0.02, 0, 1.46)), (0, 33, -34.5), (0, -9.6, 2.95)
-    # Satin, to look solid beside the liquid.
-    cube = die(6, 6, 6, M.gold(tone, rough=0.16, worn=0.05), enamel, loc=at, rot=turn, scale=1.19, faces=six, collar=molten)
+    # Gold has only the colour of what it mirrors, so it stands in a golden room that nothing else sees.
+    sky((0.02, 0.002, 0.004), (0.004, 0.001, 0.001), low=-0.25, high=0.35, dull=False, axis=(-0.35, -0.2, 1), ambient=[
+        (0.0, (0.55, 0.33, 0.05)), (0.4, (0.78, 0.53, 0.12)), (0.6, (0.98, 0.76, 0.27)), (0.8, (1.35, 1.12, 0.55)), (1.0, (2.0, 1.8, 1.15))])
+    metal = material("gold", Base_Color=(1.0, 0.71, 0.14), Metallic=1.0, Roughness=0.05)
+    enamel = material("enamel", Base_Color=(0.001, 0.001, 0.002), Roughness=0.08, Specular_IOR_Level=0.1)
+    # On one corner, as only a die with a weight in it will stand.
+    at, turn, eye = Vector((0, 0, 0.975)), (37.84, -34.11, -76.92), (0, -9.2, 2.75)
+    six = {side: 6 for side in ("top", "front", "right", "bottom", "back", "left")}
+    die(6, 6, 6, metal, enamel, loc=at, rot=turn, faces=six, collar=metal)
+    # Across each face we see, light climbs slowly to white and drops off sharply, as from a window.
+    white, pale, amber = (1, 0.97, 0.84), (1, 0.79, 0.34), (1, 0.55, 0.12)
+    broad = [(0.22, amber, 0.8), (0.42, pale, 1.1), (0.54, white, 2.5), (0.56, white, 2.5), (0.585, amber, 0.72), (0.8, pale, 1.15)]
+    slim = [(0.3, amber, 0.7), (0.44, pale, 0.95), (0.57, white, 2.3), (0.61, white, 2.3), (0.635, amber, 0.68), (0.8, pale, 1.1)]
     spin = Euler([math.radians(a) for a in turn]).to_matrix()
-    fingers = [(6, 0.8, 0.78, 0.15), (40, 1.02, 0.66, 0.12), (141, 1.14, 0.72, 0.135), (175, 0.92, 0.8, 0.18),
-               (213, 0.46, 0.52, 0.13), (254, 0.28, 0.32, 0.11), (312, 0.44, 0.44, 0.14)]
-    # The strand wraps the round of the lowest corner.
-    splash(molten, fingers, at + spin @ Vector((0.4, -0.4, -0.4)) * 1.19)
-    for x, y, z, size in ((-1.5, 0.2, 1.74, 0.15), (-1.3, 0, 2.08, 0.05), (-1.66, 0, 1.5, 0.045), (1.34, 0.2, 1.68, 0.07), (1.58, 0.2, 1.98, 0.125)):
-        ball(size, molten, (x, y, z), (1, 1, 1.16), (0, math.degrees(math.atan2(x, z)), 0), detail=5)
-    # Sparks thrown out to both sides, behind the die so that none crosses it.
-    rng = random.Random(9)
-    hot = [glow("spark", (1.0, 0.62, 0.1), 1.5), glow("spark", (1.0, 0.45, 0.04), 1.1)]
-    for i in range(16):
-        a, far = math.radians(rng.uniform(8, 64)), rng.uniform(1.2, 2.3)
-        x, z = math.cos(a) * far * (-1) ** i, math.sin(a) * far * 0.95
-        ball(rng.choice([0.008, 0.011, 0.011, 0.017]), hot[i % 3 == 0], (x, rng.uniform(0.6, 2.0), 0.62 + z),
-             (1, 1, rng.uniform(1, 2.6)), (0, math.degrees(math.atan2(x, z)), 0), detail=2)
-    # Each face of the die has a light of its own, and so has its underside, which the crown mirrors.
-    boxes = [mirrored(at, spin @ Vector(normal), power, size, far, (1, 0.82, 0.5), eye)
-             for normal, power, size, far in (((-0.06, -1, 0.1), 16, (2.0, 2.4), 3.8), ((0.03, -1, 0), 5, (0.3, 4.0), 3.6),
-                                              ((1, 0, 0.1), 1.3, (1.2, 1.2), 1.1), ((-0.1, 0, 1), 24, (2.6, 2.2), 3.8))]
-    reserve([*boxes, lamp((-0.8, 0.24, 0.54), at + spin @ Vector((0, 0, -0.6)), 0.95, 2.4, (0.8, 1, 0.85))], cube)
-    lamp((-3.4, -3.6, 5.2), (0, 0, 0.8), 3.4, 210, (1, 0.93, 0.8))
-    # Edges of light, without which the drops look cut in half.
-    for x in (-4.6, 4.6):
-        lamp((x, 3.4, 2.6), (0, 0, 0.8), (1.4, 3.4), 13, (1, 0.78, 0.36))
-    camera(eye, (0, 0, 1.08), lens=84, fstop=1.2, focus=(0, -0.6, 1.25))
-    shine = [(0.578, 0.335, 0.09), (0.133, 0.213, 0.055), (0.868, 0.578, 0.05)]
-    return {"after": lambda a: glint(a, shine), "bloom": 0.4, "threshold": 0.72, "whole": True, "contrast": 1.18, "vignette": 0.12, "saturation": 1.12}
+    for normal, shades, lean in (((1, 0, 0), broad, 62), ((0, -1, 0), slim, -40), ((0, 0, -1), slim, 80)):
+        out = spin @ Vector(normal)
+        sheen(at + out * 0.5, out, shades, lean, eye)
+    silk = material("silk", Base_Color=(0.95, 0.52, 0.07), Metallic=0.75, Roughness=0.42)
+    pillow = place(cushion(M.cloth((0.42, 0.006, 0.022), gloss=0.05), silk), rot=(0, 0, 9))
+    curtain = grid(16, 7, 260, 4, lambda x, y: 0.34 * math.sin(x * 2.3 + 0.5 * math.sin(x * 0.9)) + 0.1 * math.sin(x * 5.1 + 1),
+                   M.cloth((0.16, 0.003, 0.01), gloss=0), (0, 3.4, 1.6), (90, 0, 0))
+    table = grid(18, 12, 1, 1, lambda x, y: 0, M.cloth((0.07, 0.002, 0.004), 0.3, gloss=0), (0, 0, -0.5))
+    lamps = [spotlight((-2.7, 0.8, 7.0), (0, 0.05, 0.4), 5200, 19, color=(1, 0.94, 0.8)),
+             # A pool of light on the curtain, for the die to stand out against.
+             spotlight((-1.9, 0.9, 4.2), (0.1, 3.4, 0.9), 900, 46, 1.0, (1, 0.8, 0.7), 0.1),
+             lamp((-3.4, -4.2, 5.0), (0, 0, 0.2), 2.4, 170, (1, 0.94, 0.82)),
+             lamp((4.4, 3.0, 2.6), (0, 0, 0.2), (1.2, 3), 190, (1, 0.66, 0.5)),
+             lamp((-4.2, 3.6, 2.2), (0, 0, 0.2), (1.2, 3), 130, (1, 0.5, 0.4))]
+    # Red mirrored in the gold would turn it to copper.
+    for thing in (pillow, *pillow.children_recursive, curtain, table, *lamps):
+        thing.visible_glossy = False
+    camera(eye, (0, 0, 0.66), lens=80, fstop=2.0, focus=(0, -0.4, 1.0))
+    # The star is in the die's nearest corner.
+    return {"after": lambda a: glint(a, [(0.517, 0.565, 0.13)]), "bloom": 0.34, "threshold": 0.8, "whole": True,
+            "contrast": 1.14, "vignette": 0.12, "saturation": 1.15}
 
 
 def reroll():

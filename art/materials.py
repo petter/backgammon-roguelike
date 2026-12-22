@@ -140,7 +140,7 @@ def felt(color=(0.012, 0.09, 0.045), nap=1.0):
                     Sheen_Tint=tuple(min(1, c * 5 + 0.1) for c in color))
 
 
-def cloth(color, sheen=1.0, folds=0.0):
+def cloth(color, sheen=1.0, folds=0.0, gloss=0.5):
     def build(t):
         weave = t.noise(90, detail=3)
         return {
@@ -148,7 +148,7 @@ def cloth(color, sheen=1.0, folds=0.0):
             "Normal": t.bump(weave, 0.3, 0.02),
         }
 
-    return material("cloth", build, Roughness=0.85, Sheen_Weight=sheen, Sheen_Roughness=0.35,
+    return material("cloth", build, Roughness=0.85, Specular_IOR_Level=gloss, Sheen_Weight=sheen, Sheen_Roughness=0.35,
                     Sheen_Tint=tuple(min(1, c * 2.4 + 0.12) for c in color))
 
 

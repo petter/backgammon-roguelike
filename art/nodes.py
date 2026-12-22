@@ -120,11 +120,14 @@ def material(name, build=None, displace=False, **inputs):
 
 
 def glow(name, color, strength=5.0):
-    """A thing that gives off light and has no surface to speak of."""
+    """
+    A thing that gives off light and has no surface to speak of. The colour may be a function
+    that is given the tree, for one that is not the same all over.
+    """
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     tree = Tree(mat.node_tree)
     out = next(n for n in mat.node_tree.nodes if n.type == "OUTPUT_MATERIAL")
-    light = tree.node("ShaderNodeEmission", {"Color": color, "Strength": strength})
+    light = tree.node("ShaderNodeEmission", {"Color": color(tree) if callable(color) else color, "Strength": strength})
     mat.node_tree.links.new(light.outputs[0], out.inputs[0])
     return mat

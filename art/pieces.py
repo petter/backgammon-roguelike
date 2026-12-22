@@ -1,10 +1,11 @@
-"""The game's own pieces, modelled as the board shows them: dice, checkers, coins, chains."""
+"""The game's own pieces, modelled as the board shows them: dice, checkers, coins, chains, a cushion."""
 
 import math
+import random
 
 import materials as M
 from nodes import material
-from shapes import ball, box, cut, lathe, look, place, slab, smooth, tube
+from shapes import ball, box, cut, lathe, look, mesh, place, slab, smooth, tube
 
 # Pips on a 3 by 3 grid, per face value.
 PIPS = {
@@ -185,3 +186,47 @@ def chain(path, mat, length=0.36, width=0.24, bar=0.055, roll=0.0):
         ring.matrix_world = Matrix.Translation(at) @ turn @ spin
         links.append(ring)
     return links
+
+
+def tassel(mat, loc=(0, 0, 0), way=(0, 0, 1), long=0.42):
+    """A knot with a skirt of threads. `way` is where the cord it hangs from comes in."""
+    knot = lathe([(0, 0.12), (0.05, 0.11), (0.085, 0.05), (0.055, 0), (0.08, -0.02), (0.075, -0.05), (0, -0.06)], mat, 32)
+    rng = random.Random(2)
+    for _ in range(60):
+        a, far = rng.uniform(0, 2 * math.pi), 0.07 * math.sqrt(rng.random())
+        x, y = far * math.cos(a), far * math.sin(a)
+        path = [(x * 0.8, y * 0.8, -0.05), (x * 1.3, y * 1.3, -0.2), (x * 1.55, y * 1.55, -long * rng.uniform(0.92, 1))]
+        tube(path, 0.009, mat, sides=5).parent = knot
+    return place(knot, loc, look(way))
+
+
+def cushion(mat, cord, half=1.2, high=0.44, dent=0.3, n=120):
+    """A square cushion edged with rope, a tassel at each corner, and pressed in where something heavy stands."""
+
+    def at(u, v, side):
+        # Drawn out at the corners.
+        x, y = u * half * (1 - 0.1 * (1 - v * v) * u**4), v * half * (1 - 0.1 * (1 - u * u) * v**4)
+        z = high * math.sqrt(max(0, 1 - abs(u) ** 3.2) * max(0, 1 - abs(v) ** 3.2))
+        # Puckers run in from the seam, and creases out from the dent.
+        along, inward = (u, abs(v)) if abs(v) > abs(u) else (v, abs(u))
+        z += 0.022 * math.sin(along * 34 + 2 * math.sin(along * 7)) * math.exp(-(((inward - 0.86) / 0.1) ** 2))
+        if side > 0:
+            far, turn = math.hypot(x, y), math.atan2(y, x)
+            z += 0.03 * math.sin(turn * 7 + 1.3 * math.sin(turn * 2)) * math.exp(-(((far - 0.5) / 0.26) ** 2))
+            z -= dent * math.exp(-((far / 0.42) ** 2))
+        return x, y, side * z
+
+    verts, faces = [], []
+    for side in (1, -1):
+        start, spots = len(verts), [i / n * 2 - 1 for i in range(n + 1)]
+        verts += [at(u, v, side) for u in spots for v in spots]
+        for a in (start + i * (n + 1) + j for i in range(n) for j in range(n)):
+            faces.append((a, a + n + 1, a + n + 2, a + 1)[::side])
+    body = mesh("cushion", verts, faces, mat)
+    body.data.shade_smooth()
+    run = [k / 20 - 1 for k in range(40)]
+    seam = [*((s, -1) for s in run), *((1, s) for s in run), *((-s, 1) for s in run), *((-1, -s) for s in run), (-1, -1)]
+    tassels = [tassel(cord, (u * half, v * half, -0.05), (-u * 0.45, -v * 0.45, 1)) for u in (-1, 1) for v in (-1, 1)]
+    for part in (*rope([at(u, v, 0) for u, v in seam], cord, 0.045), *tassels):
+        part.parent = body
+    return body
