@@ -126,12 +126,14 @@
 }
 
 /*
- * Held up in the room, a card is nearly as light as the checkers under the lamp. It is so far
- * over the table that its shadow falls well clear of it there, wide and pale.
+ * Held up beside the lamp's own circle, a card is a little dimmer than the checkers in it. Its
+ * shadow falls on the table some way under it: to the side, soft, and wider still further out.
  */
 .card:is(.reveal-face, .table-zoom-card > *) {
-  --room: #e7ddcb;
-  --lifted: 0.04em 0.06em 0 var(--edge), 3em 1.2em 2.8em -0.4em #00000094;
+  --room: #d8cebb;
+  --lifted:
+    0.04em 0.06em 0 var(--edge), 1.1em 0.55em 1.2em -0.15em #0000008f,
+    2.8em 1.15em 2.6em -0.4em #00000085;
 }
 
 /*
