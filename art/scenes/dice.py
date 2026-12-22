@@ -3,9 +3,10 @@
 import math
 import random
 
+import bpy
 import materials as M
 from mathutils import Euler, Vector
-from nature import bokeh, breeze, leaf, plant, rock, scatter
+from nature import bokeh, breeze, haze, leaf, plant, rock, scatter
 from nodes import glow, material
 from pieces import coin, cushion, die
 from shapes import ball, box, cut, grid, group, lathe, mesh, place, slab, tube
@@ -154,8 +155,8 @@ def heart(steps=40, width=0.86):
 
 
 def charm():
-    """A four-leaf clover, wet with dew, in moonlight."""
-    sky((0.014, 0.05, 0.15), (0.002, 0.006, 0.028), 1.0, ambient=(0.025, 0.045, 0.09), low=-0.1, high=0.35)
+    """A four-leaf clover, wet with dew, before a full moon."""
+    sky((0.03, 0.1, 0.16), (0.004, 0.014, 0.04), 1.0, clouds=((0.05, 0.13, 0.2), 8.0, 0.42), ambient=(0.035, 0.065, 0.11), low=-0.08, high=0.2)
 
     def blade(t):
         near = t.node("ShaderNodeTexCoord").outputs["UV"]
@@ -173,7 +174,7 @@ def charm():
         pale = t.ramp(band, [(0.46, 0.0), (0.6, 1.0), (0.66, 0.8), (0.8, 0.0)], "EASE")
         body = t.ramp(t.noise(3, detail=5), [(0.35, (0.012, 0.13, 0.018)), (0.7, (0.04, 0.29, 0.03))])
         marked = t.mix(t.math("MULTIPLY", pale, 0.3), body, (0.3, 0.62, 0.26))
-        lined = t.mix(t.math("MULTIPLY", vein, 0.22), marked, (0.14, 0.46, 0.1))
+        lined = t.mix(t.math("MULTIPLY", vein, 0.13), marked, (0.14, 0.46, 0.1))
         return {"Base_Color": t.mix(t.math("MULTIPLY", rib, 0.5), lined, (0.3, 0.58, 0.2)),
                 "Normal": t.bump(t.math("ADD", t.math("MULTIPLY", vein, -0.07), t.math("MULTIPLY", rib, -1.0)), 0.25, 0.02)}
 
@@ -234,31 +235,105 @@ def charm():
                rng.uniform(0.6, 0.9), 20 + i)
     for i in range(9):
         clover(3, (rng.uniform(-2.4, 2.4), rng.uniform(0.9, 2.0), rng.uniform(-1.9, -1.35)), (rng.uniform(10, 40), 0, rng.uniform(0, 90)), 0.75, 60 + i)
-    moon = glow("moon", (1.0, 0.92, 0.72), 5)
-    ball(0.6, moon, (3.35, 11, 2.3), detail=5)
-    bokeh(22, 3, (3.6, 1.5, 1.6), (0, 6, 0.4), [(0.75, 0.9, 0.16), (0.5, 0.85, 0.2)], 0.03, 0.8)
-    lamp((-2.4, -2.6, 4.2), (0, 0, 0.2), 1.0, 210, (0.88, 0.95, 1.0))
-    lamp((2.8, 3.4, 3.0), (0, 0, 0.2), 1.6, 420, (0.6, 0.76, 1.0))
-    camera((0, -6.9, 0.9), (0.05, 0, 0.14), lens=80, fstop=1.8, focus=(0, -0.2, 0.2))
-    return {"bloom": 0.34, "threshold": 0.66}
+
+    def seas(t):
+        dark = t.ramp(t.noise(1.1, detail=7, rough=0.6), [(0.44, 0.0), (0.54, 1.0)], "EASE")
+        fine = t.ramp(t.noise(6, detail=6, rough=0.7), [(0.3, 0.75), (0.7, 1.0)])
+        return t.mix(1.0, t.mix(dark, (0.42, 0.34, 0.24), (1.0, 0.9, 0.66)), fine, "MULTIPLY")
+
+    ball(2.15, glow("moon", seas, 1.25), (0.75, 15, -0.35), detail=6)
+    # Wet air round the moon, a shred of cloud across it, and mist lying over the ground.
+    haze((12, 1.5, 7), (0.75, 13.2, -0.3), 0.16, (0.7, 0.85, 1.0), 0.5, 0.2)
+    haze((11, 1.0, 1.5), (1.2, 12.0, -1.1), 0.9, (0.2, 0.34, 0.46), 1.6, 0.46)
+    haze((9, 3.0, 1.6), (0, 3.6, -1.35), 1.2, (0.5, 0.72, 0.85), 1.1, 0.42)
+    bokeh(26, 3, (3.4, 2.2, 1.3), (0, 4.6, -0.1), [(0.95, 0.9, 0.25), (0.7, 0.95, 0.3)], 0.03, 1.6)
+    lamp((-2.4, -2.8, 4.0), (0, 0, 0.2), 1.0, 170, (0.9, 0.96, 1.0))
+    lamp((1.6, 4.4, 2.6), (0, 0, 0.2), 1.6, 760, (1.0, 0.92, 0.7))
+    lamp((-3.4, 2.6, 1.0), (0, 0, 0), 1.6, 160, (0.45, 0.7, 1.0))
+    lamp((4.2, -3.4, 1.6), (2.4, 1.2, -1.2), 1.4, 60, (0.7, 0.9, 1.0))
+    camera((0, -6.9, 0.9), (0.05, 0, 0.14), lens=78, fstop=2.0, focus=(0, -0.2, 0.2))
+    return {"bloom": 0.36, "threshold": 0.6}
+
+
+def shattered(faces, bone, core, seed, count, burst):
+    """
+    A die flying to pieces. Each shard is what lies nearest to one of a few random spots in it,
+    and `burst` says how far that spot is thrown and which way it turns.
+    """
+    rng = random.Random(seed)
+    spots = [Vector([rng.uniform(-0.42, 0.42) for _ in range(3)]) for _ in range(count)]
+    shards = []
+    for here in spots:
+        shard = die(*faces, bone)
+        for there in spots:
+            if there is not here and len(shard.data.vertices):
+                way = (there - here).normalized()
+                wall = box((4, 4, 2), core, (here + there) / 2 + way, bevel=0)
+                wall.rotation_euler = way.to_track_quat("Z", "Y").to_euler()
+                bpy.context.view_layer.update()
+                cut(shard, [wall])
+        # Each turns about its own middle.
+        for v in shard.data.vertices:
+            v.co -= here
+        push, turn = burst(here, rng)
+        shards.append(place(shard, here + push, turn))
+    return shards
 
 
 def coin_toss():
-    """A gold coin in the air over a die, by candlelight."""
-    sky((0.24, 0.075, 0.014), (0.03, 0.01, 0.004), 0.8, ambient=(0.06, 0.032, 0.016))
+    """A coin spins between two fates: one die more, in golden light, or a die blown to pieces."""
+    sky((0.02, 0.01, 0.01), (0.01, 0.005, 0.01), 1.0, axis=(1, 0, 0), ambient=[
+        (0.0, (0.5, 0.26, 0.07)), (0.42, (0.1, 0.06, 0.04)), (0.58, (0.03, 0.04, 0.08)), (1.0, (0.08, 0.18, 0.5))])
+
+    def halves(t):
+        cloud = t.noise(0.55, detail=8, rough=0.62, warp=0.5)
+        ragged = t.math("MULTIPLY", t.math("SUBTRACT", cloud, 0.5), 0.16)
+        across = t.math("ADD", t.math("MULTIPLY_ADD", t.axis("X"), 1 / 9, 0.5), ragged)
+        tone = t.ramp(across, [(0.12, (0.62, 0.24, 0.03)), (0.44, (0.2, 0.06, 0.012)), (0.5, (0.02, 0.012, 0.016)),
+                               (0.56, (0.012, 0.03, 0.1)), (0.9, (0.02, 0.11, 0.36))], "EASE")
+        return t.mix(1.0, tone, t.ramp(cloud, [(0.3, 0.35), (0.7, 1.25)]), "MULTIPLY")
+
+    grid(16, 10, 1, 1, lambda x, y: 0, glow("fates", halves, 0.8), (0, 6, 2), (90, 0, 0))
     for i in range(8):
-        box((11, 1.15, 0.3), M.wood((0.22, 0.09, 0.032), (0.05, 0.018, 0.007), 0.35, seed=i + 20), (i % 3 - 1, (i - 2) * 1.17, -0.15), bevel=0.02)
-    turn, at, eye = (62, 16, 14), (-0.12, -0.2, 1.4), (0, -7.6, 1.7)
-    coin(M.gold((1.0, 0.7, 0.27), rough=0.17, worn=0.5), at, turn, 0.74)
+        box((11, 1.15, 0.3), M.wood((0.2, 0.085, 0.032), (0.045, 0.016, 0.007), 0.4, seed=i + 20), (i % 3 - 1, (i - 2) * 1.17, -0.15), bevel=0.02)
+    turn, at, eye = (66, 17, 18), (0.02, -0.3, 1.5), (0, -8.2, 1.9)
+    coin(M.gold((1.0, 0.7, 0.24), 0.15, 0.35), at, turn, 0.8, struck=M.gold((0.66, 0.3, 0.035), 0.34, 0.1))
     normal = Euler([math.radians(a) for a in turn]).to_matrix() @ Vector((0, 0, 1))
-    mirrored(at, normal, 30, (1.9, 0.8), 3.6, (1, 0.9, 0.7), eye)
-    die(4, 2, 1, loc=(0.5, 0.3, 0.33), rot=(0, 0, -38), scale=0.66)
-    bokeh(30, 11, (4.5, 1.2, 1.5), (0, 7.5, 1.9), [(1, 0.5, 0.14), (1, 0.66, 0.28), (1, 0.36, 0.08)], 0.06, 0.8)
-    room(26, (1, 0.8, 0.52))
-    lamp((-3.2, -2.6, 4.0), (0, 0, 0.8), 1.2, 330, (1, 0.84, 0.6))
-    lamp((1.6, 3.6, 3.2), (0, 0, 1.0), 1.4, 330, (1, 0.62, 0.26))
-    camera(eye, (0.0, 0, 1.06), lens=80, fstop=1.8, focus=(0, -0.4, 1.35))
-    return {"bloom": 0.3, "threshold": 0.72}
+    sheen(at, normal, [(0.0, (1, 0.72, 0.3), 0.7), (0.3, (1, 0.78, 0.4), 1.5), (0.46, (1, 0.94, 0.78), 5.0),
+                       (0.56, (1, 0.8, 0.44), 1.6), (0.8, (0.7, 0.72, 0.8), 0.7), (1.0, (0.35, 0.55, 1.0), 1.0)], 24, eye)
+    # Light drawn round it as it spins, warm on one side and cold on the other.
+    breeze([(-0.9, 0.3, 0.75), (-1.7, 0.3, 1.5), (-1.3, 0.3, 2.7), (0.0, 0.3, 2.55)], 0.5, (1.0, 0.7, 0.25), 2.0, 0.95, seed=4)
+    breeze([(0.9, 0.3, 2.35), (1.7, 0.3, 1.6), (1.3, 0.3, 0.45), (0.0, 0.3, 0.6)], 0.5, (0.4, 0.65, 1.0), 1.7, 0.95, seed=8)
+    die(5, 6, 4, loc=(-1.36, 0.1, 0.64), rot=(8, -9, -32), scale=0.82)
+    core = material("core", lambda t: {"Base_Color": t.ramp(t.noise(7, detail=8), [(0.35, (0.42, 0.3, 0.17)), (0.7, (0.8, 0.68, 0.48))]),
+                                       "Normal": t.bump(t.noise(9, detail=10, rough=0.7), 0.7, 0.06)}, Roughness=0.8)
+
+    def burst(here, rng):
+        # Struck from above on the right, so there it flies the farthest.
+        push = 0.14 + 0.95 * max(0, here.z + 0.3 + here.x * 0.5)
+        return Vector((here.x + 0.25, here.y - 0.1, here.z + 0.35)) * push, [rng.uniform(-34, 34) * push for _ in range(3)]
+
+    group(shattered((2, 1, 3), M.ivory(seed=6), core, 11, 9, burst), (1.4, 0.1, 0.47), (0, 0, -24), 0.8)
+    rng = random.Random(3)
+    for i in range(40):
+        up = rng.random()
+        spot = (1.5 + rng.gauss(0.18, 0.34) * (0.6 + up), rng.uniform(-0.7, 0.4), 0.55 + up * 1.35)
+        if i % 4 == 0:
+            spot = (rng.uniform(0.8, 2.3), rng.uniform(-1.2, 0.3), 0.03)
+        rock(rng.uniform(0.015, 0.06), core, i, spot, [rng.uniform(0, 360) for _ in range(3)], (1, 0.7, 0.55), 0.9, 1)
+    haze((2.2, 1.8, 2.0), (1.55, 0.3, 0.9), 0.7, (0.6, 0.75, 1.0), 1.8, 0.5)
+    lit = glow("spark", (1.0, 0.7, 0.2), 7)
+    for _ in range(26):
+        a, r = rng.uniform(0, math.pi), rng.uniform(0.62, 1.1)
+        ball(rng.uniform(0.008, 0.02), lit, (-1.42 + r * math.cos(a), rng.uniform(-0.5, 0.4), 0.4 + r * math.sin(a)), detail=2)
+    spotlight((-2.6, -1.6, 5.0), (-1.4, 0, 0.4), 1300, 21, 0.5, (1, 0.78, 0.4), 0.1)
+    lamp((-3.6, 2.4, 1.6), (-1.4, 0, 0.6), 1.0, 160, (1, 0.6, 0.2))
+    spotlight((3.0, 1.6, 4.6), (1.45, 0, 0.6), 1500, 25, 0.5, (0.45, 0.66, 1.0), 0.1)
+    lamp((3.4, -3.4, 2.4), (1.4, 0, 0.6), 1.2, 90, (0.5, 0.7, 1.0))
+    lamp((-2.0, -4.0, 4.4), (0, 0, 1.5), 1.0, 170, (1, 0.88, 0.66))
+    camera(eye, (0.0, 0, 1.06), lens=72, fstop=2.2, focus=(0, -0.4, 1.2))
+    # The star is on the crown.
+    return {"bloom": 0.34, "threshold": 0.72, "after": lambda a: glint(a, [(0.44, 0.2, 0.12)])}
 
 
 SCENES = {

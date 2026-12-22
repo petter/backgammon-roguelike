@@ -1,11 +1,11 @@
-"""The game's own pieces, modelled as the board shows them: dice, checkers, coins, chains, a cushion."""
+"""The game's own pieces, modelled as the board shows them: dice, checkers, coins, chains, an arrow, a cushion."""
 
 import math
 import random
 
 import materials as M
 from nodes import material
-from shapes import ball, box, cut, lathe, look, mesh, place, slab, smooth, tube
+from shapes import ball, box, cut, group, lathe, look, mesh, modify, place, slab, smooth, tube
 
 # Pips on a 3 by 3 grid, per face value.
 PIPS = {
@@ -110,8 +110,11 @@ def i_odd(angle, teeth=90):
     return round(angle / (2 * math.pi) * teeth * 4) % 4 < 2
 
 
-def coin(mat, loc=(0, 0, 0), rot=(0, 0, 0), scale=1.0, face="crown", thick=0.13):
-    """A struck coin one unit in radius: a milled edge, a raised rim, an emblem on both sides."""
+def coin(mat, loc=(0, 0, 0), rot=(0, 0, 0), scale=1.0, face="crown", thick=0.13, struck=None):
+    """
+    A coin one unit in radius: a milled edge, a raised rim, an emblem struck on both sides.
+    `struck` is what the emblem is made of, where it should stand out from the rest.
+    """
     h = thick / 2
     half = [(0, h * 0.62), (0.8, h * 0.62), (0.84, h), (0.96, h), (1.0, h * 0.7)]
     profile = [*half, *[(r, -z) for r, z in reversed(half)]]
@@ -123,10 +126,10 @@ def coin(mat, loc=(0, 0, 0), rot=(0, 0, 0), scale=1.0, face="crown", thick=0.13)
     parts = [body]
     for side in (1, -1):
         for outline in emblem(face, 0.62):
-            parts.append(slab(outline, 0.09, mat, bevel=0.035, loc=(0, 0, side * h * 0.72)))
+            parts.append(slab(outline, 0.09, struck or mat, bevel=0.035, loc=(0, 0, side * h * 0.72)))
         for i in range(28):
             a = 2 * math.pi * i / 28
-            parts.append(ball(0.022, mat, (0.74 * math.cos(a), 0.74 * math.sin(a), side * h * 0.62), detail=2))
+            parts.append(ball(0.022, struck or mat, (0.74 * math.cos(a), 0.74 * math.sin(a), side * h * 0.62), detail=2))
     for part in parts[1:]:
         part.parent = body
     return place(body, loc, rot, scale)
@@ -186,6 +189,19 @@ def chain(path, mat, length=0.36, width=0.24, bar=0.055, roll=0.0):
         ring.matrix_world = Matrix.Translation(at) @ turn @ spin
         links.append(ring)
     return links
+
+
+def arrow(tip, way, long=1.3, vane=(0.45, 0.03, 0.03), thick=0.02):
+    """An arrow stuck fast at `tip`, its three feathers `long` away from there, towards `way`."""
+    wood = M.wood((0.42, 0.24, 0.11), (0.14, 0.07, 0.03), 0.3, along="Z", seed=long)
+    parts = [tube([(0, 0, -0.1), (0, 0, long / 2), (0, 0, long)], thick, wood)]
+    feather = material("vane", Base_Color=vane, Roughness=0.8, Sheen_Weight=0.4)
+    rim = [(0.0, long - 0.42), (0.085, long - 0.34), (0.095, long - 0.1), (0.05, long - 0.03), (0.0, long - 0.06)]
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.5
+        parts.append(mesh("vane", [(r * math.cos(a), r * math.sin(a), z) for r, z in rim], [(0, 1, 2, 3, 4)], feather))
+        modify(parts[-1], "SOLIDIFY", thickness=0.008)
+    return group(parts, tip, look(way))
 
 
 def tassel(mat, loc=(0, 0, 0), way=(0, 0, 1), long=0.42):

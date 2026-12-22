@@ -140,6 +140,24 @@ def felt(color=(0.012, 0.09, 0.045), nap=1.0):
                     Sheen_Tint=tuple(min(1, c * 5 + 0.1) for c in color))
 
 
+def points(cloth=(0.006, 0.066, 0.03), pale=(0.4, 0.27, 0.1), red=(0.13, 0.006, 0.008), pitch=1.3, near=-3.4, far=2.5):
+    """The baize of the board, with its long points let into it by turns pale and red, tips away from us."""
+
+    def build(t):
+        fuzz = t.noise(120, detail=4, rough=0.8)
+        strands = t.noise(1.0, t.coords(scale=(38, 160, 60), rot=(0, 0, 0.5)), detail=5, rough=0.75)
+        height = t.math("ADD", t.math("MULTIPLY", fuzz, 0.5), t.math("MULTIPLY", strands, 0.5))
+        place = t.math("ADD", t.math("DIVIDE", t.axis("X"), pitch), 100.5)
+        aside = t.math("MULTIPLY", t.math("ABSOLUTE", t.math("SUBTRACT", t.math("FRACT", place), 0.5)), pitch)
+        half = t.math("MULTIPLY", t.math("DIVIDE", t.math("SUBTRACT", far, t.axis("Y")), far - near), pitch * 0.47)
+        odd = t.math("GREATER_THAN", t.math("MODULO", t.math("FLOOR", place), 2.0), 0.5)
+        base = t.mix(t.math("LESS_THAN", aside, half), cloth, t.mix(odd, pale, red))
+        return {"Base_Color": t.mix(1.0, base, t.ramp(height, [(0.32, 0.42), (0.62, 1.0)]), "MULTIPLY"),
+                "Normal": t.bump(height, 0.7, 0.05)}
+
+    return material("points", build, Roughness=0.95, Sheen_Weight=0.05, Sheen_Roughness=0.4, Specular_IOR_Level=0.1)
+
+
 def cloth(color, sheen=1.0, folds=0.0, gloss=0.5):
     def build(t):
         weave = t.noise(90, detail=3)

@@ -5,11 +5,11 @@ import random
 
 import materials as M
 from mathutils import Euler, Vector
-from nature import blades, bokeh, haze, plant, rock, wisp
-from nodes import material
-from pieces import checker
-from shapes import ball, bezier, box, cut, grid, group, lathe, mesh, modify, slab, tube
-from studio import camera, lamp, mirrored, room, sky, spark
+from nature import blades, bokeh, breeze, haze, plant, rock, wisp
+from nodes import glow, material
+from pieces import CHECKER_R, arc, arrow, chain, checker
+from shapes import ball, box, cut, grid, group, lathe, mesh, modify, slab, tube
+from studio import camera, lamp, mirrored, room, sky, spark, spotlight
 
 
 def turned(rot):
@@ -27,9 +27,19 @@ def meadow(seed=1, count=26000, keep=None, tone=((0.05, 0.17, 0.02), (0.22, 0.4,
     blades(count, (5.0, 3.6), 0.3, plant(*tone), seed, 0.013, lie, 0.7, keep)
 
 
+def castle(mat, loc, scale):
+    """A keep and its walls, for far off."""
+    parts = [box((3.4, 0.5, 1.3), mat, (0, 0, 0.65), bevel=0)]
+    parts += [box((0.24, 0.6, 0.26), mat, (i * 0.4 - 1.6, 0, 1.4), bevel=0) for i in range(9)]
+    for x, r, h in ((-1.8, 0.5, 2.3), (0.3, 0.62, 2.9), (1.9, 0.46, 2.0)):
+        parts.append(lathe([(0, h), (r * 1.14, h), (r * 1.14, h - 0.3), (r, h - 0.36), (r, 0)], mat, 24, (x, 0, 0)))
+        parts += [box((0.2, 0.2, 0.26), mat, (x + r * math.cos(k * math.pi / 4), r * math.sin(k * math.pi / 4), h + 0.12), bevel=0) for k in range(8)]
+    group(parts, loc, (0, 0, 0), scale)
+
+
 def shield():
-    """A steel shield planted in the grass in front of a lone checker."""
-    sky((0.4, 0.6, 0.62), (0.05, 0.24, 0.44), 1.0, clouds=((0.96, 0.95, 0.86), 1.6, 0.4), ambient=(0.3, 0.38, 0.4), low=0.0, high=0.22)
+    """A steel shield planted before a lone checker: arrows have struck it, and none got past."""
+    sky((1.0, 0.62, 0.28), (0.03, 0.1, 0.15), 1.0, clouds=((0.05, 0.1, 0.14), 7.0, 0.52), ambient=(0.1, 0.13, 0.16), low=0.02, high=0.13)
     meadow(3, keep=lambda x, y: y > -2.2)
     tall, wide = 2.0, 0.86
 
@@ -76,14 +86,22 @@ def shield():
     for s, v in [(-0.8, 0.09), (0.8, 0.09), (-0.8, 0.27), (0.8, 0.27), (-0.8, 0.46), (0.8, 0.46), (-0.74, 0.64), (0.74, 0.64),
                  (0, 0.1), (0, 0.6), (0, 0.8), (-0.6, 0.36), (0.6, 0.36)]:
         parts.append(ball(0.04, brass, skin(s, v, 0.045 if s == 0 or v == 0.36 else 0.0), detail=3))
-    group(parts, (-0.42, 0, 0.9), (-9, 5, 15), 1.0)
+    stand, lean = Vector((-0.42, 0, 0.9)), (-9, 5, 15)
+    group(parts, stand, lean)
+    for s, v, way, long in ((-0.52, 0.25, (-0.75, -0.62, 0.62), 1.35), (-0.4, 0.66, (-0.85, -0.5, 0.42), 1.25), (0.58, 0.24, (0.62, -0.55, 0.8), 1.2)):
+        arrow(stand + turned(lean) @ Vector(skin(s, v)), way, long)
     checker(False, (1.32, 0.95, 0.42), (74, 0, -16), 0.62)
+    castle(material("far stone", Base_Color=(0.07, 0.08, 0.1), Roughness=1.0), (4.6, 26, 1.0), 1.15)
+    haze((22, 6, 3.4), (0, 15, 0.6), 0.5, (1, 0.7, 0.48), 0.5, 0.25)
     eye = (0, -8.8, 1.35)
-    lamp((-4.2, -3.4, 5.4), (0, 0, 0.8), 1.4, 900, (1, 0.9, 0.7))
-    lamp((4, 3.4, 3), (0, 0, 0.8), 2.2, 420, (0.76, 0.92, 1.0))
-    mirrored((-0.7, -0.3, 1.1), turned((-9, 5, 15)) @ Vector((-0.42, -0.9, 0)), 90, (0.9, 3.0), 4.0, (1, 0.97, 0.9), eye)
-    camera(eye, (0.02, 0, 0.93), lens=80, fstop=2.0, focus=(-0.4, -0.35, 1.0))
-    return {"bloom": 0.14, "vignette": 0.24}
+    # The sun is low on the left: it rakes the shield and the hills, and rims them from behind.
+    lamp((-16, 2, 9), (3, 16, 0), 6, 6500, (1, 0.72, 0.42))
+    lamp((-5.0, -3.0, 3.6), (0, 0, 0.8), 1.2, 1050, (1, 0.8, 0.5))
+    lamp((4.4, 4.0, 2.6), (0, 0, 0.8), 1.8, 900, (1, 0.62, 0.3))
+    lamp((3.0, -5.0, 3.0), (0, 0, 0.8), 2.5, 60, (0.6, 0.8, 1.0))
+    mirrored((-0.7, -0.3, 1.1), turned(lean) @ Vector((-0.42, -0.9, 0)), 90, (0.9, 3.0), 4.0, (1, 0.92, 0.76), eye)
+    camera(eye, (0.02, 0, 0.93), lens=74, fstop=2.0, focus=(-0.4, -0.35, 1.0))
+    return {"bloom": 0.2, "vignette": 0.26}
 
 
 def horseshoe():
@@ -133,93 +151,51 @@ def horseshoe():
     return {"bloom": 0.1, "vignette": 0.24}
 
 
-def feather(length, width, mat, curve=0.12):
-    """A flight feather along +Y: a vane either side of a quill, the outer one narrower."""
-    n = 18
-    verts, faces = [], []
-    for i in range(n + 1):
-        t = i / n
-        swell = math.sin(math.pi * min(1, t * 0.93 + 0.07)) ** 0.55 * (1 - 0.35 * t)
-        if t == 1:
-            swell = 0.04
-        for j, s in enumerate((-1, -0.5, 0, 0.45, 0.8)):
-            verts.append((s * width * swell, t * length - abs(s) * width * 0.6 * (1 - t), -abs(s) * width * 0.28 - curve * length * t * t))
-    for i in range(n):
-        for j in range(4):
-            a = i * 5 + j
-            faces.append((a, a + 1, a + 6, a + 5))
-    vane = mesh("feather", verts, faces, mat)
-    modify(vane, "SOLIDIFY", thickness=0.012)
-    vane.data.shade_smooth()
-    quill = tube([(0, t / 5 * length, 0.004 - curve * length * (t / 5) ** 2) for t in range(6)], 0.012, mat, taper=lambda t: 1.2 - t, sides=4)
-    quill.parent = vane
-    return vane
-
-
-def wing(mat, side, loc, rot, scale=1.0):
-    """Three rows of feathers fanned along an arm, the longest at the tip."""
-    parts = []
-    for count, long, wide, lift in ((11, 1.45, 0.13, 0.0), (10, 0.92, 0.12, 0.05), (9, 0.5, 0.1, 0.1)):
-        for i in range(count):
-            t = i / (count - 1)
-            arm = (t * 0.92, 0.34 * math.sin(t * 2.2), lift + 0.012 * i)
-            angle = -148 + 112 * t ** 0.9
-            size = long * (0.5 + 0.62 * t ** 0.8)
-            one = feather(size, wide * (0.8 + 0.4 * t), mat)
-            one.rotation_euler = Euler((0, 0, math.radians(angle)))
-            one.location = arm
-            parts.append(one)
-    parts.append(tube([(-0.08, -0.03, 0.12), (0.25, 0.16, 0.16), (0.55, 0.31, 0.2), (0.86, 0.33, 0.24), (1.02, 0.26, 0.22)], 0.07, mat,
-                      taper=lambda t: 1.15 - 0.5 * t))
-    held = group(parts, loc, rot, (scale * side, scale, scale))
-    return held
-
-
-def cloud(mat, seed, loc, size):
-    rng = random.Random(seed)
-    for i in range(16):
-        r = size * rng.uniform(0.28, 0.6)
-        at = (loc[0] + rng.gauss(0, size * 0.75), loc[1] + rng.gauss(0, size * 0.4), loc[2] + rng.uniform(-0.1, 0.35) * size)
-        rock(r, mat, seed * 40 + i, at, rough=0.42, detail=4).data.shade_smooth()
+def lashed(apart, around, steps=36):
+    """A path in a figure of eight round two discs, each with its middle `apart` from the crossing."""
+    slip = math.degrees(math.acos(around / apart))
+    path = []
+    for up in (1, -1):
+        for i in range(steps + 1):
+            a = math.radians(-90 + slip + (360 - 2 * slip) * i / steps)
+            path.append((around * math.cos(a), up * (apart + around * math.sin(a)), 0))
+    return [*path, path[0]]
 
 
 def tandem():
-    """Two checkers bound by a ribbon, carried over the clouds on golden wings."""
-    sky((0.32, 0.58, 0.86), (0.02, 0.13, 0.42), 1.0, clouds=((1.0, 0.97, 0.9), 1.5, 0.34), ambient=(0.26, 0.38, 0.55), low=-0.05, high=0.24)
-    for i, (x, y, z, size) in enumerate([(-2.6, 3.0, -1.7, 3.6), (0.4, 3.6, -1.95, 4.2), (3.0, 3.0, -1.6, 3.6), (-1.5, 0.9, -1.95, 2.4), (1.9, 0.6, -2.0, 2.4)]):
-        haze((size * 1.5, size * 0.9, size * 0.62), (x, y, z), 5, (1, 1, 1), 0.9 + i * 0.13, 0.4, 0.55, 0.16)
-    metal = M.gold((1.0, 0.7, 0.27), 0.2, 0.35)
-    wing(metal, -1, (-0.6, 0.22, 0.1), (80, 0, 14), 0.8)
-    wing(metal, 1, (0.6, 0.22, 0.1), (80, 0, -14), 0.8)
-    checker(False, (-0.47, -0.08, 0.04), (66, 12, 10), 0.68)
-    checker(False, (0.47, -0.16, -0.0), (66, -12, -10), 0.68, M.ivory(seed=4))
-    silk = material("silk", Base_Color=(0.42, 0.012, 0.02), Roughness=0.38, Sheen_Weight=0.8, Sheen_Tint=(1, 0.5, 0.5))
-
-    def ribbon(points, wide):
-        path = [Vector(p) for p in bezier(points, 14)]
-        verts, faces = [], []
-        for i, p in enumerate(path):
-            w = wide * (1 + 0.12 * math.sin(i * 0.9))
-            verts += [p + Vector((0, 0.0, w)), p + Vector((0, -0.035 * math.sin(i * 0.5), 0)), p - Vector((0, 0.0, w))]
-            if i:
-                a = (i - 1) * 3
-                faces += [(a, a + 1, a + 4, a + 3), (a + 1, a + 2, a + 5, a + 4)]
-        obj = mesh("ribbon", verts, faces, silk)
-        modify(obj, "SOLIDIFY", thickness=0.012)
-        obj.data.shade_smooth()
-
-    ribbon([(-1.14, 0.12, 0.1), (-1.2, -0.34, 0.12), (-0.62, -0.62, 0.02), (0.02, -0.86, -0.04)], 0.075)
-    ribbon([(0.02, -0.88, -0.04), (0.62, -0.72, -0.04), (1.2, -0.44, 0.06), (1.16, 0.06, 0.06)], 0.075)
-    ribbon([(0.02, -0.86, -0.06), (-0.2, -1.0, -0.3), (-0.34, -0.8, -0.46), (-0.52, -0.9, -0.74)], 0.06)
-    ribbon([(0.04, -0.88, -0.06), (0.22, -1.02, -0.3), (0.3, -0.84, -0.5), (0.5, -0.94, -0.78)], 0.06)
-    gem = material("gem", Base_Color=(0.02, 0.5, 0.3), Roughness=0.03, Transmission_Weight=0.6, IOR=1.7, Emission_Color=(0.0, 0.5, 0.25), Emission_Strength=0.25)
-    lathe([(0, 0.09), (0.09, 0.075), (0.13, 0.02), (0.0, -0.08)], gem, 8, (0.02, -0.95, -0.04), (90, 0, 0), 5)
-    lathe([(0.12, -0.02), (0.17, -0.02), (0.17, 0.03), (0.13, 0.045), (0.12, 0.02)], metal, 40, (0.02, -0.92, -0.04), (90, 0, 0), 30)
-    lamp((-3.6, -3.6, 4.6), (0, 0, 0), 1.4, 700, (1, 0.9, 0.7))
-    lamp((3.5, 3, 3.0), (0, 0, 0), 2.0, 460, (1, 0.86, 0.66))
-    room(60, (1, 0.8, 0.5))
-    camera((0, -10.4, 0.6), (0, 0, 0.16), lens=78, fstop=2.0, focus=(0, -0.6, 0))
-    return {"bloom": 0.18, "vignette": 0.18}
+    """Two checkers of one point, bound by a gold chain, fly as one to an empty point."""
+    sky((0.03, 0.02, 0.02), (0.01, 0.01, 0.015), 1.0, ambient=(0.045, 0.045, 0.06))
+    pitch, at = 2.2, Vector((-0.4, -0.12, 1.5))
+    grid(26, 18, 1, 1, lambda x, y: 0, M.points(pitch=pitch, near=-4.4, far=4.8))
+    apart = CHECKER_R + 0.12
+    metal = M.gold((1.0, 0.68, 0.22), 0.16, 0.3)
+    gem = material("gem", Base_Color=(0.45, 0.004, 0.012), Roughness=0.03, Transmission_Weight=0.6, IOR=1.7, Emission_Color=(0.6, 0.0, 0.02), Emission_Strength=0.35)
+    pair = [checker(False, (0, apart, 0), (0, 0, 20)), checker(False, (0, -apart, 0), (0, 0, 70), 1.0, M.ivory(seed=4)),
+            *chain(lashed(apart, CHECKER_R + 0.08), metal, 0.36, 0.26, 0.075, roll=45),
+            lathe([(0, 0.15), (0.14, 0.12), (0.21, 0.03), (0.0, -0.1)], gem, 8, (0, 0, 0.24), (0, 0, 0), 5),
+            lathe([(0.2, -0.14), (0.3, -0.14), (0.3, 0.05), (0.22, 0.08), (0.2, 0.03)], metal, 48, (0, 0, 0.22), (0, 0, 0), 30)]
+    group([group(pair, rot=(14, 0, 0), scale=0.96)], at, (0, 0, -20))
+    # Where they will come down, marked in light as the board marks it.
+    there = glow("there", (1.0, 0.36, 0.03), 1.9)
+    for y in (-2.36, -0.5):
+        lathe(arc(CHECKER_R, 0, 0.028, 0, 360, 10), there, 96, (pitch, y, 0.03), (0, 0, 0), 80).visible_shadow = False
+    spotlight((2.6, 0.8, 7), (pitch, -1.45, 0), 3400, 27, 0.8, (1, 0.72, 0.32), 0.05)
+    for up, seed in ((0.9, 4), (-0.95, 9)):
+        end = at + Vector((-0.4, up, 0))
+        breeze([(-5.2, up - 1.3, 0.15), (-4.6, up - 0.7, 1.1), (-2.8, up + 0.1, 1.9), end], 1.0, (1.0, 0.5, 0.09), 1.7, 1.0, seed, face=(0, -0.7, 0.7))
+        breeze([(-4.3, up - 1.1, 0.15), (-3.7, up - 0.6, 0.8), (-2.0, up + 0.1, 1.5), end], 0.6, (1, 0.74, 0.3), 2.0, 0.95, seed + 20, face=(0, -0.7, 0.7))
+    rng = random.Random(5)
+    ember = glow("ember", (1.0, 0.6, 0.14), 6)
+    for _ in range(70):
+        t = rng.random()
+        spot = (-4.9 + 3.4 * t, rng.gauss(0, 1.0) - 0.9 * (1 - t), 0.2 + 1.5 * t + rng.gauss(0, 0.35))
+        ball(rng.choice((0.009, 0.012, 0.016, 0.026)), ember, spot, detail=2).visible_shadow = False
+    lamp((-3.8, -3.0, 7.0), (-0.3, 0, 1.2), 1.0, 700, (1, 0.9, 0.74))
+    lamp((4.4, 4.2, 4.0), (-0.3, 0, 1.4), 1.6, 800, (0.55, 0.72, 1.0))
+    lamp((-3.2, 2.0, 1.6), (-0.3, 0, 1.4), 0.8, 160, (1, 0.62, 0.2))
+    room(24, (1, 0.8, 0.5), far=8, height=4)
+    camera((0.2, -9.4, 9.8), (0.2, -0.12, 0.5), lens=60, fstop=2.8, focus=(-0.4, -0.5, 1.7))
+    return {"bloom": 0.32, "threshold": 0.74, "vignette": 0.26}
 
 
 def quiet_step():
@@ -247,40 +223,42 @@ def quiet_step():
 
 
 def quake():
-    """The board splits open and the checkers are thrown."""
-    sky((0.17, 0.045, 0.3), (0.02, 0.008, 0.08), 0.9, clouds=((0.01, 0.004, 0.035), 5.0, 0.56), ambient=(0.08, 0.045, 0.14), low=-0.05, high=0.12)
-    cloth, dirt = M.felt((0.02, 0.14, 0.08)), M.earth((0.09, 0.05, 0.03), lumps=1.0)
-    rng = random.Random(14)
-    fault = [(-0.1 + rng.uniform(-0.34, 0.34) * (1 if i % 2 else -1) * (0.6 + 0.4 * (i < 7)), -3.2 + i * 0.55) for i in range(15)]
+    """The board splits open over fire, and the checkers are thrown."""
+    sky((0.03, 0.016, 0.03), (0.006, 0.004, 0.012), 1.0, ambient=(0.035, 0.03, 0.05))
+    baize, dirt = M.points(), M.earth((0.12, 0.06, 0.03), lumps=1.0)
+    rng = random.Random(21)
+    fault = [(-0.05 + rng.uniform(-0.3, 0.3) * (1 if i % 2 else -1) * (0.7 + 0.3 * (i < 7)), -3.6 + i * 0.5) for i in range(17)]
 
-    def side(sign, wide, tilt, shift):
-        edge = [(x + sign * wide * (1.15 - i / 15 * 0.95), y) for i, (x, y) in enumerate(fault)]
-        far = [(sign * 9, 8), (sign * 9, -3.4)]
-        shape = [*edge, (edge[-1][0], 8), *far] if sign > 0 else [*edge, (edge[-1][0], 8), *far]
-        ring = shape if sign < 0 else shape[::-1]
-        top = slab(ring, 0.1, cloth, bevel=0.012, loc=(0, 0, 0))
-        under = slab(ring, 1.7, dirt, bevel=0.0, loc=(0, 0, -0.92))
-        group([top, under], shift, (0, tilt, 0))
+    def side(sign, wide, tilt, shift, turn):
+        edge = [(x + sign * wide * (1.25 - i / 17 * 0.95), y) for i, (x, y) in enumerate(fault)]
+        ring = [*edge, (edge[-1][0], 4.6), (sign * 9, 4.6), (sign * 9, -3.6)][::-sign]
+        end = edge[-1][0] * sign
+        rail = M.wood((0.26, 0.1, 0.04), (0.06, 0.02, 0.01), 0.4, seed=5 + sign)
+        group([slab(ring, 0.1, baize, bevel=0.015), slab(ring, 1.9, dirt, bevel=0.0, loc=(0, 0, -1.02)),
+               box((9 - end, 0.5, 0.62), rail, (sign * (9 + end) / 2, 4.75, 0.2), bevel=0.06)], shift, (0, tilt, turn))
 
-    side(-1, 0.42, 3.4, (0, 0, 0.1))
-    side(1, 0.42, -3.0, (0, 0, 0.05))
-    lava = material("deep", lambda t: {"Emission_Color": t.ramp(t.noise(1.9, detail=9, rough=0.7), [(0.4, (0.004, 0.0005, 0.0)), (0.52, (0.5, 0.03, 0.003)), (0.62, (1.0, 0.2, 0.02)), (0.72, (1.0, 0.5, 0.12))])},
-                    Base_Color=(0.02, 0.01, 0.01), Emission_Strength=2.0)
-    grid(3.4, 12, 6, 20, lambda x, y: -0.86, lava)
-    for i in range(6):
-        spark((fault[i + 1][0], fault[i + 1][1] + 0.4, -0.35), 15, (1, 0.3, 0.08), 0.2)
-    for i in range(34):
-        up = rng.random() ** 1.5
-        at = (rng.gauss(0, 0.62) * (0.7 + up), rng.uniform(-2.2, 2.0), 0.08 + up * 1.5)
-        rock(rng.uniform(0.03, 0.15) * (1.1 - up * 0.6), dirt, i, at, [rng.uniform(0, 360) for _ in range(3)], rough=0.6, detail=2)
-    checker(False, (-1.22, -0.3, 1.0), (52, -26, 0), 0.68)
-    checker(True, (1.24, 0.1, 1.24), (60, 30, 0), 0.7)
-    checker(False, (0.1, 1.1, 1.62), (38, 12, 0), 0.5, M.ivory(seed=5))
-    haze((6.5, 4.5, 2.0), (0, 0.8, 0.4), 1.0, (0.6, 0.46, 0.46), 1.5, 0.48)
-    lamp((-3.8, -3.4, 5.0), (0, 0, 0.8), 1.4, 560, (1, 0.9, 0.82))
-    lamp((3.6, 3.6, 3.0), (0, 0, 0.8), 1.6, 620, (0.66, 0.45, 1.0))
-    camera((0, -9.2, 3.0), (0.0, 0, 0.66), lens=74, fstop=2.2, focus=(0, -0.4, 0.8))
-    return {"bloom": 0.3, "threshold": 0.7, "samples": 160}
+    side(-1, 0.5, 5.5, (0, 0, 0.1), 1)
+    side(1, 0.5, -7.5, (0.05, 0, 0.12), -1.5)
+    lava = material("deep", lambda t: {"Emission_Color": t.ramp(t.noise(1.7, detail=9, rough=0.7), [(0.36, (0.05, 0.004, 0.0)), (0.5, (0.8, 0.08, 0.005)), (0.6, (1.0, 0.3, 0.03)), (0.7, (1.0, 0.62, 0.2))])},
+                    Base_Color=(0.02, 0.01, 0.01), Emission_Strength=3.0)
+    grid(5, 14, 6, 20, lambda x, y: -0.95, lava)
+    for i in range(1, 15, 2):
+        spark((fault[i][0], fault[i][1] + 0.2, -0.35), 46, (1, 0.32, 0.07), 0.25)
+    for i in range(64):
+        up = rng.random() ** 1.4
+        at = (rng.gauss(0, 0.6) * (0.7 + up), rng.uniform(-2.4, 2.4), 0.1 + up * 1.9)
+        # None in front of a checker: two of them there would make a face.
+        if abs(at[0]) < 0.62:
+            rock(rng.uniform(0.03, 0.15) * (1.15 - up * 0.6), dirt, i, at, [rng.uniform(0, 360) for _ in range(3)], rough=0.6, detail=2)
+    checker(False, (-1.2, -0.5, 1.12), (52, -26, 0), 0.72)
+    checker(True, (1.2, -0.1, 1.5), (58, 32, 0), 0.74)
+    checker(False, (0.12, 1.4, 1.86), (40, 14, 0), 0.54, M.ivory(seed=5))
+    haze((2.6, 7, 3.4), (0, 1.0, 0.9), 0.5, (1.0, 0.6, 0.42), 1.5, 0.5)
+    lamp((-3.8, -3.4, 5.4), (0, 0, 0.8), 1.4, 300, (1, 0.93, 0.84))
+    lamp((4.0, 3.6, 3.4), (0, 0, 1.0), 1.6, 420, (0.55, 0.6, 1.0))
+    lamp((-4.0, 3.6, 3.0), (0, 0, 1.0), 1.4, 260, (1.0, 0.75, 0.5))
+    camera((0, -9.4, 3.9), (0.0, 0.2, 0.72), lens=72, fstop=2.4, focus=(0, -0.5, 1.0))
+    return {"bloom": 0.36, "threshold": 0.72, "samples": 160}
 
 
 SCENES = {
