@@ -103,8 +103,12 @@ def gleam(samples, scale):
 
 
 # What gold shows of a room with more in it than silver does: lamps, a window, pale walls, and the
-# dark between them. Where each hangs, how wide it is and how strong.
-ROOM = [(-25, 3, 1800), (-17, 0.8, 900), (-12.5, 2.6, 2600), (-7.5, 0.5, 500), (-3.6, 1.6, 900), (1.2, 0.6, 420), (5.2, 2.2, 1500), (9.6, 0.6, 700), (13.5, 1.6, 1500), (18, 3, 2600), (25, 1.4, 1500)]
+# dark between them. Where each hangs, how wide it is and how strong. No two gaps between them are
+# alike: gold that shines in even bands looks printed.
+ROOM = [
+    (-26, 3, 2000), (-16.5, 5, 2700), (-12.6, 0.6, 900), (-7.6, 3, 800), (-5.4, 0.5, 560), (0.6, 2.4, 2150),
+    (3.4, 0.4, 420), (8.6, 3.8, 1150), (11.5, 0.6, 760), (13.6, 0.5, 520), (20.5, 5, 4400),
+]
 # The tones of gold from its darkest to a glint, as hard light over gold that is lit evenly: deep
 # bronze, never black, and champagne, never white. Any redder, and it turns to copper.
 GOLD = [(0.0, (0.10, 0.08, 0.04)), (0.2, (0.22, 0.19, 0.11)), (0.47, (0.46, 0.44, 0.38)), (0.75, (0.65, 0.60, 0.52)), (1.0, (0.92, 0.87, 0.74))]
@@ -118,7 +122,7 @@ def glare(samples, scale):
     reflection is, and each dot of it is then fetched from where its bit of thread looks. As wide
     as the threads of `linen`, at the size the browser shows this.
     """
-    mirrored(0.12, 0.05, ROOM)
+    mirrored(0.11, 0.055, ROOM)
     light = shoot(samples, scale, -1.0, SIZE).mean(axis=-1)
     h, w = light.shape
     threads = round(h / w * WIDE * LARGER * 112 / 6.7)
@@ -153,25 +157,33 @@ def splinters(h, w, step, rng):
 def prism(samples, scale):
     """
     What holographic foil mirrors. It is broken up like thin ice: every splinter is turned a
-    little its own way, so that it shows another bit of the room than those beside it, and splits
-    the light into colours of its own. All in one picture, already as dark as foil in shadow.
+    little its own way, so that it shows another bit of the room than those beside it. Most look
+    past the lamp, and are dark metal. Those that catch it split its light, and run through half
+    the colours there are from one side to the other. All in one picture, already as dark as foil
+    in shadow.
     """
     light = gleam(samples, scale).mean(axis=-1).repeat(2, 0).repeat(2, 1)
     h, w = light.shape
     em = w / (WIDE * LARGER)
     rng = np.random.default_rng(5)
-    which, (dy, dx), crack, count = splinters(h, w, 0.65 * em, rng)
+    which, (dy, dx), crack, count = splinters(h, w, 0.6 * em, rng)
     aside, hue, bright = rng.normal(0, 1.0 * em, (2, count)), rng.normal(0, 0.22, count), rng.normal(1, 0.1, count)
     y, x = np.mgrid[0:h, 0:w]
     # A splinter is nearly flat, so across it the reflection hardly changes.
     row = np.clip(y - 0.4 * dy + aside[0][which], 0, h - 1).astype(int)
     col = np.clip(x - 0.4 * dx + aside[1][which], 0, w - 1).astype(int)
     turn = 40 * hue[which]
-    wave = (0.86 * y - 0.5 * x) / em / 9 + hue[which] + 0.35 * (dx * np.cos(turn) + dy * np.sin(turn)) / em
-    colour = 0.58 + 0.42 * np.stack([0.5 + 0.5 * np.cos(2 * math.pi * (wave - k / 3)) for k in range(3)], axis=-1)
+    across = (dx * np.cos(turn) + dy * np.sin(turn)) / em
+    lit = light[row, col] + 0.14 * rng.normal(0, 1, count)[which] + 0.27 * across
+    lit = np.clip((lit - 0.28) / 0.58, 0, 1)
+    lit = (lit * lit * (3 - 2 * lit))[..., None]
+    wave = (0.86 * y - 0.5 * x) / em / 9 + hue[which] + 0.9 * across
+    colour = 0.2 + 0.8 * np.stack([0.5 + 0.5 * np.cos(2 * math.pi * (wave - k / 3)) for k in range(3)], axis=-1) ** 1.1
     colour /= colour.max(axis=-1, keepdims=True)
-    shade = np.array([0.118, 0.098, 0.165])
-    shot = (1 - (1 - light[row, col])[..., None] * (1 - shade)) * colour
+    # Full in the lamp there is a little white in the colour too.
+    colour += (1 - colour) * 0.15 * np.clip(lit * 5 - 4, 0, 1)
+    dark = np.array([0.10, 0.075, 0.155]) * (0.75 + 0.5 * colour)
+    shot = dark + (1 - dark) * lit * colour
     shot *= (bright[which] * (1 - 0.18 * np.clip(1 - crack / (0.03 * em), 0, 1)))[..., None]
     return np.clip(shot, 0, 1).astype(np.float32)
 
