@@ -200,24 +200,31 @@ def front(rarity):
 
 
 def gem(sheet, color, edge, foil):
-    """The rarity mark: a cut stone at the end of the rail."""
+    """
+    The rarity mark at the end of the rail: a cut stone, engraved. Flat ink, with the cuts drawn
+    as hairlines and the facets away from the lamp hatched, closer the darker they are.
+    """
     x, y = GEM
     dx, dy = X - x, Y - y
-    stone = (np.abs(dx) + np.abs(dy)) / math.sqrt(2) - 0.27
+    out = (np.abs(dx) + np.abs(dy)) / math.sqrt(2)
+    stone, table = out - 0.27, out - 0.13
     if foil:
         sheet.stamp(cover(stone - 0.09), edge, 0.015)
         sheet.lay(cover(stone - 0.025), INK)
     else:
         sheet.lay(cover(stone - 0.05), INK)
         sheet.lay(cover(line(stone, 0.03, -0.05)), edge, 0.6)
-    table = (np.abs(dx) + np.abs(dy)) / math.sqrt(2) - 0.13
-    # Eight facets round a flat top, each turned a little further from the lamp on the left.
-    facing = np.floor(np.arctan2(dy, dx) / (math.pi / 4)).astype(int) % 8
-    lit = np.array([0.62, 0.46, 0.66, 0.92, 1.28, 1.72, 1.2, 0.84], dtype=np.float32)[facing]
-    facet = color * lit[..., None] + np.maximum(lit - 1.05, 0)[..., None] * 0.55
-    top = 1.16 - 0.9 * (dx + dy)
-    facet = np.where((table < 0)[..., None], color * top[..., None] + 0.1, facet)
-    sheet.lay(cover(stone), np.clip(facet, 0, 1))
+    face = cover(stone)
+    sheet.lay(face, color)
+    outer = np.clip(cover(-table), 0, 1) * face
+    # Paper shows through the ink on the facet that looks at the lamp, and a little on the top.
+    sheet.lay(outer * ((dx < 0) & (dy < 0)), PAPER, 0.5)
+    sheet.lay(cover(table), PAPER, 0.16)
+    for shade, pitch in (((dx >= 0) & (dy < 0), 0.052), ((dx < 0) & (dy >= 0), 0.052), ((dx >= 0) & (dy >= 0), 0.034)):
+        hatch = np.abs((dy + 0.35 * dx) / pitch % 1 - 0.5) * pitch - 0.0085
+        sheet.lay(outer * shade * cover(hatch), INK, 0.62)
+    cuts = np.minimum(np.abs(table), np.where(table > 0, np.minimum(np.abs(dx), np.abs(dy)), 1)) - 0.011
+    sheet.lay(face * cover(cuts), INK, 0.7)
 
 
 def worn(sheet, seed):
