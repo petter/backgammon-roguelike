@@ -12,6 +12,8 @@ const TABLE_Y = -0.5;
 const VIEW_TARGET = new THREE.Vector3((TRAY_X + TRAY_W / 2 - 7) / 2, 0, 0);
 const VIEW_HALF_W = 8.4;
 const VIEW_HALF_H = 7.2;
+/** How far back the camera stands for every unit it stands above the board. */
+const VIEW_LEAN = 0.4;
 /**
  * How much of the board's width a phone held upright shows while it is a backdrop: about as
  * much as lets the felt fill the screen from top to bottom.
@@ -30,6 +32,8 @@ export interface Lens {
   pixel: (depth: number) => number;
   /** The camera's orientation: something turned by it faces the viewer square on. */
   facing: THREE.Quaternion;
+  /** The angle in radians by which the table leans away from facing the viewer. */
+  lean: number;
 }
 
 export interface Stage {
@@ -131,7 +135,7 @@ export function createStage(container: HTMLElement): Stage {
   let sizedW = -1;
   let sizedH = -1;
   const resize = () => {
-    viewDir.set(0, 1, 0.4 * side).normalize();
+    viewDir.set(0, 1, VIEW_LEAN * side).normalize();
     const { clientWidth: w, clientHeight: h } = container;
     // Setting the size clears the canvas, so it is set only when it has changed.
     const resized = w !== sizedW || h !== sizedH;
@@ -220,6 +224,7 @@ export function createStage(container: HTMLElement): Stage {
         return (2 * depth * tan) / renderer.domElement.getBoundingClientRect().height;
       },
       facing: camera.quaternion,
+      lean: Math.atan(VIEW_LEAN),
     },
   };
 }

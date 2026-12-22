@@ -2,6 +2,9 @@
  * Cards lying on the table at each player's edge of the board: hexes, wards and boons face
  * up, traps face down. Each is rimmed in its kind's ink: a hex violet, a ward silver, a trap
  * the rust of a card back, a boon gold. Pressed, a card is shown up close.
+ *
+ * They lie on the same table as the board, so they lean back from the viewer as it does. The
+ * perspective here and `--lean` are the board camera's own, set from table.ts.
  */
 #table {
   position: fixed;
@@ -13,7 +16,8 @@
   position: fixed;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 9px;
+  transform: rotateX(var(--lean, 0rad));
 }
 
 .table-side:empty {
@@ -31,12 +35,24 @@
 
 .table-card {
   --ring: #ffd27a;
+  /* The lamp over the board stands to the left, and its light is thinner out here. */
+  --lying: 2px 0.5px 1.5px #000c, 4px 1.5px 5px #0009;
   position: relative;
   flex: none;
   margin: 0;
   padding: 0;
   cursor: zoom-in;
+  filter: brightness(0.88);
   pointer-events: auto;
+}
+
+/* Put down by hand, so never quite square to the board. */
+.table-card:nth-child(odd) {
+  rotate: -1.2deg;
+}
+
+.table-card:nth-child(even) {
+  rotate: 0.9deg;
 }
 
 /* A card just laid down drops onto the table. */
@@ -48,10 +64,8 @@
 .table-card.card {
   font-size: calc(var(--table-w, 52px) / 11.54);
   box-shadow:
-    0 0 0 1px #000a,
-    0 0 0 3px var(--ring),
-    0 0 12px 2px color-mix(in srgb, var(--ring) 55%, transparent),
-    0 4px 8px #000a;
+    0 0 0 2px var(--ring),
+    var(--lying);
 }
 
 .table-back {
@@ -60,7 +74,7 @@
   background: none;
   box-shadow:
     0 0 0 2px var(--ring),
-    0 0 12px 2px color-mix(in srgb, var(--ring) 45%, transparent);
+    var(--lying);
 }
 
 .table-back .card-back {
@@ -121,16 +135,15 @@
 @keyframes table-breathe {
   50% {
     box-shadow:
-      0 0 0 1px #000a,
-      0 0 0 3px var(--ring),
-      0 0 22px 6px color-mix(in srgb, var(--ring) 70%, transparent),
-      0 4px 8px #000a;
+      0 0 0 2px var(--ring),
+      0 0 14px 3px color-mix(in srgb, var(--ring) 55%, transparent),
+      var(--lying);
   }
 }
 
 @media (max-width: 640px), (max-height: 500px) {
   .table-side {
-    gap: 6px;
+    gap: 7px;
   }
 }
 
@@ -257,9 +270,8 @@
 @media (hover: hover) {
   .table-card.card:hover:not(:disabled) {
     box-shadow:
-      0 0 0 1px #000a,
-      0 0 0 3px var(--ring),
-      0 0 16px 4px color-mix(in srgb, var(--ring) 65%, transparent),
-      0 6px 10px #000a;
+      0 0 0 2px var(--ring),
+      3px 3px 3px #0009,
+      8px 7px 12px #0009;
   }
 }

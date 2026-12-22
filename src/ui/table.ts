@@ -19,6 +19,11 @@ export interface TableGeometry {
   /** The part of the window the board is drawn in, clear of the HUD. */
   field: Rect;
   near: Player;
+  /**
+   * Where the board is seen from: straight above this spot in the window, this many pixels
+   * away, with the table leaning back by this many radians. Cards drawn from there lie on it.
+   */
+  eye: { x: number; y: number; distance: number; lean: number };
 }
 
 export interface TableSide {
@@ -136,8 +141,13 @@ export function createTable(locate: () => TableGeometry | null): TableView {
 
   const layout = () => {
     const at = locate();
+    if (!at) return;
+    const { eye } = at;
+    root.style.perspective = `${eye.distance}px`;
+    root.style.perspectiveOrigin = `${eye.x}px ${eye.y}px`;
+    root.style.setProperty("--lean", `${eye.lean}rad`);
     for (const [player, row] of rows) {
-      if (!at || row.childElementCount === 0) continue;
+      if (row.childElementCount === 0) continue;
       const near = player === at.near;
       row.dataset.near = String(near);
       placeSide(row, at, near);
@@ -145,9 +155,11 @@ export function createTable(locate: () => TableGeometry | null): TableView {
   };
 
   window.addEventListener("resize", layout);
-  const stageEl = document.getElementById("stage");
-  if (stageEl && typeof ResizeObserver !== "undefined") {
-    new ResizeObserver(layout).observe(stageEl);
+  // The canvas, not the box round it: the box changes size first, and until the canvas has
+  // followed, the board is not where it will be drawn.
+  const canvas = document.querySelector("#stage canvas");
+  if (canvas && typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(layout).observe(canvas);
   }
 
   return {

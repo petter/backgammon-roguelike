@@ -41,5 +41,12 @@ export function tableGeometry(stage: Stage): TableGeometry | null {
     },
     field: { left: field.left, right: field.right, top: field.top, bottom: field.bottom },
     near,
+    eye: {
+      x: field.left + field.width / 2,
+      y: field.top + field.height / 2,
+      // The depth at which one unit spans one pixel.
+      distance: 1 / stage.lens.pixel(1),
+      lean: stage.lens.lean,
+    },
   };
 }
