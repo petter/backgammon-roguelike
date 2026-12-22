@@ -270,6 +270,7 @@ kbd {
 
 /* The opponent's hand, face down along the top edge. Every back is identical. */
 #opponent-hand {
+  --linen: 0;
   display: flex;
   min-height: 48px;
   margin-left: auto;
@@ -289,6 +290,7 @@ kbd {
 #hand .card {
   /* Where a card touches the one it lies on. The lamp is on the left, so no shadow falls there. */
   --touch: drop-shadow(0 1px 1.5px #00000080);
+  --linen: 0.3;
   margin-left: -62px;
   filter: var(--touch);
   transform: translateY(var(--drop, 0px)) rotate(var(--tilt, 0deg)) scale(0.66);
@@ -305,12 +307,14 @@ kbd {
  * It straightens as it rises; `--shift` is set from script to keep it inside the window.
  */
 #hand .card:is(.card-raised, :focus-visible) {
+  --linen: 0.7;
   z-index: 2;
   transform: translate(var(--shift, 0px), -8px) scale(1);
 }
 
 @media (hover: hover) {
   #hand .card:hover {
+    --linen: 0.7;
     z-index: 2;
     transform: translate(var(--shift, 0px), -8px) scale(1);
   }

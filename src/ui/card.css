@@ -19,6 +19,8 @@
     0.2em 0.32em 0.6em #00000040;
   --lifted: 0.015em 0.03em 0 #a89c85, 0.2em 0.3em 0.4em #00000073, 1em 1.7em 2.4em #0000008c;
   position: relative;
+  /* Varnish and linen are blended with the card alone, not with what it lies on. */
+  isolation: isolate;
   box-sizing: border-box;
   flex: none;
   width: 11.54em;
@@ -67,7 +69,7 @@
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template: 1.6em 0.24em 6em 1.3em 0.22em 4.68em 0.1em 0.62em / minmax(0, 1fr);
+  grid-template: 1.6em 0.24em 6em 1.3em 0.22em 4.68em 0.2em 0.62em / minmax(0, 1fr);
   padding: 0.88em 0.9em 0;
   border-radius: inherit;
   background: 0 0 / 100% 100%;
@@ -314,9 +316,28 @@
   }
 }
 
+/*
+ * The linen finish pressed into playing cards, over picture, words and paper alike. In soft
+ * light it leaves the paper clean and shows most in the dark inks, as it does on a real card.
+ * `--linen` fades it where a card is small: from that far off, threads are too fine to see.
+ */
+.card::after,
+.card-back::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: url("./stock/linen.webp") 0 0 / 3.68em;
+  mix-blend-mode: soft-light;
+  opacity: var(--linen, 0.85);
+  transition: opacity 0.16s;
+  pointer-events: none;
+}
+
 /* The back, the same for every card. Sized in em of its own width, so one font-size scales it. */
 .card-back {
   position: relative;
+  isolation: isolate;
   flex: none;
   box-sizing: border-box;
   width: 1em;
@@ -330,6 +351,11 @@
     0.009em 0.014em 0.017em #00000085,
     0.017em 0.028em 0.052em #00000040;
   font-size: 34px;
+}
+
+/* The same threads, in em of the back's own width. */
+.card-back::before {
+  background-size: 0.319em;
 }
 
 .card-back::after {

@@ -15,6 +15,9 @@ LEFT, RIGHT = 0.9, WIDE - 0.9
 NAME, ART, RAIL, RULES = (0.88, 2.48), (2.72, 8.72), (8.72, 10.02), (10.24, 14.92)
 GEM = (RIGHT - 0.62, sum(RAIL) / 2)
 
+# The linen finish: how far apart its threads are.
+THREAD = 0.115
+
 DOTS = 100
 W, H = round(WIDE * DOTS), round(TALL * DOTS)
 Y, X = (np.mgrid[0:H, 0:W].astype(np.float32) + 0.5) / DOTS
@@ -79,10 +82,22 @@ def rays(cx, cy, inner, outer, count, turn=0.0):
     return np.maximum(np.maximum(aside - half, inner - far), far - outer), index.astype(int) % count
 
 
-def teeth(edge, pitch, deep):
-    """A row of small points all round the inside of a rectangle, tips inward."""
+def weave(x, y):
+    """The linen finish pressed into a playing card: threads over and under each other, 0 to 1."""
+    u, v = x / THREAD, y / THREAD
+    over = (np.floor(u) + np.floor(v)) % 2 == 0
+    along, across = np.where(over, u, v) % 1, np.where(over, v, u) % 1
+    return np.sqrt(1 - (2 * across - 1) ** 2) * (0.5 + 0.5 * np.sin(math.pi * along))
+
+
+def teeth(edge, pitch, deep, low):
+    """
+    A row of small points all round the inside of a rectangle, tips inward. Along the bottom
+    they are only `low`, clear of the small print above them.
+    """
     x0, y0, x1, y1 = edge
     dx, dy = np.minimum(X - x0, x1 - X), np.minimum(Y - y0, y1 - Y)
+    deep = np.where((dy <= dx) & (Y > MID[1]), low, deep)
     along = np.where(dx < dy, (Y - y0) / ((y1 - y0) / round((y1 - y0) / pitch)), (X - x0) / ((x1 - x0) / round((x1 - x0) / pitch)))
     into = np.minimum(dx, dy)
     slope = 1 - np.abs(2 * (along % 1) - 1)
@@ -116,28 +131,29 @@ class Sheet:
 INK = tone("#1c1511")
 PAPER = tone("#efe7d6")
 
-# Frame ink, dark and light; the rail; the edging round the panels, and whether it is foil.
+# Frame ink, dark and light, and how much metal is in it; the rail; the edging round the
+# panels, and whether it is foil.
 STYLES = {
     "common": {"frame": ("#6c675d", "#8b8578"), "rail": "#2c2823", "edge": "#ded6c4", "gem": "#e9e6df"},
     "uncommon": {"frame": ("#214a29", "#3a7140"), "rail": "#17261a", "edge": "#b9d3a6", "gem": "#3fc03a"},
-    "rare": {"frame": ("#163765", "#2a5d9f"), "rail": "#121e30", "edge": "#d5dae2", "gem": "#1c78d6", "foil": True},
-    "epic": {"frame": ("#38205c", "#64379a"), "rail": "#221632", "edge": "#d9cdf0", "gem": "#a13ce6", "foil": True},
-    "legendary": {"frame": ("#c08a34", "#dba74a"), "rail": "#2c1a0b", "edge": "#e0ad4e", "gem": "#ff8412", "foil": True},
+    "rare": {"frame": ("#163765", "#2a5d9f"), "rail": "#121e30", "edge": "#dfe3ea", "gem": "#1c78d6", "foil": True, "metal": 0.5, "shine": "#2d5a9b"},
+    "epic": {"frame": ("#3e2160", "#6d3aa2"), "rail": "#221632", "edge": "#d9cdf0", "gem": "#a13ce6", "foil": True, "metal": 0.55, "shine": "#6a3fa8"},
+    "legendary": {"frame": ("#c08a34", "#dba74a"), "rail": "#2c1a0b", "edge": "#f0c264", "gem": "#ff8412", "foil": True, "metal": 1.0},
 }
 
 
-def rainbow(turns=3.0):
+def rainbow(turns=3.0, pale=0.66):
     """The shifting colours of holographic foil, laid in slanting bands."""
     t = (X * 0.9 + Y * 0.55) / WIDE * turns + fractal(77, 2.4) * 0.06
     bands = np.stack([0.5 + 0.5 * np.cos(2 * math.pi * (t + k)) for k in (0.0, 0.33, 0.67)], axis=-1)
-    return (0.66 + 0.3 * bands).astype(np.float32)
+    return (pale + (0.96 - pale) * bands).astype(np.float32)
 
 
 def parchment(sheet, shape, seed):
     """A pale panel for words, browner toward its edges."""
-    stain = fractal(seed, 2.0) * 0.012 + fractal(seed + 1, 0.9) * 0.008
+    stain = fractal(seed, 2.0) * 0.005 + fractal(seed + 1, 0.9) * 0.008
     rim = np.exp(np.minimum(shape, 0) / 0.42) * 0.09
-    base = tone("#f1e6cb") * (1 + stain - rim)[..., None]
+    base = tone("#f5ead0") * (1 + stain - rim)[..., None]
     base[..., 2] -= rim * 0.10
     sheet.lay(cover(shape), base)
 
@@ -155,19 +171,26 @@ def front(rarity):
     frame = box(*rect, 0.3)
     cloth = np.clip(0.5 + 0.17 * fractal(seed, 1.9) + 0.1 * fractal(seed + 1, 0.7), 0, 1)[..., None]
     base = dark + (light - dark) * cloth
-    row, odd = teeth(rect, 0.427, 0.34)
+    shine = tone(style.get("shine", "#000000"))
+    if rarity == "epic":
+        # The violet is printed over holographic foil, which shines through it.
+        base = base * (0.84 + 0.3 * rainbow(1.6, 0.2))
+        shine = shine * (0.45 + 0.75 * rainbow(4.0, 0.3))
+    row, odd = teeth(rect, 0.427, 0.3, 0.15)
     point = np.where(odd[..., None] == 1, light * 1.22, dark * 0.72)
+    sheet.lay(cover(frame), base)
+    if not gold:
+        sheet.lay(cover(frame) * cover(row), np.clip(point, 0, 1), 0.42)
+    sheet.foil += cover(frame) * style.get("metal", 0.0)
     if gold:
-        sheet.stamp(cover(frame), base, 0.0)
         # Engraving: the points are cut into the gold, and every edge catches light.
         sheet.relief -= cover(frame) * cover(row) * np.where(odd == 1, 0.03, 0.0)
-        shade = cover(frame) * cover(np.abs(row) - 0.018)
-        sheet.lay(shade, tone("#5a3208"), 0.72)
-    else:
-        sheet.lay(cover(frame), base)
-        sheet.lay(cover(frame) * cover(row), np.clip(point, 0, 1), 0.42)
+        sheet.lay(cover(frame) * cover(np.abs(row) - 0.016), tone("#5a3208"), 0.62)
+    elif style.get("foil"):
+        # Every other point is foil of the frame's own colour, seen only where light falls on it.
+        sheet.stamp(cover(frame) * cover(row + 0.012) * (odd == 1), shine, 0.012)
 
-    def edging(shape, wide=0.075):
+    def edging(shape, wide=0.1):
         if style.get("foil"):
             sheet.stamp(cover(line(shape, wide, -wide / 2 - 0.02)), edge, 0.02)
             sheet.lay(cover(line(shape, 0.03, -wide - 0.035)), INK, 0.65)
@@ -175,7 +198,7 @@ def front(rarity):
             sheet.lay(cover(line(shape, wide * 0.7, -wide / 2 - 0.02)), edge, 0.9)
         sheet.lay(cover(line(shape, 0.035)), INK, 0.9)
 
-    edging(frame, 0.06)
+    edging(frame, 0.085)
     name, rules = ticket(LEFT, *(NAME[0],), RIGHT, NAME[1], 0.2), ticket(LEFT, RULES[0], RIGHT, RULES[1], 0.24)
     for shape, k in ((name, 3), (rules, 5)):
         parchment(sheet, shape, seed + k)

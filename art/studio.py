@@ -201,10 +201,10 @@ def printed(a):
     stock.py falls on the picture too, so it fades the same way to the lower right.
     """
     paper = np.array([0.975, 0.950, 0.890], dtype=np.float32)
-    black = np.array([0.050, 0.043, 0.043], dtype=np.float32)
+    black = np.array([0.098, 0.088, 0.086], dtype=np.float32)
     h, w, _ = a.shape
     y, x = np.mgrid[0:h, 0:w]
-    lamp = 0.99 - 0.055 * x / w - 0.045 * y / h
+    lamp = 0.985 - 0.06 * x / w - 0.05 * y / h
     return (black + a * (paper - black)) * lamp[..., None].astype(np.float32)
 
 

@@ -8,12 +8,12 @@ import math
 import bpy
 import numpy as np
 from nodes import material
-from press import TALL, WIDE
+from press import TALL, THREAD, WIDE, weave
 from shapes import mesh
 from studio import lamp, plate, reset, shoot
 
 # The size of a finished card. Enough for the largest card on a sharp screen.
-SIZE = (577, 815)
+SIZE = (739, 1043)
 # How far above the table the camera hangs, in em. What foil shows is what hangs beside it.
 ABOVE = 46.0
 
@@ -62,11 +62,11 @@ def light():
     One warm lamp high on the left, as over the board. The strips are there for the foil alone:
     what it mirrors is what makes it read as metal.
     """
-    lamp((-38, 35, 46), (0, 0, 0), 12, 50500, (1.0, 0.972, 0.918))
-    room_light(0.44)
-    hang(-10, 10, 3.4, 40, 5200, (1, 0.97, 0.92))
-    hang(-3.4, 3.4, 0.9, 40, 1000, (1, 0.97, 0.92))
-    hang(8.4, -8.4, 5.0, 40, 2700, (0.92, 0.96, 1.0))
+    lamp((-38, 35, 46), (0, 0, 0), 12, 47500, (1.0, 0.968, 0.905))
+    room_light(0.42)
+    hang(-10, 10, 3.0, 40, 6400, (1, 0.97, 0.92))
+    hang(-4.2, 4.2, 0.8, 40, 1100, (1, 0.97, 0.92))
+    hang(9.0, -9.0, 2.6, 40, 3600, (0.92, 0.96, 1.0))
 
 
 def room_light(strength, color=(0.37, 0.355, 0.34)):
@@ -90,12 +90,12 @@ def lit(art, samples, scale):
     def build(t):
         uv = t.node("ShaderNodeTexCoord").outputs["UV"]
         see = {k: t.node("ShaderNodeTexImage", {"Vector": uv}, image=i).outputs[0] for k, i in maps.items()}
-        grain = t.math("MULTIPLY", tooth(t), t.ramp(see["foil"], [(0.0, 0.034), (1.0, 0.024)]))
+        grain = t.math("MULTIPLY", tooth(t), t.ramp(see["foil"], [(0.0, 0.034), (1.0, 0.015)]))
         height = t.math("ADD", see["relief"], grain)
         return {
             "Base_Color": see["ink"],
             "Metallic": see["foil"],
-            "Roughness": t.ramp(see["foil"], [(0.0, 0.62), (1.0, 0.24)]),
+            "Roughness": t.ramp(see["foil"], [(0.0, 0.62), (0.45, 0.34), (1.0, 0.18)]),
             "Normal": t.bump(height, 1.0, 0.25),
         }
 
@@ -103,6 +103,25 @@ def lit(art, samples, scale):
     overhead()
     light()
     return shoot(samples, scale, 0.0, SIZE)
+
+
+def linen(dots=8, threads=32, scale=4):
+    """
+    The linen finish by itself, as light and shade on a grey that changes nothing. One small
+    piece, repeated over a whole card, so picture, words and paper are all pressed alike.
+    """
+    n = dots * threads * scale
+    y, x = (np.mgrid[0:n, 0:n].astype(np.float32) + 0.5) / (dots * scale) * THREAD
+    rng = np.random.default_rng(7)
+    # No two threads are quite as thick.
+    uneven = 1 + 0.22 * rng.standard_normal((threads, threads)).repeat(dots * scale, 0).repeat(dots * scale, 1)
+    height = weave(x, y) * uneven
+    # The lamp is up on the left: a thread is bright on that side and dark on the other.
+    slope = sum(np.roll(height, -1, axis) - np.roll(height, 1, axis) for axis in (0, 1)) * dots * scale / 2
+    shade = slope.reshape(n // scale, scale, n // scale, scale).mean(axis=(1, 3))
+    speck = rng.standard_normal(shade.shape)
+    shade = 0.5 + 0.04 * shade + 0.018 * speck
+    return np.repeat(np.clip(shade, 0, 1)[..., None], 3, axis=-1).astype(np.float32)
 
 
 def varnish(samples, scale):
@@ -114,9 +133,9 @@ def varnish(samples, scale):
     scene.view_settings.view_transform = "Standard"
     scene.view_settings.look = "None"
     room_light(0.0)
-    sheet(lambda t: {"Normal": t.bump(tooth(t), 0.022, 0.25)}, Base_Color=(0, 0, 0), Roughness=0.2, Specular_IOR_Level=0.5)
+    sheet(lambda t: {}, Base_Color=(0, 0, 0), Roughness=0.17, Specular_IOR_Level=0.5)
     overhead()
-    hang(-9.5, 13.5, 8.0, 12, 4200, (1, 1, 1), -24)
-    hang(14.5, -16.0, 6, 10, 1000, (1, 1, 1), -24)
+    hang(-8.5, 11.5, 6.0, 20, 4200, (1, 1, 1), -32)
+    hang(14.5, -16.0, 5, 12, 1000, (1, 1, 1), -32)
     a = shoot(samples, scale, 0.0, SIZE).mean(axis=-1, keepdims=True)
     return np.repeat(a / a.max(), 3, axis=-1)

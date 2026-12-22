@@ -7,7 +7,7 @@ const PICTURES = import.meta.glob<string>("./art/*.webp", {
   query: "?url",
 });
 
-/** The paper every card is printed on: one face for each rarity, the back and the varnish. */
+/** The paper every card is printed on: one face for each rarity, the back and the finish. */
 const STOCK = import.meta.glob<string>("./stock/*.webp", {
   eager: true,
   import: "default",

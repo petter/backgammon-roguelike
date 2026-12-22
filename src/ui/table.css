@@ -37,6 +37,7 @@
   --ring: #ffd27a;
   /* The lamp over the board stands to the left, and its light is thinner out here. */
   --lying: 2px 0.5px 1.5px #000c, 4px 1.5px 5px #0009;
+  --linen: 0;
   position: relative;
   flex: none;
   margin: 0;
