@@ -18,6 +18,7 @@ describe("card art", () => {
       "back",
       "varnish",
       "film",
+      "sleeve",
       "linen",
       "tooth",
       "foil",

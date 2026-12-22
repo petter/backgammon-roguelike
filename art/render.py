@@ -3,8 +3,8 @@ Draws the cards with Blender. Run from the root of the repository:
 
   blender -b --factory-startup -P art/render.py -- [names...] [--draft] [--out folder]
 
-A name is a card's id, a rarity, `back`, `varnish`, `linen`, `tooth`, `film`, `gleam`, `glare`,
-`prism`, `foil` or `gilt`; without any, everything is drawn. The pictures go straight into src/ui.
+A name is a card's id, a rarity, `back`, `varnish`, `linen`, `tooth`, `film`, `sleeve`, `gleam`,
+`glare`, `prism`, `foil` or `gilt`; without any, everything is drawn. The pictures go straight into src/ui.
 `--draft` makes quick, rough ones, and `--out` puts them somewhere else.
 """
 
@@ -19,6 +19,7 @@ sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
 
 import paint
+import plastic
 import press
 import stock
 import studio
@@ -46,8 +47,8 @@ def paper(name, draft):
         return stock.linen()
     if name == "tooth":
         return stock.specks()
-    if name == "film":
-        return stock.film()
+    if name in ("film", "sleeve"):
+        return getattr(plastic, name)()
     if name in FOILED:
         return stock.foiled(FOILED[name])
     if name in ("varnish", "gleam", "glare", "prism"):
@@ -68,14 +69,14 @@ def main():
     scenes = {}
     for book in BOOKS:
         scenes.update(importlib.import_module(book).SCENES)
-    papers = [*press.STYLES, "back", "varnish", "linen", "tooth", "film", "gleam", "glare", "prism", *FOILED]
+    papers = [*press.STYLES, "back", "varnish", "linen", "tooth", "film", "sleeve", "gleam", "glare", "prism", *FOILED]
     for name in [a for a in given if a != "--draft"] or [*papers, *scenes]:
         start = time.time()
         folder = os.path.join(out, "stock" if name in papers else "art")
         os.makedirs(folder, exist_ok=True)
         shot = paper(name, draft) if name in papers else picture(scenes[name], draft)
         # Threads are seen so faintly that they can be packed small, and light in foil nearly so.
-        quality = {"linen": 60, "gleam": 60, "glare": 60, "prism": 60}.get(name, 91)
+        quality = {"linen": 60, "gleam": 60, "glare": 60, "prism": 60, "sleeve": 80}.get(name, 91)
         studio.save(shot, os.path.join(folder, f"{name}.webp"), quality)
         print(f"[{name}] {time.time() - start:.1f}s", flush=True)
 

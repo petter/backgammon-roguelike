@@ -10,8 +10,9 @@ that model, light and shoot it. Nothing here ships. The results do, as WebP file
 - `src/ui/stock/varnish.webp`, `linen.webp` and `tooth.webp`: the finish, laid over paper,
   picture and words alike. Varnish is the lamp's reflection; linen is a small tile of the pressed
   threads, and tooth one of the paper that shows through ink, seen only up close.
-- `src/ui/stock/film.webp`: what the clear side of a sleeve mirrors, over the cards that lie on
-  the table. Not painted but worked out, from how a thin sheet lies between its welds.
+- `src/ui/stock/film.webp` and `sleeve.webp`: the clear side of a sleeve, over the cards that lie
+  on the table and over one looked at up close. Not photographed but worked out, from how a thin
+  sheet lies between its welds: what it mirrors and, up close, the shade in the gap round the card.
 - `src/ui/stock/gleam.webp`, `glare.webp` and `prism.webp`: what foil mirrors. `gleam` is for
   silver and `glare` for gold, each with a room of its own to show, and `prism` for holographic
   foil, broken into splinters. `foil.webp` and `gilt.webp` are maps of where a card is foil, the
@@ -39,8 +40,9 @@ The very first run is slower while Blender prepares the graphics card.
 
 - `press.py`: the flat print. Ink, foil and relief for each rarity and the back, in the same em
   measures as `src/ui/card.css`. Move a panel in one and it has to move in the other.
-- `stock.py`: that print as paper and foil under a lamp, and the varnish, linen, sleeve and light
-  in the foil by themselves.
+- `stock.py`: that print as paper and foil under a lamp, and the varnish, linen and light in the
+  foil by themselves.
+- `plastic.py`: the sleeve. Its rims are those of `.table-zoom-card` in `src/ui/table.css`.
 - `scenes/`: one function for each card's picture, listed in `SCENES` at the foot of each file.
 - `paint.py`: the painter. Broad strokes first, finer ones only where the picture needs them.
 - `studio.py`: sky, lamps, camera, developing. `materials.py`, `pieces.py`, `nature.py`,
