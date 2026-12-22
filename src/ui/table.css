@@ -123,6 +123,11 @@
   --coat: 0.1;
 }
 
+/* The far edge of the table is the furthest from the lamp. */
+.table-side[data-near="false"] .table-card {
+  --room: #8d867a;
+}
+
 .table-hex {
   --ring: #5b477a;
 }

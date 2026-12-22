@@ -100,7 +100,18 @@
 #offer-cards .card:nth-child(3n) {
   --room: #d9d2c6;
 }
-/* Lifted towards the lamp. */
+@media (max-width: 640px) {
+  /* The third lies under the other two there, not on the far side of them. */
+  #offer-cards .card:nth-child(3n) {
+    --room: #e3ddd1;
+  }
+}
+/* Lifted towards the lamp, by a finger's breadth: its shadow comes out from under it no further. */
+#offer-cards .card {
+  --lifted:
+    0.035em 0.03em 0 var(--edge), 0 0.03em 0.22em 0.01em #00000080, 0.4em 0.16em 0.4em #00000059,
+    0.8em 0.3em 0.9em #0000004d;
+}
 #offer-cards .card:focus-visible {
   --room: #fbf5ea;
 }

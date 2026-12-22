@@ -1,4 +1,5 @@
 import "./ui/card.css";
+import "./ui/cardStock.css";
 // After the cards, since it sizes them for phones.
 import "./style.css";
 import "./ui/cardActions.css";

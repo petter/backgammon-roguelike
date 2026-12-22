@@ -163,9 +163,9 @@ to act on, a hex the opponent is already under. Trying one keeps it in your hand
 you why.
 
 Cards are rendered pictures and card stock with the words set over them as text
-(`src/ui/card.ts`, `src/ui/card.css`, `src/ui/cardArt.ts`). Rare is edged in silver foil, Epic in
-holographic foil, and Legendary is stamped in gold. The Blender scripts that draw them are in
-`art/`; `art/README.md` tells how to redraw one or add a card.
+(`src/ui/card.ts`, `src/ui/card.css`, `src/ui/cardStock.css`, `src/ui/cardArt.ts`). Rare is
+edged in silver foil, Epic in holographic foil, and Legendary is stamped in gold. The Blender
+scripts that draw them are in `art/`; `art/README.md` tells how to redraw one or add a card.
 
 ## Layout
 
