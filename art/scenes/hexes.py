@@ -1,15 +1,15 @@
-"""Pictures for the curses, and for the mirror that sends them back. A hex shows as violet light."""
+"""Pictures for the curses, and for the wards that stop them or send them back. A hex shows as violet light."""
 
 import math
 import random
 
 import materials as M
 from mathutils import Vector
-from nature import breeze, haze, rock
+from nature import breeze, haze, rock, ward
 from nodes import glow, material
-from pieces import CHECKER_R, chain, checker, coin, die, rope
-from shapes import ball, bezier, box, grid, group, lathe, modify, slab, tube
-from studio import camera, glint, lamp, room, sky, spark
+from pieces import CHECKER_R, arc, chain, checker, coin, die
+from shapes import ball, bezier, box, cut, fuse, grid, group, lathe, modify, slab, tube
+from studio import camera, glint, lamp, room, sky, spark, spotlight
 
 VIOLET = (0.55, 0.16, 1.0)
 
@@ -67,51 +67,130 @@ def lead_weight():
     return {"bloom": 0.34, "threshold": 0.7, "samples": 160}
 
 
+def spectre():
+    """What a ghost is made of: dark within, and lit where its skin turns away from us."""
+
+    def build(t):
+        rim = t.node("ShaderNodeLayerWeight", {"Blend": 0.42}).outputs["Facing"]
+        vein = t.noise(3.0, detail=7, rough=0.65, warp=0.5)
+        lit = t.math("ADD", rim, t.math("MULTIPLY", t.math("SUBTRACT", vein, 0.5), 0.5))
+        return {"Emission_Color": t.ramp(lit, [(0.12, (0.012, 0.0, 0.05)), (0.42, (0.14, 0.015, 0.5)), (0.7, (0.5, 0.16, 1.0)), (0.92, (0.95, 0.75, 1.0))]),
+                "Alpha": t.ramp(lit, [(0.05, 0.62), (0.5, 0.95)])}
+
+    return material("spectre", build, Base_Color=(0.02, 0.004, 0.05), Roughness=0.35, Emission_Strength=2.6)
+
+
+def claw(loc, rot, scale=1.0, curl=1.0, spread=1.0):
+    """The hand of a hex, all bone and claw. It reaches to the left, with its back turned up."""
+    skin, nail = spectre(), glow("nail", (0.86, 0.7, 1.0), 2.6)
+    palm = [ball(0.52, skin, (0.12, 0, 0), (1.2, 1.06, 0.46)), ball(0.34, skin, (0.1, -0.36, -0.06), (1.2, 0.8, 0.6)), ball(0.3, skin, (0.62, 0, 0.03), (1.5, 1.1, 0.95))]
+    lumps, nails = palm, []
+
+    def finger(path, thick, thin):
+        lumps.append(tube(path, thick, skin, taper=lambda t: 1 - thin * t))
+        lumps.extend(ball(thick * (1.26 - 0.1 * k), skin, path[k]) for k in range(1, len(path) - 1))
+        end, down = Vector(path[-1]), Vector((0, 0, -1))
+        way = (end - Vector(path[-2])).normalized()
+        hook = [end - way * 0.1, end + way * 0.1, end + way * 0.24 + down * 0.05, end + way * 0.36 + down * 0.17]
+        nails.append(tube(hook, thick * 0.62, nail, taper=lambda t: 1 - 0.97 * t))
+
+    for y, long in ((-0.43, 1.22), (-0.14, 1.4), (0.15, 1.34), (0.42, 1.08)):
+        joints = ((0.2, 1.14, 0.28), (0.52, 1.36, 0.28 + 0.12 * curl), (0.82, 1.56, 0.34 - 0.12 * curl), (1.0, 1.66, 0.34 - 0.42 * curl))
+        finger([(-0.2, y * 0.9, 0.02), *((-0.36 - x * long, y * (1 + (wide - 1) * spread), z) for x, wide, z in joints)], 0.125, 0.36)
+    finger([(0.25, -0.42, -0.08), (-0.1, -0.84, -0.06), (-0.5, -1.06, -0.12), (-0.86, -1.04, -0.3)], 0.15, 0.3)
+    arm = [(0.2, 0, 0), (0.7, 0.01, 0.03), (1.3, 0.1, 0.12), (2.2, 0.34, 0.34), (3.6, 0.8, 0.7)]
+    lumps.append(tube(arm, 0.36, skin, taper=lambda t: 0.5 + 0.62 * min(1, t * 2)))
+    return group([fuse(lumps, skin, 0.034, 9), *nails], loc, rot, scale)
+
+
 def backstep():
-    """A checker hauled backwards through the sand on a rope, leaving a groove behind it."""
-    sky((0.34, 0.1, 0.2), (0.012, 0.01, 0.06), 0.9, ambient=(0.028, 0.02, 0.06), stars=0.9, low=-0.02, high=0.2)
-    path = [Vector(p) for p in bezier([(2.9, 1.0, 0), (1.9, 1.7, 0), (0.9, -0.2, 0), (-0.8, -0.1, 0)], 40)]
+    """The hand has caught a checker that had just landed, and hauls it back where it came from."""
+    sky((0.03, 0.02, 0.04), (0.01, 0.01, 0.015), 1.0, ambient=(0.04, 0.04, 0.065))
+    grid(26, 18, 1, 1, lambda x, y: 0, M.points(pitch=2.2, near=-4.4, far=4.8))
+    lathe(arc(CHECKER_R, 0, 0.03, 0, 360, 10), glow("landing", (1.0, 0.36, 0.03), 1.9), 96, (-2.2, -0.7, 0.03), sharp=80).visible_shadow = False
+    checker(True, (0.02, -0.56, 0.52), (10, -20, 6), 1.04)
+    claw((1.72, -0.2, 1.05), (12, -14, 8), 1.18)
+    for y, seed in ((-1.25, 3), (-0.68, 8), (-0.18, 12)):
+        breeze([(-2.6, y, 0.04), (-1.8, y, 0.05), (-1.0, y + 0.04, 0.06), (0.1, y + 0.1, 0.1)], 0.42, VIOLET, 2.4, 1.0, seed, face=(0, -0.2, 1))
+    haze((5.0, 4.6, 3.0), (4.3, 0.8, 1.6), 1.0, (0.42, 0.2, 0.85), 1.9, 0.46, 0.35, 0.3)
+    spark((1.0, -0.6, 1.9), 50, VIOLET, 0.3)
+    spark((0.6, 0.9, 0.4), 40, VIOLET, 0.2)
+    lamp((-3.8, -3.0, 7.0), (0, 0, 0.6), 0.8, 330, (0.95, 0.95, 1.0))
+    spotlight((-3.2, -1.0, 7), (-1.9, -0.6, 0), 1500, 30, 0.9, (1, 0.84, 0.62), 0.1)
+    lamp((4.4, 4.2, 4.0), (0.2, 0, 0.8), 1.6, 600, (0.6, 0.4, 1.0))
+    room(18, (0.9, 0.85, 1.0), far=8, height=4)
+    camera((0.2, -9.4, 9.8), (0.2, -0.2, 0.5), lens=62, fstop=2.8, focus=(0.0, -0.7, 0.9))
+    return {"bloom": 0.36, "threshold": 0.7, "vignette": 0.26}
 
-    def lie(x, y):
-        ripple = 0.034 * math.sin(y * 9 + 1.1 * math.sin(x * 1.3) + x * 0.9) + 0.05 * math.sin(x * 0.7 + y * 0.5)
-        dune = 0.16 * max(0, y - 2.5) * (1 + math.sin(x * 0.3 + 2)) * 0.6
-        if abs(x) > 4 or abs(y) > 3:
-            return ripple + dune
-        far = min(math.hypot(x - p.x, y - p.y) for p in path)
-        trough = -0.2 * max(0.0, 1 - (far / 0.52) ** 4) if far < 0.52 else 0.1 * math.exp(-((far - 0.62) ** 2) * 34)
-        return ripple * min(1, far) + dune + trough
 
-    def grains(t):
-        fine = t.noise(170, detail=3, rough=0.8)
-        return {"Base_Color": t.ramp(t.noise(1.4, detail=6), [(0.35, (0.34, 0.17, 0.07)), (0.7, (0.56, 0.32, 0.15))]),
-                "Normal": t.bump(fine, 0.7, 0.03)}
+def shod():
+    """An iron horseshoe, points up to hold the luck in, with blue light down in its groove."""
 
-    sand = material("sand", grains, Roughness=0.95, Sheen_Weight=0.2)
-    grid(16, 12, 420, 320, lie, sand, loc=(0, 0, 0))
-    checker(False, (-0.92, -0.12, 0.2), (0, 20, 0), 0.84)
-    rng = random.Random(4)
-    for i in range(40):
-        rock(rng.uniform(0.01, 0.035), sand, i, (rng.uniform(-0.2, 0.6), rng.uniform(-0.7, 0.4), rng.uniform(0.1, 0.55)), detail=1)
-    hemp = material("hemp", lambda t: {"Base_Color": t.ramp(t.noise(22, detail=5), [(0.3, (0.5, 0.32, 0.14)), (0.75, (0.92, 0.72, 0.42))]),
-                                       "Normal": t.bump(t.noise(60, detail=4), 0.6, 0.02)}, Roughness=0.9)
-    # Round the checker's rim, which leans as it does, and off to the left where someone pulls.
-    lean, reach = math.radians(20), CHECKER_R * 0.84 + 0.035
-    hold = [Vector((-0.92, -0.12, 0.2)) + Vector((math.cos(a) * math.cos(lean), math.sin(a), -math.cos(a) * math.sin(lean))) * reach
-            for a in (2 * math.pi * i / 90 for i in range(91))]
-    rope(hold, hemp, 0.062)
-    knot = hold[45] + Vector((-0.03, 0, 0))
-    rope([knot + Vector((0.04, 0.1 * math.cos(a), 0.1 * math.sin(a))) for a in (2 * math.pi * i / 24 for i in range(25))], hemp, 0.062)
-    rope(bezier([knot, knot + Vector((-0.8, -0.16, 0.2)), knot + Vector((-1.7, -0.36, 0.52)), knot + Vector((-3.4, -0.8, 1.2))], 60), hemp, 0.066)
-    breeze([(2.7, 0.9, 0.34), (1.7, 1.0, 0.5), (0.8, -0.1, 0.46), (-0.5, -0.5, 0.62)], 0.62, (0.62, 0.3, 1.0), 1.7, 0.95, seed=5)
-    spark((0.5, -0.2, 0.9), 14, (0.4, 0.1, 1.0), 0.3)
-    moon = glow("moon", (1.0, 0.86, 0.72), 4)
-    ball(0.5, moon, (3.4, 13, 2.75), detail=5)
-    # Low light from behind rakes the ripples and the groove.
-    lamp((-4.6, 2.2, 1.75), (0.2, 0, 0.0), 0.6, 520, (1, 0.66, 0.36))
-    lamp((-2.2, -4.6, 3.4), (-0.6, 0, 0.2), 1.2, 105, (1, 0.82, 0.68))
-    lamp((3.8, 3.4, 1.8), (0, 0, 0.2), 1.2, 90, (0.6, 0.35, 1.0))
-    camera((0, -8.6, 3.0), (-0.42, 0, 0.55), lens=72, fstop=3.2, focus=(-0.9, -0.7, 0.4))
-    return {"bloom": 0.36, "threshold": 0.7}
+    def line(r):
+        out = []
+        for i in range(61):
+            a = math.radians(-222 + 264 * i / 60)
+            high = max(0, math.sin(a))
+            out.append((r * math.cos(a) * (1 - 0.12 * high**1.5), r * math.sin(a) * 1.12 + 0.1 * high))
+        return out
+
+    outer, inner = line(0.98), line(0.6)
+    shoe = slab([*outer, *reversed(inner)], 0.15, M.iron((0.095, 0.097, 0.11), 0.42, 0.5), bevel=0.035)
+    dark = material("hole", Base_Color=(0.008, 0.007, 0.006), Roughness=1.0)
+    holes, spots = [], []
+    for i in (8, 15, 22, 38, 45, 52):
+        x, y = (outer[i][0] * 0.52 + inner[i][0] * 0.48, outer[i][1] * 0.52 + inner[i][1] * 0.48)
+        spots.append((x, y, math.degrees(math.atan2(y, x))))
+        holes.append(box((0.075, 0.115, 0.5), dark, (x, y, 0.22), (0, 0, spots[-1][2]), bevel=0))
+    cut(shoe, holes)
+    groove = [(o[0] * 0.53 + n[0] * 0.47, o[1] * 0.53 + n[1] * 0.47, 0.079) for o, n in zip(outer, inner)]
+    cut(shoe, [tube(groove[a:b], 0.03, dark, sides=4) for a, b in ((5, 25), (36, 56))])
+    rune = glow("rune", (0.12, 0.42, 1.0), 5)
+    parts = [shoe, *(tube([(x, y, 0.058) for x, y, _ in groove[a:b]], 0.012, rune, sides=4) for a, b in ((5, 25), (36, 56)))]
+    nail = M.iron((0.14, 0.14, 0.15), 0.3, 0.3)
+    for k in (0, 2, 3, 5):
+        x, y, a = spots[k]
+        parts.append(lathe([(0, 0.13), (0.05, 0.115), (0.068, 0.07), (0.04, 0.0)], nail, 4, (x, y, 0.02), (0, 0, a + 45), 20))
+    return parts
+
+
+def horseshoe():
+    """The hand of a hex reaches for a horseshoe nailed to an old post, and gets no further than its light."""
+    sky((0.2, 0.11, 0.34), (0.012, 0.012, 0.05), 0.9, clouds=((0.02, 0.015, 0.05), 3.0, 0.5), ambient=(0.06, 0.06, 0.11), low=-0.05, high=0.3, stars=0.5)
+    grid(60, 50, 60, 50, lambda x, y: -1.9 + 0.5 * math.sin(x * 0.18 + 0.7) + 0.35 * math.sin(y * 0.3 + x * 0.1), M.earth((0.05, 0.08, 0.04)), loc=(0, 27, 0))
+    box((1.6, 0.5, 6.4), M.wood((0.3, 0.18, 0.1), (0.07, 0.038, 0.02), 0.0, along="Z", seed=3), (1, 0.34, 0), bevel=0.05)
+    rng = random.Random(2)
+    dry = material("crack", Base_Color=(0.01, 0.006, 0.004), Roughness=1.0)
+    for i in range(7):
+        x, z = rng.uniform(-0.7, 0.7), rng.uniform(-1.4, 1.2)
+        slab([(x, z), (x + 0.018, z + 0.3), (x + 0.004, z + 0.9), (x - 0.016, z + 0.32)], 0.02, dry, bevel=0, loc=(1, 0.085, 0), rot=(90, 0, 0))
+    group(shod(), (1, 0, 0.05), (90, 0, -3), 1.1)
+    middle, radius = Vector((1, -0.1, 0.05)), 1.62
+    ball(radius, ward((0.3, 0.62, 1.0), 2.6), tuple(middle), detail=6).visible_shadow = False
+    claw((-2.42, -1.12, 0.12), (68, 0, 171), 0.98, 0.35, 1.5)
+    # Rings run out over the bubble from where it was struck.
+    way = Vector((-0.86, -0.5, 0.06)).normalized()
+    lean = [math.degrees(a) for a in way.to_track_quat("Z", "Y").to_euler()]
+    ripple = glow("ripple", (0.2, 0.56, 1.0), 3.4)
+    for wide, thick in ((6, 0.017), (12.5, 0.013), (20, 0.0095), (28.5, 0.006)):
+        a = math.radians(wide)
+        ring = [(radius * math.sin(a) * math.cos(t), radius * math.sin(a) * math.sin(t), 0) for t in (2 * math.pi * i / 40 for i in range(40))]
+        tube(ring, thick, ripple, closed=True, sides=4, loc=middle + way * radius * math.cos(a), rot=lean).visible_shadow = False
+    hit = middle + way * (radius + 0.03)
+    ball(0.07, glow("hit", (0.85, 0.93, 1.0), 16), tuple(hit), detail=3)
+    embers = glow("ember", (0.3, 0.68, 1.0), 4.5), glow("ember", (0.62, 0.3, 1.0), 5)
+    for i in range(30):
+        fly = Vector((-1, rng.uniform(-0.7, 0.2), rng.uniform(-1.5, 1.5))).normalized()
+        far = 0.25 + 1.5 * rng.random() ** 1.3
+        ball(0.012 * (1.2 - far / 1.9), rng.choice(embers), tuple(hit + fly * far), (4.2, 1, 1), (0, math.degrees(math.atan2(fly.z, -fly.x)), 0), detail=2)
+    spark((-0.8, -0.95, 0.1), 34, (0.6, 0.8, 1.0), 0.2)
+    spark((-2.4, -1.1, 0.6), 26, VIOLET, 0.3)
+    haze((4.0, 3.0, 3.6), (-3.6, 0.6, 0.2), 0.9, (0.42, 0.2, 0.85), 1.7, 0.46, 0.35, 0.3)
+    lamp((-3.2, -2.2, 3.8), (1, 0, 0.1), 0.6, 1000, (1, 0.84, 0.62))
+    lamp((5.0, -1.4, 1.4), (1, 0, 0), 2.0, 170, (0.5, 0.72, 1.0))
+    room(20, (0.95, 0.92, 0.95))
+    camera((0.1, -8.8, 0.35), (0.0, 0, 0.05), lens=64, fstop=2.0, focus=(0.6, -0.3, 0.1))
+    return {"bloom": 0.3, "threshold": 0.74, "vignette": 0.24}
 
 
 def cuff(mat, loc, rot, scale=1.0):
@@ -247,6 +326,7 @@ def mirror():
 SCENES = {
     "leadWeight": lead_weight,
     "backstep": backstep,
+    "horseshoe": horseshoe,
     "shackles": shackles,
     "mirror": mirror,
 }

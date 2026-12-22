@@ -135,20 +135,18 @@ def haze(size, loc, density, color, scale=1.2, cover=0.45, glow=0.0, soft=0.25):
     return box(size, mat, loc, bevel=0)
 
 
-def wisp(color=(1, 1, 1), strength=1.0, opacity=0.5, soft=1.6):
-    """A streak of wind or light: solid along its middle, nothing at its edges."""
-    mat = bpy.data.materials.new("wisp")
+def ward(color, strength, thin=5.0):
+    """A bubble of light: clear in the middle, bright at its rim. The higher `thin`, the thinner."""
+    mat = bpy.data.materials.new("ward")
     mat.use_nodes = True
     tree = Tree(mat.node_tree)
     out = next(n for n in tree.tree.nodes if n.type == "OUTPUT_MATERIAL")
-    edge = tree.node("ShaderNodeLayerWeight", {"Blend": 0.5}).outputs["Facing"]
-    body = tree.math("POWER", tree.math("SUBTRACT", 1.0, edge), soft)
-    streak = tree.ramp(tree.noise(2.2, detail=5), [(0.3, 0.25), (0.65, 1.0)])
-    alpha = tree.math("MULTIPLY", tree.math("MULTIPLY", body, streak), opacity)
+    rim = tree.node("ShaderNodeLayerWeight", {"Blend": 0.5}).outputs["Facing"]
+    drift = tree.ramp(tree.noise(2.6, detail=5, rough=0.6, warp=0.8), [(0.4, 0.5), (0.66, 1.4)])
+    alpha = tree.math("MULTIPLY", tree.math("POWER", rim, thin), drift, clamp=True)
     light = tree.node("ShaderNodeEmission", {"Color": color, "Strength": strength}).outputs[0]
     clear = tree.node("ShaderNodeBsdfTransparent").outputs[0]
-    shown = tree.node("ShaderNodeMixShader", {0: alpha, 1: clear, 2: light}).outputs[0]
-    tree.tree.links.new(shown, out.inputs[0])
+    tree.tree.links.new(tree.node("ShaderNodeMixShader", {0: alpha, 1: clear, 2: light}).outputs[0], out.inputs[0])
     return mat
 
 

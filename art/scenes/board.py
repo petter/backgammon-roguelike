@@ -1,14 +1,14 @@
-"""Pictures for the cards that move checkers, and for the wards that guard them."""
+"""Pictures for the cards that move checkers, and for the shield that guards them."""
 
 import math
 import random
 
 import materials as M
 from mathutils import Euler, Vector
-from nature import blades, bokeh, breeze, haze, plant, rock, wisp
+from nature import blades, breeze, haze, plant, rock
 from nodes import glow, material
 from pieces import CHECKER_R, arc, arrow, chain, checker
-from shapes import ball, box, cut, grid, group, lathe, mesh, modify, slab, tube
+from shapes import ball, bezier, box, grid, group, lathe, mesh, modify, slab, tube
 from studio import camera, lamp, mirrored, room, sky, spark, spotlight
 
 
@@ -104,53 +104,6 @@ def shield():
     return {"bloom": 0.2, "vignette": 0.26}
 
 
-def horseshoe():
-    """An iron horseshoe nailed to an old post, points up to hold the luck in."""
-    sky((0.92, 0.5, 0.2), (0.12, 0.24, 0.44), 1.0, clouds=((1.0, 0.72, 0.42), 1.9, 0.4), ambient=(0.11, 0.13, 0.18), low=-0.02, high=0.2)
-    grid(60, 50, 60, 50, lambda x, y: -1.7 + 0.5 * math.sin(x * 0.18 + 0.7) + 0.35 * math.sin(y * 0.3 + x * 0.1), M.earth((0.1, 0.15, 0.03)), loc=(0, 27, 0))
-    bokeh(26, 5, (7, 6, 0.5), (0, 16, -0.7), [(1, 0.7, 0.3), (0.9, 0.85, 0.4)], 0.07, 0.75)
-    grey = M.wood((0.33, 0.2, 0.11), (0.075, 0.04, 0.022), 0.0, along="Z", seed=3, scale=1.0)
-    box((1.55, 0.5, 5.2), grey, (0, 0.3, 0), bevel=0.05)
-    rng = random.Random(2)
-    for i in range(7):
-        x = rng.uniform(-0.7, 0.7)
-        z = rng.uniform(-1.4, 1.2)
-        crack = [(x, z), (x + 0.018, z + 0.3), (x + 0.004, z + 0.9), (x - 0.016, z + 0.32)]
-        slab(crack, 0.02, material("crack", Base_Color=(0.01, 0.006, 0.004), Roughness=1.0), bevel=0, loc=(0, 0.045, 0), rot=(90, 0, 0))
-
-    def line(r, wide=1.0):
-        out = []
-        for i in range(61):
-            a = math.radians(-222 + 264 * i / 60)
-            pinch = 1.0 - 0.12 * max(0, math.sin(a)) ** 1.5
-            out.append((r * wide * math.cos(a) * pinch, r * math.sin(a) * 1.12 + 0.1 * max(0, math.sin(a))))
-        return out
-
-    outer, inner = line(0.98), line(0.6)
-    shoe = slab([*outer, *reversed(inner)], 0.15, M.iron((0.085, 0.086, 0.095), 0.5, 0.45), bevel=0.035)
-    dark = material("hole", Base_Color=(0.008, 0.007, 0.006), Roughness=1.0)
-    tools, spots = [], []
-    for i in (8, 15, 22, 38, 45, 52):
-        x, y = (outer[i][0] * 0.52 + inner[i][0] * 0.48, outer[i][1] * 0.52 + inner[i][1] * 0.48)
-        a = math.degrees(math.atan2(y, x))
-        spots.append((x, y, a))
-        tools.append(box((0.075, 0.115, 0.5), dark, (x, y, 0.22), (0, 0, a), bevel=0))
-    cut(shoe, tools)
-    groove = [(o[0] * 0.53 + n[0] * 0.47, o[1] * 0.53 + n[1] * 0.47, 0.079) for o, n in zip(outer, inner)]
-    cut(shoe, [tube(groove[5:25], 0.026, dark, sides=4), tube(groove[36:56], 0.026, dark, sides=4)])
-    parts = [shoe]
-    nail = M.iron((0.14, 0.14, 0.15), 0.3, 0.3)
-    for k in (0, 2, 3, 5):
-        x, y, a = spots[k]
-        parts.append(lathe([(0, 0.13), (0.05, 0.115), (0.068, 0.07), (0.04, 0.0)], nail, 4, (x, y, 0.02), (0, 0, a + 45), 20))
-    group(parts, (0.02, -0.03, 0.08), (90, 0, -4), 1.06)
-    lamp((-4.2, -1.9, 3.6), (0, 0, 0.1), 0.6, 1050, (1, 0.8, 0.54))
-    lamp((3.8, -1.2, 1.2), (0, 0, 0), 2.4, 70, (0.6, 0.76, 1.0))
-    room(20, (1, 0.9, 0.78))
-    camera((0.5, -8.4, 0.3), (0.03, 0, 0.05), lens=84, fstop=1.8, focus=(0, -0.12, 0.1))
-    return {"bloom": 0.1, "vignette": 0.24}
-
-
 def lashed(apart, around, steps=36):
     """A path in a figure of eight round two discs, each with its middle `apart` from the crossing."""
     slip = math.degrees(math.acos(around / apart))
@@ -198,28 +151,69 @@ def tandem():
     return {"bloom": 0.32, "threshold": 0.74, "vignette": 0.26}
 
 
+def nightcap(loc, rot, scale=1.0):
+    """A striped nightcap with a fleece brim, its tip flopped over to the left."""
+
+    def knit(t):
+        along = t.node("ShaderNodeSeparateXYZ", {0: t.node("ShaderNodeTexCoord").outputs["UV"]}).outputs["X"]
+        blue, cream = (0.025, 0.09, 0.42), (0.86, 0.82, 0.74)
+        band = t.math("FRACT", t.math("MULTIPLY", along, 5.0))
+        return {"Base_Color": t.ramp(band, [(0.0, blue), (0.49, blue), (0.53, cream), (0.97, cream), (1.0, blue)]),
+                "Normal": t.bump(t.noise(40, detail=5, rough=0.7), 0.8, 0.05)}
+
+    wool = material("wool", knit, Roughness=0.95, Sheen_Weight=0.5)
+    fleece = material("fleece", lambda t: {"Normal": t.bump(t.noise(26, detail=6, rough=0.75), 1.0, 0.08)},
+                      Base_Color=(0.9, 0.87, 0.8), Roughness=1.0, Sheen_Weight=0.8)
+    path = bezier([(0, 0, -0.05), (0, 0, 0.55), (0.12, 0, 1.3), (-0.4, -0.1, 1.3), (-0.95, -0.2, 1.25), (-1.16, -0.3, 0.85), (-1.2, -0.35, 0.45)], 18)
+    parts = [tube(path, 1.0, wool, taper=lambda t: 0.58 * (1 - 0.82 * t**0.8), sides=14)]
+    for i in range(26):
+        a = 2 * math.pi * i / 26
+        parts.append(ball(0.14, fleece, (0.6 * math.cos(a), 0.6 * math.sin(a), 0.03 + 0.02 * math.sin(a * 5)), (1.2, 1.2, 0.95), detail=3))
+    parts.append(rock(0.21, fleece, 3, tuple(Vector(path[-1]) + Vector((0, 0, -0.1))), rough=0.35))
+    return group(parts, loc, rot, scale)
+
+
+def moonlit(x, z, far):
+    """A window in a dark wall, with a full moon low in its left half."""
+    wall = material("wall", Base_Color=(0.02, 0.022, 0.035), Roughness=1.0)
+    grid(40, 16, 1, 1, lambda x, y: 0, wall, (0, far, 4), (90, 0, 0))
+
+    def night(t):
+        across, up = t.math("SUBTRACT", t.axis("X"), -1.0), t.math("SUBTRACT", t.axis("Y"), -1.12)
+        away = t.math("SQRT", t.math("ADD", t.math("MULTIPLY", across, across), t.math("MULTIPLY", up, up)))
+        cloud = t.math("MULTIPLY", t.math("SUBTRACT", t.noise(0.9, detail=6, rough=0.6, warp=0.4), 0.5), 0.9)
+        return t.ramp(t.math("ADD", t.math("MULTIPLY", away, 0.3), cloud),
+                      [(0.12, (0.1, 0.24, 0.5)), (0.5, (0.025, 0.075, 0.24)), (0.95, (0.008, 0.02, 0.085))])
+
+    grid(5.2, 5.0, 1, 1, lambda x, y: 0, glow("night", night, 1.0), (x, far - 0.2, z), (90, 0, 0))
+    moon = glow("moon", lambda t: t.ramp(t.noise(1.5, detail=5, rough=0.6), [(0.4, (0.42, 0.44, 0.44)), (0.56, (0.95, 0.92, 0.78))]), 1.7)
+    lathe([(0, 0), (0.66, 0)], moon, 64, (x - 1.0, far - 0.3, z - 1.15), (90, 0, 0))
+    frame = material("frame", Base_Color=(0.012, 0.01, 0.012), Roughness=0.8)
+    for right, up, wide, tall in ((0, 0, 0.18, 5.2), (0, 0.2, 5.2, 0.16), (-2.6, 0, 0.3, 5.4), (2.6, 0, 0.3, 5.4), (0, 2.6, 5.5, 0.3), (0, -2.6, 5.9, 0.4)):
+        box((wide, 0.3, tall), frame, (x + right, far - 0.5, z + up), bevel=0.02)
+
+
 def quiet_step():
-    """The last checker creeps one point ahead at night, past a sleeping stack."""
-    sky((0.03, 0.09, 0.11), (0.006, 0.018, 0.03), 1.0, ambient=(0.02, 0.05, 0.065))
-    grid(40, 40, 8, 8, lambda x, y: 0, M.felt((0.012, 0.075, 0.055)))
-    cream, oxblood = M.felt((0.5, 0.4, 0.22), 0.6), M.felt((0.2, 0.018, 0.02), 0.6)
-    for i in range(-3, 4):
-        x = i * 1.5 + 0.1
-        slab([(x - 0.72, -2.6), (x + 0.72, -2.6), (x, 3.6)], 0.012, cream if i % 2 else oxblood, bevel=0.003)
-    box((40, 0.5, 0.9), M.wood((0.12, 0.045, 0.02), (0.03, 0.01, 0.006), 0.4, seed=5), (0, 6.2, 0.3), bevel=0.08)
-    for i in range(4):
-        checker(True, (2.35, 2.4, 0.21 * 0.82 + i * 0.42 * 0.82), (0, 0, i * 30), 0.82)
-    ivory = M.ivory()
-    checker(False, (0.42, -0.5, 0.62), (9, 20, 0), 0.8, ivory)
-    ghost = wisp((0.62, 0.95, 1.0), 0.9, 0.32, 0.9)
-    for x, z, tilt in ((-1.42, 0.2, 2), (-0.98, 0.5, -14), (-0.46, 0.7, -4)):
-        checker(False, (x, -0.42, z), (0, tilt, 0), 0.76, ghost, ghost)
-    haze((9, 5, 0.9), (0, 0.8, 0.28), 1.1, (0.55, 0.8, 0.9), 1.3, 0.44)
-    lamp((-3.4, -1.6, 4.6), (0.2, 0, 0.3), 1.0, 300, (0.66, 0.86, 1.0))
-    lamp((3.4, 3.6, 2.8), (0.6, 0, 0.4), 1.4, 300, (1, 0.74, 0.44))
-    lamp((0, -5, 1.6), (0.3, 0, 0.5), 2.4, 46, (0.8, 0.95, 1.0))
-    camera((0.0, -8.6, 3.9), (0.16, 0, 0.5), lens=74, fstop=1.8, focus=(0.42, -0.9, 0.7))
-    return {"bloom": 0.24, "threshold": 0.68, "samples": 160}
+    """The last checker slips one point on by moonlight, past a stack asleep in its nightcap."""
+    sky((0.03, 0.05, 0.1), (0.006, 0.01, 0.03), 1.0, ambient=(0.02, 0.035, 0.075))
+    grid(26, 18, 1, 1, lambda x, y: 0, M.points(pitch=2.2, near=-4.4, far=4.8))
+    box((40, 0.6, 1.0), M.wood((0.2, 0.08, 0.035), (0.05, 0.018, 0.01), 0.4, seed=5), (0, 5.3, 0.3), bevel=0.08)
+    moonlit(-3.4, 3.3, 13.0)
+    # Where it stood, and the air it stirs.
+    lathe(arc(CHECKER_R, 0, 0.024, 0, 360, 10), glow("left", (0.3, 0.62, 1.0), 1.1), 96, (-2.2, -0.9, 0.03), sharp=80).visible_shadow = False
+    checker(False, (-0.35, -0.9, 0.95), (12, 16, 0))
+    for y, seed in ((-1.37, 3), (-0.85, 5), (-0.45, 8)):
+        breeze([(-3.0, y, 0.08), (-2.3, y, 0.4), (-1.6, y + 0.05, 1.0), (-0.5, y + 0.05, 1.0)], 0.5, (0.6, 0.82, 1.0), 1.3, 0.75, seed, face=(0, -0.7, 0.7))
+    for i in range(3):
+        checker(True, (2.2 + 0.05 * (i % 2), 0.3, 0.21 + i * 0.42), (0, 0, i * 40))
+    nightcap((2.2, 0.3, 1.3), (6, -8, -10))
+    spotlight((-7.5, 5.0, 8.5), (0.0, -0.4, 0.4), 15000, 40, 0.5, (0.55, 0.76, 1.0), 0.25)
+    lamp((-3.6, -5.4, 5.2), (0.2, -0.4, 0.6), 1.0, 330, (0.82, 0.9, 1.0))
+    lamp((5.2, -2.6, 2.8), (2.0, 0, 1.0), 0.9, 170, (1, 0.72, 0.46))
+    lamp((5.0, 4.0, 4.0), (2.1, 0, 1.2), 1.2, 420, (0.5, 0.7, 1.0))
+    room(8, (0.8, 0.9, 1.0), far=8, height=4)
+    camera((0.0, -10.0, 3.3), (0.05, 0, 1.3), lens=54, fstop=2.0, focus=(-0.35, -1.5, 1.0))
+    return {"bloom": 0.26, "threshold": 0.72, "vignette": 0.24}
 
 
 def quake():
@@ -263,7 +257,6 @@ def quake():
 
 SCENES = {
     "shield": shield,
-    "horseshoe": horseshoe,
     "tandem": tandem,
     "quietStep": quiet_step,
     "quake": quake,
