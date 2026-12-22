@@ -87,9 +87,13 @@
   pointer-events: none;
 }
 
-/* Holographic foil is broken up like thin ice, and every splinter has colours of its own. */
+/*
+ * Holographic foil is broken up like thin ice, and every splinter has colours of its own. The whole
+ * frame of an Epic card is made of it, not only its lines.
+ */
 .rarity-epic .card-frame::before {
   background-image: url("./stock/linen.webp"), url("./stock/prism.webp");
+  mask-image: url("./stock/holo.webp");
 }
 
 /* At the foot gold is satin, and never as dark as elsewhere: the small print would be lost there. */

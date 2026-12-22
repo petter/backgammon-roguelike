@@ -15,9 +15,9 @@ that model, light and shoot it. Nothing here ships. The results do, as WebP file
   sheet lies between its welds: what it mirrors and, up close, the shade in the gap round the card.
 - `src/ui/stock/gleam.webp`, `glare.webp` and `prism.webp`: what foil mirrors. `gleam` is for
   silver and `glare` for gold, each with a room of its own to show, and `prism` for holographic
-  foil, broken into splinters. `foil.webp` and `gilt.webp` are maps of where a card is foil, the
-  first for Rare and Epic and the other for Legendary. The game slides the light behind the map,
-  so that no two cards shine alike and a tilted card flashes.
+  foil, broken into splinters. `foil.webp`, `holo.webp` and `gilt.webp` are maps of where a card is
+  foil, for Rare, Epic and Legendary. The game slides the light behind the map, so that no two
+  cards shine alike and a tilted card flashes.
 
 One piece of the stock is drawn by hand: `src/ui/stock/seal.svg`, the token behind a card's kind.
 

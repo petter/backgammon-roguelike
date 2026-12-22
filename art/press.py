@@ -130,7 +130,7 @@ STYLES = {
     "common": {"frame": ("#6c675d", "#8b8578"), "rail": "#2c2823", "edge": "#ded6c4", "gem": "#e9e6df"},
     "uncommon": {"frame": ("#214a29", "#3a7140"), "rail": "#17261a", "edge": "#b9d3a6", "gem": "#3fc03a"},
     "rare": {"frame": ("#163765", "#2a5d9f"), "rail": "#121e30", "edge": "#dfe3ea", "gem": "#1c78d6", "foil": True, "metal": 0.5, "shine": "#3f77c4"},
-    "epic": {"frame": ("#43246a", "#7440ac"), "rail": "#221632", "edge": "#e6e4ec", "gem": "#a13ce6", "foil": True, "metal": 0.5, "shine": "#8f5bd2"},
+    "epic": {"frame": ("#43246a", "#7440ac"), "rail": "#221632", "edge": "#e6e4ec", "gem": "#a13ce6", "foil": True, "metal": 0.82, "shine": "#8f5bd2"},
     "legendary": {"frame": ("#cb9c4a", "#e0b660"), "rail": "#2c1a0b", "edge": "#f3d48c", "gem": "#ff8412", "foil": True, "metal": 1.0},
 }
 

@@ -26,7 +26,7 @@ import studio
 
 BOOKS = ("scenes.dice", "scenes.board", "scenes.hexes", "scenes.gambits")
 # Which rarity each map of foil is taken from. Rare and Epic are stamped alike.
-FOILED = {"foil": "rare", "gilt": "legendary"}
+FOILED = {"foil": "rare", "holo": "epic", "gilt": "legendary"}
 
 
 def picture(scene, draft):
