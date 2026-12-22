@@ -292,9 +292,15 @@ kbd {
 
 /* In hand, cards sit small along the bottom edge and grow when pointed at or focused. */
 #hand .card {
-  --linen: 0.25;
-  /* Held, not lying: each keeps the light off the one behind it, on both sides. */
-  --lying: 0.03em 0.05em 0 #ab9f87, 0.07em 0.12em 0.12em #000000b8, 0 0 0.45em #0000009c;
+  /* Letters this small have no contrast to spare for a reflection. */
+  --coat: 0.14;
+  --linen: 0.14;
+  /* Held, not lying: each keeps the light off the one behind it, most of all close by. */
+  --lying:
+    0.03em 0.05em 0 #ab9f87, 0 0 0.12em 0.02em #000000d9, -0.12em 0.06em 0.3em 0.04em #000000a6,
+    0 0 0.7em #00000080;
+  /* Out of the lamp's pool, which is on the board. A card held up comes into the light. */
+  filter: brightness(0.88);
   margin-left: -62px;
   transform: translateY(var(--drop, 0px)) rotate(var(--tilt, 0deg)) scale(0.66);
   transform-origin: bottom center;
@@ -310,15 +316,19 @@ kbd {
  * It straightens as it rises; `--shift` is set from script to keep it inside the window.
  */
 #hand .card:is(.card-raised, :focus-visible) {
-  --linen: 0.5;
+  --coat: 0.3;
+  --linen: 0.26;
   z-index: 2;
+  filter: none;
   transform: translate(var(--shift, 0px), -8px) scale(1);
 }
 
 @media (hover: hover) {
   #hand .card:hover {
-    --linen: 0.5;
+    --coat: 0.3;
+    --linen: 0.26;
     z-index: 2;
+    filter: none;
     transform: translate(var(--shift, 0px), -8px) scale(1);
   }
 }
@@ -346,7 +356,7 @@ kbd {
 
 /* A card that cannot be played now looks faded, as if set aside; point at it to read it. */
 #hand .card-blocked {
-  filter: sepia(0.18) saturate(0.45) brightness(0.68);
+  filter: sepia(0.18) saturate(0.45) brightness(0.6);
   cursor: not-allowed;
 }
 

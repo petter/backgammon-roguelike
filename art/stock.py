@@ -90,7 +90,9 @@ def gleam(samples, scale):
     hang(8.5, -8.5, 3.6, 60, 3000)
     hang(18, -18, 1.4, 60, 760)
     shot = shoot(samples, scale, -2.0, (SIZE[0] // 2, SIZE[1] // 2))
-    return np.clip((shot - 0.13) * 1.25, 0, 0.95)
+    shot = np.clip((shot - 0.13) * 1.25, 0, 0.95)
+    # Softer at the top: foil flashes in its own colour, and never burns out to white.
+    return np.minimum(shot, 0.55 + (shot - 0.55) * 0.62)
 
 
 def foiled(rarity):
@@ -174,8 +176,9 @@ def linen(size=512, threads=112, seed=7):
 
 def varnish(samples, scale):
     """
-    The varnish by itself: the reflection of a window in a clear coat over nothing at all. The
-    browser adds this light on top of picture and words alike, so they share one surface.
+    The varnish by itself: the reflection of two lamps in a clear coat over nothing at all. The
+    browser adds this light on top of picture and words alike, so they share one surface. They
+    are two of those the foil mirrors in `gleam`, so that both coats shine in the same places.
     """
     reset()
     plain()
@@ -183,6 +186,6 @@ def varnish(samples, scale):
     sheet(lambda t: {}, Base_Color=(0, 0, 0), Roughness=0.17, Specular_IOR_Level=0.5)
     overhead()
     hang(-8.5, 11.5, 6.0, 20, 4200, (1, 1, 1), -32)
-    hang(14.5, -16.0, 5, 12, 1000, (1, 1, 1), -32)
+    hang(7.0, -4.6, 5, 8, 1250, (1, 1, 1), -32)
     a = shoot(samples, scale, 0.0, SIZE).mean(axis=-1, keepdims=True)
     return np.repeat(a / a.max(), 3, axis=-1)
