@@ -88,7 +88,7 @@ def sleeve(wide=640, seed=26):
     side = np.minimum(x, long - x)
     weld, lip = np.minimum(side, high - y), y - HEAD + MOUTH
     height = -0.055 * np.minimum(0.045 * np.logaddexp(0, out / 0.045) / SIDE, 1) * (lip > 0)
-    height += 0.063 * slack(1.15, 0.8) + 0.03 * np.exp(-np.maximum(lip, 0) / 0.55) * (0.6 + 0.6 * slack(0.3, 2.4))
+    height += 0.034 * slack(1.15, 0.8) + 0.03 * np.exp(-np.maximum(lip, 0) / 0.55) * (0.6 + 0.6 * slack(0.3, 2.4))
     folds = 0.024 * slack(6.5, 1) * np.exp(-side / 1.5) + 0.0052 * slack(16, 1.6) * np.exp(-side / 0.5)
     height += np.clip(0.5 + 0.7 * slack(1.7, 0.3), 0, 1.7) * folds
     down, over = np.gradient(height, 1 / dots)
@@ -99,7 +99,7 @@ def sleeve(wide=640, seed=26):
     # dim before it gets to the words. A glow about it, and a window. Then what only the slopes
     # see, off to the left and above.
     fall = np.clip((along - 1) / 7, 0, 1)
-    light = within(across, 11.7, 13.4, 0.045) * (0.42 - 0.30 * fall * fall * (3 - 2 * fall))
+    light = within(across, 11.7, 13.4, 0.045) * (0.34 - 0.24 * fall * fall * (3 - 2 * fall))
     light += 0.05 * within(across, 10.5, 14.6, 0.45) + 0.14 * within(across, 15.6, 16.05, 0.045)
     light += 0.55 * within(u, -4.6, -0.7, 0.07) * within(v, 1.0, 10.5, 0.3)
     light += 0.42 * within(v, -5.0, -0.7, 0.07) * within(u, 1.0, 9.0, 0.3)
