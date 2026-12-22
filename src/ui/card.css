@@ -58,7 +58,7 @@
 .card,
 .card-back {
   --edge: color-mix(in srgb, var(--room) 60%, #493100);
-  --underside: color-mix(in srgb, var(--room) 50%, #4a320f);
+  --underside: color-mix(in srgb, var(--room) 38%, #2a1a05);
   --paper: color-mix(in srgb, var(--room) 78%, #5a4a20);
   --held-by-edge: linear-gradient(99deg, #ece8e2, #fff 25%, #faf8f5 48%, #d8d2ca);
 }
@@ -147,25 +147,28 @@
  * shadow falls on the table some way under it: soft, and wider still further out.
  */
 :is(.card, .card-back):is(.reveal-face, .reveal-back, .table-zoom-card > *) {
-  --room: #d8cebb;
+  --room: #dfd4bf;
+  --fade: 18%;
   --lifted:
     0.025em 0.035em 0 var(--edge), 1.1em 0.55em 1.2em -0.15em #0000008f,
     2.8em 1.15em 2.6em -0.4em #00000085;
 }
 
 /* A card being played is out to the left, level with the lamp: the side by the board is the lit one. */
-.card.reveal-face {
-  --from: -148deg;
-  --held-by-edge: linear-gradient(-99deg, #ece8e2, #fff 25%, #faf8f5 48%, #dcd6ce);
+:is(.card, .card-back):is(.reveal-face, .reveal-back) {
+  --room: #e4d9c4;
+  --from: -106deg;
+  --fade: 27%;
+  --held-by-edge: linear-gradient(-99deg, #f1ede7, #fff 25%, #faf8f5 48%, #e6e0d8);
   --lifted:
     -0.025em 0.035em 0 var(--edge), -0.6em 1em 1.3em -0.1em #0000008f,
     -1.3em 2.2em 2.8em -0.2em #00000085;
 }
 
 /*
- * That light, laid over the whole card, with a little less at the corner furthest from the
- * lamp, and `--bend` over it. Not a `filter`: a card that is filtered and then seen in
- * perspective is drawn at too few dots, and its letters blur.
+ * That light, laid over the whole card, and `--fade` less of it at the corner furthest from the
+ * lamp, as the table under it darkens too. `--bend` goes over it. Not a `filter`: a card that is
+ * filtered and then seen in perspective is drawn at too few dots, and its letters blur.
  */
 .card::before {
   content: "";
@@ -178,7 +181,7 @@
     linear-gradient(
       var(--from, 148deg),
       var(--room) 12%,
-      color-mix(in srgb, var(--room), #1a1108 8%)
+      color-mix(in srgb, var(--room), #211407 var(--fade, 8%))
     );
   background-blend-mode: multiply;
   mix-blend-mode: multiply;
