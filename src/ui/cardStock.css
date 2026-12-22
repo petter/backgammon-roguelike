@@ -51,11 +51,10 @@
 
 /*
  * What the foil mirrors, laid over the stock where the stock is foil. The photographs show it
- * shining evenly; this darkens it toward `--deep`, half the foil's own colour in shadow, and
- * where the lamp catches it makes it flash brighter than any paper. Middle grey changes
- * nothing. Foil is thinner than a thread, so every thread under it breaks the light up, though
- * no more than the paper beside it: the one is pressed as deep as the other.
- * Holographic foil splits it into `--hues` as well.
+ * shining evenly; this darkens it, down to half the foil's own colour in shadow, and where the
+ * lamp catches it makes it flash brighter than any paper. Middle grey changes nothing. Foil is
+ * thinner than a thread, so every thread under it breaks the light up, though no more than the
+ * paper beside it: the one is pressed as deep as the other.
  */
 :is(.rarity-rare, .rarity-epic, .rarity-legendary) .card-frame::before {
   content: "";
@@ -64,48 +63,35 @@
   border-radius: inherit;
   background:
     url("./stock/linen.webp") 0 0 / 6.7em,
-    var(--hues, linear-gradient(#fff, #fff)) var(--shine) / 260% 260%,
     url("./stock/gleam.webp") var(--shine) / 210% 210%,
-    var(--deep);
-  background-blend-mode: soft-light, multiply, screen, normal;
+    #161c24;
+  background-blend-mode: soft-light, screen, normal;
   mask: url("./stock/foil.webp") 0 0 / 100% 100%;
   mix-blend-mode: hard-light;
   pointer-events: none;
 }
 
-.rarity-rare {
-  --deep: #161c24;
-}
-
-.rarity-epic {
-  --deep: #1e192a;
-  --hues: repeating-linear-gradient(
-    124deg,
-    #ffa6cf,
-    #ffd9a0 4%,
-    #f4ffa8 8%,
-    #a4ffcb 12%,
-    #9beaff 17%,
-    #a9b4ff 22%,
-    #eaa4ff 27%,
-    #ffa6cf 31%
-  );
+/* Holographic foil is broken up like thin ice, and every splinter has colours of its own. */
+.rarity-epic .card-frame::before {
+  background:
+    url("./stock/linen.webp") 0 0 / 6.7em,
+    url("./stock/prism.webp") var(--shine) / 165% 165%;
+  background-blend-mode: soft-light, normal;
 }
 
 /*
- * Yellow enough that gold in shade stays gold: any redder and it turns to copper. Gold leaf is
- * polished higher than the other foils, so the lamp is a narrower streak in it.
+ * Gold is yellow enough to stay gold in shade: any redder and it turns to copper. It is polished
+ * higher than silver: the light in it is narrower, and at its heart the lamp itself is seen, too
+ * bright to look like gold, in `glare`.
  */
-.rarity-legendary {
-  --deep: #46360f;
-  --hues: linear-gradient(#f5dfaa, #f5dfaa);
-}
-
 .rarity-legendary .card-frame::before {
-  background-size:
-    6.7em,
-    auto,
-    175% 175%;
+  background:
+    url("./stock/linen.webp") 0 0 / 6.7em,
+    url("./stock/glare.webp") var(--shine) / 165% 165%,
+    linear-gradient(#e0cc85, #e0cc85),
+    url("./stock/gleam.webp") var(--shine) / 165% 165%,
+    #494012;
+  background-blend-mode: soft-light, screen, multiply, screen, normal;
   mask-image: url("./stock/gilt.webp");
 }
 
@@ -211,14 +197,17 @@
   width: 1em;
   height: 1.4125em;
   border-radius: 0.05em;
-  /* In the same light as the faces: see `.card::before`. */
+  /* In the same light as the faces: see `.card::before`. And of the same paper, up close. */
   background:
     var(--bend, linear-gradient(#fff, #fff)),
     linear-gradient(148deg, var(--room) 12%, color-mix(in srgb, var(--room), #1a1108 8%)),
+    var(--tooth, linear-gradient(#0000, #0000)) 0 0 / 0.477em,
     #e3d9c3 url("./stock/back.webp") 0 0 / 100% 100%;
-  background-blend-mode: multiply, multiply, normal;
-  /* `--lying`, in em of the back's own width. */
+  background-blend-mode: multiply, multiply, normal, normal;
+  /* The cut edge, as on the faces, and `--lying`: both in em of the back's own width. */
   box-shadow:
+    inset 0.0018em 0.0018em 0.0013em #fffaf099,
+    inset -0.001em -0.0013em 0.0018em #4a3c2940,
     0.002em 0.0017em 0 var(--edge),
     0 0 0.0026em 0.0009em #00000094,
     0.008em 0.0035em 0.006em #000000b8,
@@ -228,6 +217,7 @@
 
 .card-back:is(.reveal-back, .table-zoom-back) {
   --bend: var(--held-by-edge);
+  --tooth: url("./stock/tooth.webp");
 }
 
 /* The same threads, in em of the back's own width. */

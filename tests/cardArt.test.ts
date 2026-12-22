@@ -22,6 +22,8 @@ describe("card art", () => {
       "foil",
       "gilt",
       "gleam",
+      "glare",
+      "prism",
     ];
     const files = [...stock.map((name) => `${name}.webp`), "seal.svg"];
     expect(names("stock")).toEqual(files.toSorted());

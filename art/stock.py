@@ -17,6 +17,8 @@ from studio import lamp, plain, plate, reset, shoot, shrink
 SIZE = (739, 1043)
 # How far above the table the camera hangs, in em. What foil shows is what hangs beside it.
 ABOVE = 46.0
+# How much larger than the card the browser shows `glare` and `prism`. See `cardStock.css`.
+LARGER = 1.65
 
 
 def sheet(build, bow=1.0, **inputs):
@@ -72,35 +74,107 @@ def light():
     hang(0, 0, 62, 72, 21500, (1, 0.985, 0.95), 0)
 
 
-def gleam(samples, scale):
-    """
-    What foil mirrors: strips of light in a dim room, in a sheet of plain foil that is never
-    quite flat. The browser lays it on as hard light: darker than middle grey it darkens the
-    foil, brighter than that it makes it flash.
-    """
+def mirrored(rough, room, strips):
+    """Strips of light in a dim room, in a sheet of plain foil that is never quite flat."""
     reset()
     plain()
-    room_light(0.075)
+    room_light(room)
 
     def build(t):
         at = t.node("ShaderNodeTexCoord").outputs["Object"]
         return {"Normal": t.bump(t.noise(0.2, at, detail=2, rough=0.4), 1.0, 0.1)}
 
-    sheet(build, 2.2, Base_Color=(1, 1, 1), Metallic=1.0, Roughness=0.17)
+    sheet(build, 2.2, Base_Color=(1, 1, 1), Metallic=1.0, Roughness=rough)
     overhead()
-    hang(-11, 11, 5.0, 60, 4600)
-    hang(-3.6, 3.6, 1.0, 60, 560)
-    hang(8.5, -8.5, 3.6, 60, 3000)
-    hang(18, -18, 1.4, 60, 760)
+    for x, wide, power in strips:
+        hang(x, -x, wide, 60, power)
+
+
+def gleam(samples, scale):
+    """
+    What foil mirrors. The browser lays it on as hard light: darker than middle grey it darkens
+    the foil, brighter than that it makes it flash.
+    """
+    mirrored(0.17, 0.075, [(-11, 5.0, 4600), (-3.6, 1.0, 560), (8.5, 3.6, 3000), (18, 1.4, 760)])
     shot = shoot(samples, scale, -2.0, (SIZE[0] // 2, SIZE[1] // 2))
     shot = np.clip((shot - 0.13) * 1.25, 0, 0.95)
     # Softer at the top: foil flashes in its own colour, and never burns out to white.
     return np.minimum(shot, 0.55 + (shot - 0.55) * 0.62)
 
 
+def glare(samples, scale):
+    """
+    What gold mirrors on top of that, being polished higher: the lamps themselves, two thin lines
+    so bright that hardly any gold is left in them. Pressed into linen every thread tips the foil
+    another way, so a line breaks up into a crowd of short ones. The threads are too fine to be
+    photographed: the reflection is, and each dot of it is then fetched from where its bit of
+    thread looks. As wide as the threads of `linen`, at the size the browser shows this.
+    """
+    mirrored(0.08, 0.0, [(-11, 0.5, 300), (8.5, 0.5, 300)])
+    shot = shoot(samples, scale, 0.0, SIZE)
+    h, w, _ = shot.shape
+    threads = round(h / w * WIDE * LARGER * 112 / 6.7)
+    height = weave(h, threads, np.random.default_rng(11))[:, :w]
+    reach = 40 * scale
+    slopes = [np.roll(height, -1, axis) - np.roll(height, 1, axis) for axis in (0, 1)]
+    y, x = np.round(np.mgrid[0:h, 0:w] + reach * np.array(slopes)).astype(int)
+    shot = shot[np.clip(y, 0, h - 1), np.clip(x, 0, w - 1)]
+    return np.clip(shot * 1.2, 0, 1) * np.array([1.0, 0.965, 0.86], dtype=np.float32)
+
+
+def splinters(h, w, step, rng):
+    """
+    Breaks a sheet up like thin ice. Tells for each dot which splinter it is on, how far it is
+    from the middle of that, and how far from the crack; and how many splinters there are.
+    """
+    rows, cols = int(h / step) + 4, int(w / step) + 4
+    down, over = (np.mgrid[0:rows, 0:cols] - 1.5 + rng.uniform(-0.48, 0.48, (2, rows, cols))) * step
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    which, near, next_near = np.zeros((h, w), dtype=int), np.full((h, w), 1e9), np.full((h, w), 1e9)
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1):
+            i = np.clip(np.round(y / step + 1.5).astype(int) + a, 0, rows - 1)
+            j = np.clip(np.round(x / step + 1.5).astype(int) + b, 0, cols - 1)
+            far = np.hypot(y - down[i, j], x - over[i, j])
+            next_near = np.where(far < near, near, np.minimum(next_near, far))
+            which, near = np.where(far < near, i * cols + j, which), np.minimum(near, far)
+    return which, (y - down.ravel()[which], x - over.ravel()[which]), next_near - near, rows * cols
+
+
+def prism(samples, scale):
+    """
+    What holographic foil mirrors. It is broken up like thin ice: every splinter is turned a
+    little its own way, so that it shows another bit of the room than those beside it, and splits
+    the light into colours of its own. All in one picture, already as dark as foil in shadow.
+    """
+    light = gleam(samples, scale).mean(axis=-1).repeat(2, 0).repeat(2, 1)
+    h, w = light.shape
+    em = w / (WIDE * LARGER)
+    rng = np.random.default_rng(5)
+    which, (dy, dx), crack, count = splinters(h, w, 0.65 * em, rng)
+    aside, hue, bright = rng.normal(0, 1.0 * em, (2, count)), rng.normal(0, 0.22, count), rng.normal(1, 0.1, count)
+    y, x = np.mgrid[0:h, 0:w]
+    # A splinter is nearly flat, so across it the reflection hardly changes.
+    row = np.clip(y - 0.4 * dy + aside[0][which], 0, h - 1).astype(int)
+    col = np.clip(x - 0.4 * dx + aside[1][which], 0, w - 1).astype(int)
+    turn = 40 * hue[which]
+    wave = (0.86 * y - 0.5 * x) / em / 9 + hue[which] + 0.35 * (dx * np.cos(turn) + dy * np.sin(turn)) / em
+    colour = 0.58 + 0.42 * np.stack([0.5 + 0.5 * np.cos(2 * math.pi * (wave - k / 3)) for k in range(3)], axis=-1)
+    colour /= colour.max(axis=-1, keepdims=True)
+    shade = np.array([0.118, 0.098, 0.165])
+    shot = (1 - (1 - light[row, col])[..., None] * (1 - shade)) * colour
+    shot *= (bright[which] * (1 - 0.18 * np.clip(1 - crack / (0.03 * em), 0, 1)))[..., None]
+    return np.clip(shot, 0, 1).astype(np.float32)
+
+
 def foiled(rarity):
-    """Where a card is foil, as the see-through part of a picture that is otherwise empty."""
-    foil = press.front(rarity).foil[..., None]
+    """
+    Where a card is foil, as the see-through part of a picture that is otherwise empty. Foil that
+    is turned mirrors less of the lamp where the rest flashes, and less of the dark where it does
+    not: a row of cut points glitters, light and dark by turns.
+    """
+    sheet = press.front(rarity)
+    foil = (sheet.foil * (1 - 0.6 * sheet.turned))[..., None]
     return shrink(np.concatenate([np.ones_like(foil)] * 3 + [foil], axis=-1), 2)
 
 
@@ -139,13 +213,12 @@ def lit(art, samples, scale):
     return shoot(samples, scale, 0.0, SIZE)
 
 
-def linen(size=512, threads=112, seed=7):
+def weave(size, threads, rng):
     """
-    The linen finish by itself, as light and shade on a grey that changes nothing. One piece,
-    repeated over a card, so picture, words and paper are all pressed alike. Threads differ
-    in weight, wander a little and are pressed unevenly: a perfect grid would look like a screen.
+    How high the threads of a piece of linen stand, 0 to about 1. It joins up with itself at the
+    edges. Threads differ in weight, wander a little and are pressed unevenly: a perfect grid
+    would look like a screen.
     """
-    rng = np.random.default_rng(seed)
     y, x = np.mgrid[0:size, 0:size].astype(np.float32) + 0.5
 
     def cloud(soft):
@@ -170,7 +243,16 @@ def linen(size=512, threads=112, seed=7):
     over = (i + j) % 2 == 0
     along, across = np.where(over, u, v), np.where(over, v, u)
     height = np.sqrt(np.clip(1 - (2 * across - 1) ** 2, 0, 1)) * (0.5 + 0.5 * np.sin(math.pi * along))
-    height = height * np.where(over, thick, heavy) * np.clip(0.85 + 0.45 * cloud(150), 0.2, 1.6)
+    return height * np.where(over, thick, heavy) * np.clip(0.85 + 0.45 * cloud(150), 0.2, 1.6)
+
+
+def linen(size=512, threads=112, seed=7):
+    """
+    The linen finish by itself, as light and shade on a grey that changes nothing. One piece,
+    repeated over a card, so picture, words and paper are all pressed alike.
+    """
+    rng = np.random.default_rng(seed)
+    height = weave(size, threads, rng)
     # The lamp is up on the left: a thread is bright on that side and dark on the other.
     shade = sum(np.roll(height, -1, axis) - np.roll(height, 1, axis) for axis in (0, 1))
     shade = np.clip(0.5 + 0.17 * shade + 0.02 * rng.standard_normal(shade.shape), 0, 1)

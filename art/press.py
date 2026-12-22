@@ -102,6 +102,8 @@ class Sheet:
         self.ink[:] = paper
         self.foil = np.zeros((H, W), dtype=np.float32)
         self.relief = np.zeros((H, W), dtype=np.float32)
+        # Where foil is cut so that it is turned from what the foil round it mirrors.
+        self.turned = np.zeros((H, W), dtype=np.float32)
         self.seed = seed
 
     def lay(self, where, color, density=1.0):
@@ -166,7 +168,8 @@ def front(rarity):
     if gold:
         # Engraving: the points are cut into the gold, and every edge catches light.
         carved = cover(np.maximum(frame, -foot))
-        sheet.relief -= carved * cover(row) * np.where(odd == 1, 0.03, 0.0)
+        sheet.turned = carved * cover(row) * (odd == 1)
+        sheet.relief -= sheet.turned * 0.03
         sheet.lay(carved * cover(np.abs(row) - 0.016), tone("#5a3208"), 0.62)
         sheet.lay(cover(np.maximum(frame, np.abs(foot) - 0.016)), tone("#5a3208"), 0.62)
     elif style.get("foil"):

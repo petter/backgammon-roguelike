@@ -3,9 +3,9 @@ Draws the cards with Blender. Run from the root of the repository:
 
   blender -b --factory-startup -P art/render.py -- [names...] [--draft] [--out folder]
 
-A name is a card's id, a rarity, `back`, `varnish`, `linen`, `tooth`, `gleam`, `foil` or `gilt`;
-without any, everything is drawn. The pictures go straight into src/ui. `--draft` makes quick,
-rough ones, and `--out` puts them somewhere else.
+A name is a card's id, a rarity, `back`, `varnish`, `linen`, `tooth`, `gleam`, `glare`, `prism`,
+`foil` or `gilt`; without any, everything is drawn. The pictures go straight into src/ui.
+`--draft` makes quick, rough ones, and `--out` puts them somewhere else.
 """
 
 import importlib
@@ -48,7 +48,7 @@ def paper(name, draft):
         return stock.specks()
     if name in FOILED:
         return stock.foiled(FOILED[name])
-    if name in ("varnish", "gleam"):
+    if name in ("varnish", "gleam", "glare", "prism"):
         shot = getattr(stock, name)(samples, times)
     else:
         shot = stock.lit(press.back() if name == "back" else press.front(name), samples, times)
@@ -66,14 +66,15 @@ def main():
     scenes = {}
     for book in BOOKS:
         scenes.update(importlib.import_module(book).SCENES)
-    papers = [*press.STYLES, "back", "varnish", "linen", "tooth", "gleam", *FOILED]
+    papers = [*press.STYLES, "back", "varnish", "linen", "tooth", "gleam", "glare", "prism", *FOILED]
     for name in [a for a in given if a != "--draft"] or [*papers, *scenes]:
         start = time.time()
         folder = os.path.join(out, "stock" if name in papers else "art")
         os.makedirs(folder, exist_ok=True)
         shot = paper(name, draft) if name in papers else picture(scenes[name], draft)
-        # Threads are seen so faintly that they can be packed small.
-        studio.save(shot, os.path.join(folder, f"{name}.webp"), 60 if name == "linen" else 91)
+        # Threads are seen so faintly that they can be packed small, and light in foil nearly so.
+        quality = {"linen": 60, "glare": 60, "prism": 80}.get(name, 91)
+        studio.save(shot, os.path.join(folder, f"{name}.webp"), quality)
         print(f"[{name}] {time.time() - start:.1f}s", flush=True)
 
 
