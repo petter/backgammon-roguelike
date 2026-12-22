@@ -341,7 +341,7 @@ kbd {
 
 /* Held from the far side of the table: the fan opens towards us, out of the lamp's pool. */
 #opponent-hand .card-back {
-  --room: #aca395;
+  --room: #857d71;
   --coat: 0.16;
   margin-left: calc(var(--step) - var(--back));
   /* The lamp is to the left, so a card darkens the one it lies on only along the crease. */
@@ -361,11 +361,11 @@ kbd {
 
 /* Fanned out, no two of them face the lamp alike. */
 #opponent-hand .card-back:nth-child(3n + 2) {
-  --room: #9c9386;
+  --room: #787166;
 }
 
 #opponent-hand .card-back:nth-child(3n) {
-  --room: #b5ac9d;
+  --room: #8d8578;
 }
 
 /* In hand, cards sit small along the bottom edge and grow when pointed at or focused. */
@@ -389,8 +389,8 @@ kbd {
   --held-up: scale(calc(1 / var(--fine))) translate(var(--shift, 0px), calc(var(--lift) * -1))
     var(--leaning) rotate(calc(var(--tilt, 0deg) * 0.13 - 0.7deg));
   --lifted:
-    0.025em 0.035em 0 var(--edge), 3em 2.6em 2.5em -0.5em #00000085,
-    5.8em 4.2em 4.2em -0.6em #00000066;
+    0.025em 0.035em 0 var(--edge), 3em 2.6em 2.7em -0.5em #00000054,
+    5.8em 4.2em 4.4em -0.6em #0000003d;
   /* Out of the lamp's pool, which is on the board. A card held up comes nearer the light. */
   --room: #c9c0b1;
   /* How far it lies over the card before it, how small it is held, and how deep the fan curves. */
