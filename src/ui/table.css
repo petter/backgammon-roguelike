@@ -42,16 +42,17 @@
 .table-card {
   /*
    * The lamp over the board stands to the left, and its light is thinner out here. The card
-   * lies in a sleeve of its kind's colour, which shows as a hair of film all round it: the
-   * welded edge catches the light on one side and is dark on the other. Card and
-   * sleeve together are thinner than a fingernail, so they lie flat on the table and hardly
-   * throw a shadow.
+   * lies in a sleeve of its kind's colour, which shows as a hair of film all round it: in the
+   * same dim light as the card, so darker than its paper, and darker still on the side away
+   * from the lamp. Card and sleeve together are thinner than a fingernail, so they lie flat on
+   * the table and hardly throw a shadow.
    */
   --rim: calc(var(--table-w, 52px) * 0.03);
+  --film: color-mix(in srgb, var(--ring), #140d08 var(--dim, 14%));
   --sleeve:
-    0 0 0.6px #0006, -0.3px -0.3px 0.4px calc(var(--rim) - 1.05px) var(--ring),
-    -0.4px -0.4px 0.25px calc(var(--rim) - 0.6px) color-mix(in srgb, var(--ring), #fff 20%),
-    0.15px 0.15px 0 calc(var(--rim) - 0.15px) color-mix(in srgb, var(--ring), #000 56%);
+    0 0 0.6px #0006, -0.3px -0.3px 0.4px calc(var(--rim) - 1.05px) var(--film),
+    -0.4px -0.4px 0.35px calc(var(--rim) - 0.6px) color-mix(in srgb, var(--film), #e9d3a4 7%),
+    0.15px 0.15px 0 calc(var(--rim) - 0.15px) color-mix(in srgb, var(--film), #000 50%);
   --on-table:
     0.4px 0.2px 0.6px var(--rim) #000c, 0.8px 0.3px 1.2px var(--rim) #0005,
     1.2px 0.3px 2px var(--rim) #0002;
@@ -141,6 +142,7 @@
 /* The far edge of the table is the furthest from the lamp. */
 .table-side[data-near="false"] .table-card {
   --room: #8d867a;
+  --dim: 26%;
 }
 
 .table-hex {
@@ -194,7 +196,7 @@
 
 @keyframes table-breathe {
   50% {
-    --ring: #7f7099;
+    --ring: #75658f;
   }
 }
 

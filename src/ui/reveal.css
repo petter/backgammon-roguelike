@@ -4,10 +4,14 @@
  * is laid face down; a coin tossed for a card lands beside it. Seen, not touched: taps go through to the board.
  * Timings match FACE_UP_AT and HOLD in reveal.ts.
  */
-/* At the left edge, clear of the bar in the middle, where a checker it sends must be seen. */
+
+/*
+ * At the left edge, clear of the bar in the middle, where a checker it sends must be seen, and
+ * a little high, so that its caption is clear of the cards on the near side of the table.
+ */
 #reveal {
   position: fixed;
-  top: 50%;
+  top: 43.5%;
   left: clamp(12px, 3vw, 48px);
   z-index: 13;
   display: flex;

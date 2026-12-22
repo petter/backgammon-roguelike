@@ -14,24 +14,19 @@
 
 /*
  * A card shown up close leans back from us a little, as one held in the hand does. Only on a
- * screen with dots to spare: a thing seen in perspective is drawn first and stretched after, and
- * small print would blur. For the same reason it is drawn `--fine` times its size, then shrunk.
- * A phone has so many dots that there is nothing to gain.
+ * screen twice as fine as the plainest: a thing seen in perspective is drawn first and stretched
+ * after, and small print would blur. So that it does not, it is drawn `--fine` times its size
+ * and then shrunk, which on a phone does not help.
  */
 :root {
   --leaning: rotate(0deg);
   --fine: 1;
 }
 
-@media (min-resolution: 2dppx) {
-  :root {
-    --leaning: perspective(54em) rotateX(5deg) rotateY(-2deg);
-  }
-}
-
 @media (min-resolution: 2dppx) and (max-resolution: 2.5dppx) {
   @supports (zoom: 3) {
     :root {
+      --leaning: perspective(54em) rotateX(5deg) rotateY(-2deg);
       --fine: 3;
     }
   }
@@ -66,8 +61,8 @@
     0.022em 0.02em 0 var(--edge), 0 0 0.03em 0.01em #00000094, 0.09em 0.04em 0.07em #000000b8,
     0.25em 0.08em 0.26em #00000066;
   --lifted:
-    0.04em 0.06em 0 var(--edge), 0.2em 0.24em 0.42em -0.04em #0000005c,
-    0.7em 0.28em 0.8em #0000002e, 1.5em 0.55em 1.4em #00000033, 2.6em 0.9em 2.6em #0000003d;
+    0.04em 0.06em 0 var(--edge), 0.9em 0.6em 1.1em -0.1em #00000052, 2em 0.95em 1.9em #00000047,
+    3.4em 1.3em 3.2em #00000040;
   position: relative;
   /* Varnish and linen are blended with the card alone, not with what it lies on. */
   isolation: isolate;
@@ -136,7 +131,7 @@
  */
 .card:is(.reveal-face, .table-zoom-card > *) {
   --room: #e7ddcb;
-  --lifted: 0.04em 0.06em 0 var(--edge), 4.6em 1.5em 3.4em -0.4em #000000a6;
+  --lifted: 0.04em 0.06em 0 var(--edge), 3em 1.2em 2.8em -0.4em #00000094;
 }
 
 /*
