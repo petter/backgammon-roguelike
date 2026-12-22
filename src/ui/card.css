@@ -102,7 +102,8 @@
     box-shadow 0.16s ease-out,
     filter 0.16s,
     --room 0.16s,
-    --shine 0.55s ease-out;
+    --shine 0.55s ease-out,
+    --tip 0.55s ease-out;
 }
 
 /* The pick is the moment to look at a card properly, so it is shown larger. */
@@ -118,7 +119,7 @@
   --ink: #342d27;
   --tooth: url("./stock/tooth.webp");
   --run: 0 0 0.03em currentColor;
-  --creep: 0.026em #2a211899;
+  --creep: 0.016em #2a211899;
 }
 
 @media (hover: hover) {
@@ -126,7 +127,7 @@
     --ink: #342d27;
     --tooth: url("./stock/tooth.webp");
     --run: 0 0 0.03em currentColor;
-    --creep: 0.026em #2a211899;
+    --creep: 0.016em #2a211899;
   }
 }
 
@@ -177,7 +178,7 @@
   z-index: 1;
   border-radius: inherit;
   background:
-    var(--bend, linear-gradient(#fff, #fff)),
+    var(--bend, var(--lie, linear-gradient(#fff, #fff))),
     linear-gradient(
       var(--from, 148deg),
       var(--room) 12%,
@@ -429,7 +430,20 @@
 /* On gold, small print has to be dark: ink that the foil shines through, like other dark words. */
 .rarity-legendary .card-foot {
   color: #3a2408;
-  mix-blend-mode: multiply;
   text-shadow: var(--run);
   -webkit-text-stroke: 0;
+}
+
+.rarity-legendary .card-foot > span {
+  mix-blend-mode: multiply;
+}
+
+/* So bright a strip of gold hides the threads pressed into it, unless they are laid on top. */
+.rarity-legendary .card-foot::before {
+  content: "";
+  position: absolute;
+  inset: -0.12em 0 -0.22em;
+  background: url("./stock/linen.webp") -1.8em -30.12em / 13.4em;
+  mix-blend-mode: hard-light;
+  opacity: calc(var(--linen, 0.16) * 5.6);
 }

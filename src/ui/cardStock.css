@@ -1,12 +1,19 @@
 /*
  * What a card is made of: a photograph of printed stock for each rarity and one for the back,
- * the light in its foil, and one coat of varnish over all of it. What foil and varnish mirror
- * depends on how a card lies: `--shine` moves both.
+ * the light in its foil, and one coat of varnish over all of it. What they mirror depends on how
+ * a card lies: `--shine` moves the lamp in the varnish, which must keep off the words, and `--tip`
+ * the whole room in the foil, which need not.
  *
  * Rarity names and colours follow the familiar loot scale. Rare is edged in silver foil,
  * Epic in holographic foil, and Legendary is stamped in gold.
  */
 @property --shine {
+  syntax: "<percentage>+";
+  inherits: true;
+  initial-value: 55% 100%;
+}
+
+@property --tip {
   syntax: "<percentage>+";
   inherits: true;
   initial-value: 55% 100%;
@@ -70,7 +77,7 @@
   border-radius: inherit;
   background:
     url("./stock/linen.webp") 0 0 / 6.7em,
-    url("./stock/gleam.webp") var(--shine) / 165% 165%;
+    url("./stock/gleam.webp") var(--tip) / var(--pane, 165% 165%);
   background-blend-mode: soft-light, normal;
   mask: url("./stock/foil.webp") 0 0 / 100% 100%;
   mix-blend-mode: hard-light;
@@ -87,7 +94,7 @@
   background:
     url("./stock/linen.webp") 0 0 / 6.7em,
     linear-gradient(90deg, #0000, #42361a 9% 91%, #0000) 50% 15.02em / 10.3em 0.82em no-repeat,
-    url("./stock/glare.webp") var(--shine) / 165% 165%;
+    url("./stock/glare.webp") var(--tip) / var(--pane, 165% 165%);
   background-blend-mode: soft-light, screen, normal;
   mask-image: url("./stock/gilt.webp");
 }
@@ -122,47 +129,73 @@
 /*
  * There is one lamp for all of them, so some cards catch its reflection full on and those beside
  * them hardly at all. Seven ways, so neighbours always differ. The first, which a card shown by
- * itself has too, keeps it off the words; on every second or third it slips past the edge.
+ * itself has too, keeps it off the words; on every second or third it slips past the edge. Foil
+ * tipped as little as that shows quite another part of the room, every second one at a new slant.
  */
+:is(.card, .card-back):nth-child(2n) {
+  --pane: 184% 152%;
+}
+
 :is(.card, .card-back):nth-child(7n + 2) {
   --shine: 34% 98%;
+  --tip: 6% 22%;
   --coat: 0.2;
 }
 
 :is(.card, .card-back):nth-child(7n + 3) {
   --shine: 82% 84%;
+  --tip: 92% 52%;
   --coat: 0.24;
 }
 
 :is(.card, .card-back):nth-child(7n + 4) {
   --shine: 34% 74%;
+  --tip: 30% 78%;
   --coat: 0.26;
 }
 
 :is(.card, .card-back):nth-child(7n + 5) {
   --shine: 64% 100%;
+  --tip: 80% 10%;
   --coat: 0.1;
 }
 
 :is(.card, .card-back):nth-child(7n + 6) {
   --shine: 45% 84%;
+  --tip: 16% 96%;
   --coat: 0.34;
 }
 
 :is(.card, .card-back):nth-child(7n) {
   --shine: 96% 88%;
+  --tip: 60% 38%;
   --coat: 0.14;
+}
+
+/* And no two lie alike: a card that is played with is never dead flat. One way in four is. */
+:is(.card, .card-back):nth-child(4n + 2) {
+  --lie: linear-gradient(97deg, #f1ece4, #fff 46%);
+}
+
+:is(.card, .card-back):nth-child(4n + 3) {
+  --lie: linear-gradient(71deg, #fff 48%, #ebe5db);
+}
+
+:is(.card, .card-back):nth-child(4n) {
+  --lie: linear-gradient(174deg, #fff 22%, #eee8df 68%, #f8f5f0);
 }
 
 /* Turned to the lamp: it runs along the foil and over the picture, and stays off the words. */
 .card:is(.card-raised, :focus-visible) {
   --shine: 58% 92%;
+  --tip: 58% 92%;
   --coat: 0.32;
 }
 
 @media (hover: hover) {
   .card:hover {
     --shine: 58% 92%;
+    --tip: 58% 92%;
     --coat: 0.32;
   }
 }
@@ -179,8 +212,8 @@
   inset: 0;
   border-radius: inherit;
   background: url("./stock/linen.webp") 0 0 / 6.7em;
-  mix-blend-mode: soft-light;
-  opacity: var(--linen, 0.34);
+  mix-blend-mode: hard-light;
+  opacity: var(--linen, 0.16);
   transition: opacity 0.16s;
   pointer-events: none;
 }
@@ -196,7 +229,7 @@
   border-radius: 0.05em;
   /* In the same light as the faces: see `.card::before`. And of the same paper, up close. */
   background:
-    var(--bend, linear-gradient(#fff, #fff)),
+    var(--bend, var(--lie, linear-gradient(#fff, #fff))),
     linear-gradient(
       var(--from, 148deg),
       var(--room) 12%,

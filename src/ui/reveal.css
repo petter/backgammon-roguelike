@@ -234,9 +234,11 @@
 @keyframes reveal-tilt {
   from {
     --shine: 0% 0%;
+    --tip: 0% 0%;
   }
   to {
     --shine: 84% 70%;
+    --tip: 84% 70%;
   }
 }
 

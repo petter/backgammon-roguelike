@@ -372,7 +372,7 @@ kbd {
 #hand .card {
   /* Letters this small have no contrast to spare for a reflection. */
   --coat: 0.14;
-  --linen: 0.05;
+  --linen: 0.02;
   /*
    * Held together, each on top of the one to its left. The lamp is to the left too, so a card
    * throws its shadow away from the one under it, and only darkens the crease between them.
@@ -448,7 +448,7 @@ kbd {
  */
 #hand .card:is(.card-raised, :focus-visible) {
   --coat: 0.3;
-  --linen: 0.34;
+  --linen: 0.16;
   --room: #dfd5c3;
   --fade: 19%;
   z-index: 2;
@@ -459,7 +459,7 @@ kbd {
 @media (hover: hover) {
   #hand .card:hover {
     --coat: 0.3;
-    --linen: 0.34;
+    --linen: 0.16;
     --room: #dfd5c3;
     --fade: 19%;
     z-index: 2;
@@ -496,7 +496,8 @@ kbd {
     box-shadow 0.16s ease-out,
     filter 0.16s,
     --room 0.16s,
-    --shine 0.55s ease-out;
+    --shine 0.55s ease-out,
+    --tip 0.55s ease-out;
 }
 
 /* A card that is itself raised stays where it was put, so it cannot be pushed off screen. */
