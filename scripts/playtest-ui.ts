@@ -1,6 +1,6 @@
 /**
- * Smoke-test the four new card interactions in the production build. The same seed
- * can be played by hand at /?seed=N. Uses the phone and board projection from perf.
+ * Smoke-test the four new card interactions and the list of cards in the production build. The
+ * same seed can be played by hand at /?seed=N. Uses the phone and board projection from perf.
  * pnpm build && PERF_SCALE=1 node scripts/playtest-ui.ts
  */
 import assert from "node:assert/strict";
@@ -100,6 +100,20 @@ async function run(page: Page, seed: number, card: CardId) {
   console.info(`Passed ${name} · seed ${seed}`);
 }
 
+/** The rules show the kinds' glyphs without a card around them: dark on their discs all the same. */
+async function readRules(page: Page) {
+  await page.goto(url);
+  await page.click('[data-go="rules"]');
+  const seals = await page
+    .locator(".rules-kind .card-kind-glyph")
+    .evaluateAll((all) =>
+      all.map((seal) => [getComputedStyle(seal).color, getComputedStyle(seal).backgroundColor]),
+    );
+  assert.notEqual(seals.length, 0);
+  for (const [glyph, disc] of seals) assert.notEqual(glyph, disc);
+  console.info("Passed the rules");
+}
+
 try {
   const session = await open(url, 7);
   try {
@@ -113,6 +127,7 @@ try {
     ] as const) {
       await run(session.page, seed, card);
     }
+    await readRules(session.page);
     assert.deepEqual(errors, []);
   } finally {
     await session.close();

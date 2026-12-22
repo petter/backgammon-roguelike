@@ -381,7 +381,8 @@
    */
   background: var(--kind-ink, #ddd0b4);
   mask: url("./stock/seal.svg") 0 0 / 100% 100%;
-  color: var(--ink);
+  /* The rules show the seals without a card around them, so there is no ink to take after. */
+  color: var(--ink, #2a2118);
 }
 
 .card-kind-glyph svg {
