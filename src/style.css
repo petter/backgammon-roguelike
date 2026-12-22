@@ -421,6 +421,11 @@ kbd {
   --tuck: 0px;
 }
 
+/* From that far off, only what is lightest and darkest in a picture is left to tell what it shows. */
+#hand .card:not(:hover, :focus-visible, .card-raised) .card-art img {
+  filter: brightness(1.1) contrast(1.1);
+}
+
 #hand .card:where(:nth-last-child(4)) {
   --room: #c1b6a2;
 }
@@ -524,6 +529,10 @@ kbd {
   --room: #9a9285;
   filter: saturate(0.5);
   cursor: not-allowed;
+}
+
+#hand .card-blocked:not(:hover, :focus-visible, .card-raised) .card-art img {
+  filter: brightness(1.35);
 }
 
 .sr-only {
