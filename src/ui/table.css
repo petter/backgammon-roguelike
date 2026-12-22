@@ -43,9 +43,9 @@
   /* The lamp over the board stands to the left, and its light is thinner out here. */
   --rim: calc(var(--table-w, 52px) * 0.027);
   --film: color-mix(in srgb, var(--ring), #1a0f06 var(--dim, 30%));
-  /* Card and sleeve together are thinner than a fingernail, and hardly throw a shadow. */
-  --on-table: 0.4px 0.2px 0.6px #000c, 0.8px 0.3px 1.2px #0005, 1.2px 0.3px 2px #0002;
-  --lit: #ffe6bd8c;
+  /* Card and sleeve together are as thick as a fingernail: dark all round, and a short shadow. */
+  --on-table: 0 0 0.9px 0.3px #000d, 1px 0.5px 1.4px #000b, 2.2px 0.9px 2.6px #0007;
+  --lit: #ffe6bd4d;
   --linen: 0;
   --room: #a59e92;
   position: relative;
@@ -65,7 +65,7 @@
 .table-side .table-card::after {
   content: "";
   position: absolute;
-  inset: calc(var(--rim) * -2) calc(var(--rim) * -1) calc(var(--rim) * -1);
+  inset: calc(var(--rim) * -1.45) calc(var(--rim) * -1) calc(var(--rim) * -1);
   z-index: -1;
   border-radius: calc(var(--rim) * 0.8);
   background: linear-gradient(
@@ -91,7 +91,7 @@
 .table-side .card-gloss,
 .table-side .card-back::after {
   --fold: max(0.5px, var(--rim) * 0.36);
-  inset: calc(var(--rim) * -1.1) calc(var(--rim) * -1) calc(var(--rim) * -1);
+  inset: calc(var(--rim) * -1.2) calc(var(--rim) * -1) calc(var(--rim) * -1);
   border-radius: 0 0 calc(var(--rim) * 0.8) calc(var(--rim) * 0.8);
   background:
     linear-gradient(#0000 5%, var(--lit) 12% 25%, #0000 37% 50%, var(--lit) 57% 61%, #0000 74%) 0
@@ -192,7 +192,7 @@
 .table-side[data-near="false"] .table-card {
   --room: #8d867a;
   --dim: 42%;
-  --lit: #ffe6bd5c;
+  --lit: #ffe6bd38;
   --film-shine: 0.8;
 }
 
@@ -321,7 +321,7 @@
 .table-zoom-card::after {
   content: "";
   position: absolute;
-  inset: calc(var(--high) - 0.66em) calc(var(--wide) - 0.24em) calc(var(--high) - 0.16em);
+  inset: calc(var(--high) - 0.44em) calc(var(--wide) - 0.24em) calc(var(--high) - 0.16em);
   border-radius: 0.2em;
 }
 

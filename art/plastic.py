@@ -49,10 +49,10 @@ def film(tall=564, wide=400, seed=29):
     c, s = math.cos(math.radians(24)), math.sin(math.radians(24))
     across, along = x * c + y * s, y * c - x * s
     # The lamp, which ends before the words do begin; its glow; the wall under it; and a window.
-    light = 0.85 * within(across, 0.965, 1.135, 0.010) * within(along, -0.3, 0.43, 0.022)
+    light = 0.52 * within(across, 0.965, 1.135, 0.010) * within(along, -0.3, 0.43, 0.022)
     light += 0.24 * within(across, 0.77, 1.27, 0.085) * within(along, -0.3, 0.52, 0.085)
     light += 0.16 * within(across, 0.995, 1.145, 0.012) * within(along, 0.47, 1.62, 0.012)
-    light += 0.30 * within(across, 1.257, 1.303, 0.009) * within(along, -0.3, 1.32, 0.009)
+    light += 0.24 * within(across, 1.257, 1.303, 0.009) * within(along, -0.3, 1.32, 0.009)
     shine = shrink(0.38 * np.minimum(light, 1)[..., None], 2)
     # In steps too small to see, or it would not pack.
     shine = np.round(shine * 255 / 2) * 2 / 255
@@ -60,9 +60,9 @@ def film(tall=564, wide=400, seed=29):
 
 
 # How far a sleeve reaches past the card in it, in ems of the card: at the sides, at the foot, where
-# the card has slid down to the weld, and at the mouth, where the clear sheet is so much the
-# shorter. `.table-zoom-card` in `table.css` has the same.
-SIDE, FOOT, HEAD, MOUTH = 0.24, 0.16, 0.66, 0.32
+# the card has slid down to the weld, and at the mouth, where the clear sheet ends a hair before
+# the other. `.table-zoom-card` in `table.css` has the same.
+SIDE, FOOT, HEAD, MOUTH = 0.24, 0.16, 0.44, 0.36
 
 
 def sleeve(wide=640, seed=26):
