@@ -92,18 +92,18 @@
 }
 /* One pool of light falls on all of them, brightest to the left, as on the walnut under them. */
 #offer-cards .card {
-  --room: #eee8dd;
+  --room: #fffdf8;
 }
 #offer-cards .card:nth-child(3n + 2) {
-  --room: #e6e0d5;
+  --room: #fbf6ec;
 }
 #offer-cards .card:nth-child(3n) {
-  --room: #d9d2c6;
+  --room: #f5efe4;
 }
 @media (max-width: 640px) {
   /* The third lies under the other two there, not on the far side of them. */
   #offer-cards .card:nth-child(3n) {
-    --room: #e3ddd1;
+    --room: #fbf6ec;
   }
 }
 /*
@@ -116,11 +116,11 @@
     0.75em 0.36em 0.7em -0.05em #00000066, 1.4em 0.6em 1.4em #0000004d;
 }
 #offer-cards .card:focus-visible {
-  --room: #f1ebe0;
+  --room: #fff;
 }
 @media (hover: hover) {
   #offer-cards .card:hover {
-    --room: #f1ebe0;
+    --room: #fff;
   }
 }
 /* Dealt by hand, so never quite square to the table. */

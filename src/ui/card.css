@@ -147,12 +147,12 @@
 }
 
 /*
- * Held up beside the lamp's own circle, a card is a little dimmer than the checkers in it. Its
+ * Held up to be read, a card is as well lit as the checkers. Its
  * shadow falls on the table some way under it: soft, and wider still further out.
  */
 :is(.card, .card-back):is(.reveal-face, .reveal-back, .table-zoom-card > *) {
-  --room: #dfd4bf;
-  --fade: 18%;
+  --room: #fffaf1;
+  --fade: 9%;
   --lifted:
     0.026em 0.044em 0 var(--edge), 1.1em 0.55em 1.2em -0.15em #0000008f,
     2.8em 1.15em 2.6em -0.4em #00000085;
@@ -160,10 +160,10 @@
 
 /* A card being played is out to the left, level with the lamp: the side by the board is the lit one. */
 :is(.card, .card-back):is(.reveal-face, .reveal-back) {
-  --room: #d6cab1;
+  --room: #fff6e6;
   --underside: color-mix(in srgb, var(--room) 46%, #35271a);
   --from: -106deg;
-  --fade: 20%;
+  --fade: 10%;
   --held-by-edge: linear-gradient(-99deg, #f1ede7, #fff 25%, #faf8f5 48%, #e6e0d8);
   --lifted:
     -0.029em 0.048em 0 var(--edge), -0.6em 1em 1.3em -0.1em #0000008f,

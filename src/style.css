@@ -342,9 +342,9 @@ kbd {
   margin: 0 10px 0 auto;
 }
 
-/* Held from the far side of the table: the fan opens towards us, out of the lamp's pool. */
+/* Held from the far side of the table: the fan opens towards us, and they get less of the lamp. */
 #opponent-hand .card-back {
-  --room: #857d71;
+  --room: #c4bbad;
   --coat: 0.16;
   margin-left: calc(var(--step) - var(--back));
   /* The lamp is to the left, so a card darkens the one it lies on only along the crease. */
@@ -365,11 +365,11 @@ kbd {
 
 /* Fanned out, no two of them face the lamp alike. */
 #opponent-hand .card-back:nth-child(3n + 2) {
-  --room: #787166;
+  --room: #b8afa1;
 }
 
 #opponent-hand .card-back:nth-child(3n) {
-  --room: #8d8578;
+  --room: #cdc4b6;
 }
 
 /* In hand, cards sit small along the bottom edge and grow when pointed at or focused. */
@@ -399,11 +399,11 @@ kbd {
     0.03em 0.05em 0 var(--edge), 0.1em 0.28em 0.9em #0000001e, 1.5em 1.45em 1.8em -0.3em #0000003a,
     3.4em 2.9em 3.4em -0.5em #0000002a;
   /*
-   * Out of the lamp's pool, which is on the board. By the side of the window the table is half as
-   * bright as where the hand begins, and the last card always lies there: they darken with it.
+   * They are what the player looks at most, so they get the lamp's full light, wherever they are:
+   * as bright as the checkers. Only a card that cannot be played is any darker.
    */
-  --room: #cabfab;
-  --fade: 18%;
+  --room: #fffaf1;
+  --fade: 8%;
   --from: 138deg;
   /* How far it lies over the card before it, how small it is held, and how deep the fan curves. */
   --tuck: 80px;
@@ -422,8 +422,9 @@ kbd {
   zoom: var(--fine);
   margin: calc(16.3em * (1 / var(--fine) - 1)) var(--trim) 0
     calc(var(--trim) - var(--tuck) / var(--fine));
-  transform: scale(calc(1 / var(--fine))) translateY(calc(var(--drop, 0px) * var(--curve)))
-    rotate(var(--tilt, 0deg)) scale(var(--held));
+  transform: scale(calc(1 / var(--fine)))
+    translateY(calc(var(--drop, 0px) * var(--curve) + var(--sunk, 0px))) rotate(var(--tilt, 0deg))
+    scale(var(--held));
   transform-origin: bottom center;
 }
 
@@ -436,28 +437,11 @@ kbd {
   filter: brightness(1.1) contrast(1.1);
 }
 
-#hand .card:where(:nth-last-child(4)) {
-  --room: #c1b6a2;
-}
-
-#hand .card:where(:nth-last-child(3)) {
-  --room: #b9ae9a;
-}
-
-#hand .card:where(:nth-last-child(2)) {
-  --room: #ada28e;
-}
-
-#hand .card:where(:last-child) {
-  --room: #a29783;
-}
-
 /* On a phone the board is right above the hand: light and shadows go down the cards, not along them. */
 @media (max-width: 640px) {
   #hand .card {
-    --room: #c0b5a1;
     --from: 174deg;
-    --fade: 25%;
+    --fade: 12%;
     --lift: 2.4em;
     --lifted:
       0.03em 0.05em 0 var(--edge), 0.4em 1.8em 1.5em -0.35em #00000047,
@@ -473,8 +457,6 @@ kbd {
 #hand .card:is(.card-raised, :focus-visible) {
   --coat: 0.3;
   --linen: 0.16;
-  --room: #d3c8b3;
-  --fade: 14%;
   z-index: 2;
   filter: none;
   transform: var(--held-up);
@@ -484,8 +466,6 @@ kbd {
   #hand .card:hover {
     --coat: 0.3;
     --linen: 0.16;
-    --room: #d3c8b3;
-    --fade: 14%;
     z-index: 2;
     filter: none;
     transform: var(--held-up);
@@ -563,15 +543,32 @@ kbd {
   }
 }
 
-/* A card that cannot be played now looks faded, as if set aside; point at it to read it. */
+/*
+ * A card that cannot be played now is grey and dark, and pushed down into the hand, so that those
+ * that can stand out. Raised it is lit to be read, but its picture stays grey.
+ */
 #hand .card-blocked {
-  --room: #9a9285;
-  filter: saturate(0.5);
+  --sunk: var(--sink, 16px);
+  filter: grayscale(0.85) brightness(0.72);
   cursor: not-allowed;
 }
 
-#hand .card-blocked:not(:hover, :focus-visible, .card-raised) .card-art img {
-  filter: brightness(1.35);
+#hand .card-blocked:is(.card-raised, :focus-visible) {
+  --room: #d8d6d2;
+}
+
+#hand .card-blocked:is(.card-raised, :focus-visible) .card-art img {
+  filter: grayscale(0.85);
+}
+
+@media (hover: hover) {
+  #hand .card-blocked:hover {
+    --room: #d8d6d2;
+  }
+
+  #hand .card-blocked:hover .card-art img {
+    filter: grayscale(0.85);
+  }
 }
 
 .sr-only {
@@ -1149,6 +1146,7 @@ body:has(#opponent-away:not([hidden])) #offer .panel {
   #hand .card {
     --tuck: 117px;
     --held: 0.36;
+    --sink: 8px;
     --curve: 0.35;
     --lift: 1.3em;
     --before: -34px;

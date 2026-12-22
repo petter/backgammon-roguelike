@@ -176,9 +176,11 @@ async function restOnCard(page: Page) {
   await sleep(600);
   const box = await card.boundingBox();
   assert.ok(box);
+  // Its foot may be below the window, where no pointer gets.
+  const foot = Math.min(box.y + box.height, 800) - 3;
   // To and fro: a browser may not look again at what is under a pointer that is held still.
   for (let nudge = 0; nudge < 12; nudge++) {
-    await desk.mouse.move(box.x + box.width / 2 + (nudge % 2), box.y + box.height - 3);
+    await desk.mouse.move(box.x + box.width / 2 + (nudge % 2), foot);
     await sleep(40);
     assert.ok(await card.evaluate((c) => c.matches(":hover")), "The card dropped again");
   }
