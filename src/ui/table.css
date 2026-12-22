@@ -45,7 +45,7 @@
   --film: color-mix(in srgb, var(--ring), #1a0f06 var(--dim, 30%));
   /* Card and sleeve together are thinner than a fingernail, and hardly throw a shadow. */
   --on-table: 0.4px 0.2px 0.6px #000c, 0.8px 0.3px 1.2px #0005, 1.2px 0.3px 2px #0002;
-  --in-sleeve: 0.2px 0.2px 0.6px #000a;
+  --lit: #ffe6bd8c;
   --linen: 0;
   --room: #a59e92;
   position: relative;
@@ -57,14 +57,15 @@
 }
 
 /*
- * The card lies in a sleeve of its kind's colour: a hair wider than the card all round, longer at
- * the open end, and welded, so its corners are nearly square where the card's are round. It is in
- * the same dim light as the card, so darker than its paper.
+ * The card lies in a sleeve: between a sheet of film in its kind's colour, a hair wider than the
+ * card all round and longer at the open end, and a clear one over it. They are welded, so their
+ * corners are nearly square where the card's are round. This is the sheet under the card, in the
+ * same dim light and so darker than its paper.
  */
 .table-side .table-card::after {
   content: "";
   position: absolute;
-  inset: calc(var(--rim) * -1.75) calc(var(--rim) * -1) calc(var(--rim) * -1);
+  inset: calc(var(--rim) * -2) calc(var(--rim) * -1) calc(var(--rim) * -1);
   z-index: -1;
   border-radius: calc(var(--rim) * 0.8);
   background: linear-gradient(
@@ -81,22 +82,58 @@
   transition: box-shadow 0.16s ease-out;
 }
 
+/*
+ * And this is the clear sheet, which shines instead of the varnish: smooth, so what it mirrors has
+ * an edge to it, and runs on over the rim. It ends a little short of the other, and there its cut
+ * edge shows, the mouth of the sleeve. Along that and down the side by the lamp, where it is
+ * folded, it is never quite flat, and catches the light here and there.
+ */
+.table-side .card-gloss,
+.table-side .card-back::after {
+  --fold: max(0.5px, var(--rim) * 0.36);
+  inset: calc(var(--rim) * -1.1) calc(var(--rim) * -1) calc(var(--rim) * -1);
+  border-radius: 0 0 calc(var(--rim) * 0.8) calc(var(--rim) * 0.8);
+  background:
+    linear-gradient(#0000 5%, var(--lit) 12% 25%, #0000 37% 50%, var(--lit) 57% 61%, #0000 74%) 0
+      0 / var(--fold) 100% no-repeat,
+    linear-gradient(
+        90deg,
+        #fff1da38,
+        var(--lit) 9% 27%,
+        #fff1da30 44% 62%,
+        var(--lit) 71% 76%,
+        #fff1da28 88%
+      )
+      0 0 / 100% var(--fold) no-repeat,
+    linear-gradient(
+        114deg,
+        #fff1da0a 26%,
+        #fff1da2b 43% 47%,
+        #fff1da08 47.8% 51%,
+        #fff1da1f 51.8% 55%,
+        #fff1da0a 55.8%
+      )
+      var(--glint, 0%) 0 / 140% 100%;
+  mix-blend-mode: screen;
+  opacity: var(--film-shine, 1);
+}
+
 /* Put down by hand, so never quite square to the board. */
 .table-card:nth-child(odd) {
-  rotate: -1.2deg;
+  rotate: 0.8deg;
 }
 
 .table-card:nth-child(even) {
-  rotate: 0.9deg;
+  rotate: -0.6deg;
 }
 
 /* Nor does the other player put theirs down just as you do. */
 .table-side[data-near="false"] .table-card:nth-child(odd) {
-  rotate: 0.7deg;
+  rotate: -0.3deg;
 }
 
 .table-side[data-near="false"] .table-card:nth-child(even) {
-  rotate: -0.5deg;
+  rotate: 1.1deg;
   translate: 0 2px;
 }
 
@@ -113,7 +150,7 @@
 /* A face-up card at the size that sits on the table, set from table.ts: 52px wide, 40px on a phone. */
 .table-card.card {
   font-size: calc(var(--table-w, 52px) / 11.54);
-  box-shadow: var(--in-sleeve);
+  box-shadow: none;
 }
 
 /* Set at the size it has in hand and shrunk whole: letters this small would slip off their lines. */
@@ -132,32 +169,31 @@
   border: 0;
   border-radius: 3px;
   background: none;
-  box-shadow: var(--in-sleeve);
 }
 
 /* In its sleeve like any other: with a shadow of its own as well, it would look like a stack. */
 .table-back .card-back {
-  --coat: 0.16;
   display: block;
   margin: 0;
   box-shadow: none;
   font-size: var(--table-w, 52px);
 }
 
-/* The lamp catches each of them elsewhere, and hardly at all on the far side of the board. */
-.table-back:nth-child(odd) .card-back {
-  --shine: 34% 74%;
+/* No two of them lie quite flat, so the lamp crosses each of them elsewhere. */
+.table-card:nth-child(even) {
+  --glint: 70%;
 }
 
-.table-side[data-near="false"] .card-back {
-  --shine: 96% 88%;
-  --coat: 0.1;
+.table-card:nth-child(3n) {
+  --glint: 35%;
 }
 
 /* The far edge of the table is the furthest from the lamp. */
 .table-side[data-near="false"] .table-card {
   --room: #8d867a;
   --dim: 42%;
+  --lit: #ffe6bd5c;
+  --film-shine: 0.8;
 }
 
 .table-hex {
@@ -358,6 +394,6 @@
   }
 
   .table-card.card:hover:not(:disabled) {
-    box-shadow: var(--in-sleeve);
+    box-shadow: none;
   }
 }
