@@ -75,7 +75,7 @@ def main():
         os.makedirs(folder, exist_ok=True)
         shot = paper(name, draft) if name in papers else picture(scenes[name], draft)
         # Threads are seen so faintly that they can be packed small, and light in foil nearly so.
-        quality = {"linen": 60, "gleam": 60, "glare": 60, "prism": 80}.get(name, 91)
+        quality = {"linen": 60, "gleam": 60, "glare": 60, "prism": 60}.get(name, 91)
         studio.save(shot, os.path.join(folder, f"{name}.webp"), quality)
         print(f"[{name}] {time.time() - start:.1f}s", flush=True)
 

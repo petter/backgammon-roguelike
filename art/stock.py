@@ -173,34 +173,41 @@ def prism(samples, scale):
     """
     What holographic foil mirrors. It is broken up like thin ice: every splinter is turned a
     little its own way, so that it shows another bit of the room than those beside it. Most look
-    past the lamp, and are dark metal. Those that catch it split its light, and run through half
-    the colours there are from one side to the other. All in one picture, already as dark as foil
-    in shadow.
+    past the lamp, and are dark metal, each in a tone of its own. Those that catch it split its
+    light, run through half the colours there are from one side to the other, and burn out to
+    white in the heart of it. The threads break all this up a little, as in the other foils.
+    All in one picture, already as dark as foil in shadow. Where the foil is bare the browser shows
+    it twice as bright, so the colours keep to the lower half, or they would wash out.
     """
     light = strips(samples, scale).mean(axis=-1).repeat(2, 0).repeat(2, 1)
     h, w = light.shape
     em = w / (WIDE * LARGER)
-    rng = np.random.default_rng(5)
-    which, (dy, dx), crack, count = splinters(h, w, 0.6 * em, rng)
+    height = weave(h, round(h / w * WIDE * LARGER * 112 / 6.7), np.random.default_rng(11))[:, :w]
+    slope = sum(np.roll(height, -1, axis) - np.roll(height, 1, axis) for axis in (0, 1))
+    rng = np.random.default_rng(8)
+    which, (dy, dx), crack, count = splinters(h, w, 0.7 * em, rng)
     aside, hue, bright = rng.normal(0, 1.0 * em, (2, count)), rng.normal(0, 0.22, count), rng.normal(1, 0.1, count)
+    tilt, tone, lone = rng.normal(0, 0.1, count), np.exp(rng.normal(0, 0.55, count)), rng.uniform(0, 1, count) < 0.02
+
+    def smooth(at, low, high):
+        at = np.clip((at - low) / (high - low), 0, 1)
+        return (at * at * (3 - 2 * at))[..., None]
+
     y, x = np.mgrid[0:h, 0:w]
     # A splinter is nearly flat, so across it the reflection hardly changes.
     row = np.clip(y - 0.4 * dy + aside[0][which], 0, h - 1).astype(int)
     col = np.clip(x - 0.4 * dx + aside[1][which], 0, w - 1).astype(int)
     turn = 40 * hue[which]
     across = (dx * np.cos(turn) + dy * np.sin(turn)) / em
-    lit = light[row, col] + 0.14 * rng.normal(0, 1, count)[which] + 0.27 * across
-    lit = np.clip((lit - 0.28) / 0.58, 0, 1)
-    lit = (lit * lit * (3 - 2 * lit))[..., None]
-    wave = (0.86 * y - 0.5 * x) / em / 9 + hue[which] + 0.9 * across
-    colour = 0.2 + 0.8 * np.stack([0.5 + 0.5 * np.cos(2 * math.pi * (wave - k / 3)) for k in range(3)], axis=-1) ** 1.1
-    colour /= colour.max(axis=-1, keepdims=True)
-    # Full in the lamp there is a little white in the colour too.
-    colour += (1 - colour) * 0.15 * np.clip(lit * 5 - 4, 0, 1)
-    dark = np.array([0.10, 0.075, 0.155]) * (0.75 + 0.5 * colour)
-    shot = dark + (1 - dark) * lit * colour
-    shot *= (bright[which] * (1 - 0.18 * np.clip(1 - crack / (0.03 * em), 0, 1)))[..., None]
-    return np.clip(shot, 0, 1).astype(np.float32)
+    lit = smooth(light[row, col] + (tilt + 0.5 * lone)[which] + 0.19 * across + 0.08 * slope, 0.36, 0.8)
+    wave = (0.86 * y - 0.5 * x) / em / 9 + hue[which] + 0.8 * across + 0.06 * slope
+    colour = np.stack([0.5 + 0.5 * np.cos(2 * math.pi * (wave - k / 3)) for k in range(3)], axis=-1) ** 1.8
+    colour = 0.02 + 0.98 * colour / colour.max(axis=-1, keepdims=True)
+    colour += (1 - colour) * 0.6 * smooth(lit[..., 0], 0.8, 1)
+    dark = np.array([0.19, 0.16, 0.27]) * (tone[which] * (1 + 0.5 * slope))[..., None] * (0.8 + 0.4 * colour)
+    shot = np.clip(dark + (1 - dark) * lit * colour, 0, 1)
+    shot *= (bright[which] * (1 - 0.25 * np.clip(1 - crack / (0.03 * em), 0, 1)))[..., None]
+    return np.clip(0.5 * shot + 0.42 * shot * shot * lit, 0, 1).astype(np.float32)
 
 
 def foiled(rarity):

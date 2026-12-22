@@ -82,13 +82,13 @@
   background-image: url("./stock/linen.webp"), url("./stock/prism.webp");
 }
 
-/* Gold is never quite as dark at the foot as elsewhere, or the small print would be lost. */
+/* At the foot gold is satin, and never as dark as elsewhere: the small print would be lost there. */
 .rarity-legendary .card-frame::before {
   background:
     url("./stock/linen.webp") 0 0 / 6.7em,
-    linear-gradient(#37332a 0 0) 50% 15.02em / 10.3em 0.82em no-repeat,
+    linear-gradient(90deg, #0000, #42361a 9% 91%, #0000) 50% 15.02em / 10.3em 0.82em no-repeat,
     url("./stock/glare.webp") var(--shine) / 165% 165%;
-  background-blend-mode: soft-light, lighten, normal;
+  background-blend-mode: soft-light, screen, normal;
   mask-image: url("./stock/gilt.webp");
 }
 
