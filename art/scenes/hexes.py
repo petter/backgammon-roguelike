@@ -10,7 +10,7 @@ from nodes import glow, material
 from pieces import chain, checker, coin, die
 from scenes.dice import arrow
 from shapes import ball, bezier, box, grid, group, lathe, modify, slab, tube
-from studio import camera, lamp, room, sky, spark
+from studio import camera, glint, lamp, room, sky, spark
 
 VIOLET = (0.55, 0.16, 1.0)
 
@@ -101,11 +101,11 @@ def cuff(mat, loc, rot, scale=1.0):
 
 def shackles():
     """Gold shackles, their chain wound tight about a die."""
-    sky((0.1, 0.008, 0.012), (0.012, 0.002, 0.004), 0.9, ambient=(0.035, 0.012, 0.014))
+    sky((0.1, 0.008, 0.012), (0.012, 0.002, 0.004), 0.9, ambient=(0.08, 0.055, 0.018))
     velvet = M.cloth((0.075, 0.003, 0.008), 0.6)
     grid(26, 22, 220, 180, lambda x, y: 0.09 * math.sin(x * 1.1 + 1.6 * math.sin(y * 0.7)) + 0.05 * math.sin(y * 2.3 + x * 0.9) - 0.12 * math.exp(-(x * x + y * y)), velvet)
     die(6, 5, 4, loc=(0, 0, 0.55), rot=(0, 0, -42), scale=1.02)
-    metal = M.gold((1.0, 0.68, 0.25), 0.18, 0.45)
+    metal = M.gold((1.0, 0.86, 0.20), 0.12, 0.12)
     rng = random.Random(5)
     wind = []
     for i in range(37):
@@ -121,11 +121,12 @@ def shackles():
         coin(metal, (x, y, 0.08 + 0.07 * (i % 3)), (tip, tip * 0.6, i * 40), 0.32)
     eye = (0, -8.4, 2.6)
     lamp((-3.4, -3.0, 4.6), (0, 0, 0.6), 1.2, 520, (1, 0.86, 0.66))
-    lamp((3.4, 3.2, 3.0), (0, 0, 0.6), 1.4, 300, (1, 0.5, 0.3))
+    lamp((3.4, 3.2, 3.0), (0, 0, 0.6), 1.4, 300, (1, 0.7, 0.36))
     lamp((0, -6, 3.4), (0, 0, 0.5), (4.0, 0.7), 110, (1, 0.86, 0.62))
-    room(34, (1, 0.82, 0.55))
+    room(40, (1, 0.92, 0.66))
     camera(eye, (0, 0, 0.6), lens=68, fstop=2.2, focus=(0, -0.7, 0.7))
-    return {"bloom": 0.24, "threshold": 0.74}
+    shine = [(0.516, 0.275, 0.10), (0.872, 0.505, 0.075), (0.36, 0.70, 0.06)]
+    return {"after": lambda a: glint(a, shine), "bloom": 0.24, "threshold": 0.74}
 
 
 def bolt(start, end, rng, jag=0.16, depth=5):

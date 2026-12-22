@@ -181,6 +181,25 @@ def grid(width, depth, nx, ny, height, mat, loc=(0, 0, 0), rot=(0, 0, 0)):
     return place(obj, loc, rot)
 
 
+def merged(obj):
+    """One mesh of a thing and all its parts, for making many of it cheaply. The thing is gone."""
+    parts = [obj, *obj.children_recursive]
+    graph = bpy.context.evaluated_depsgraph_get()
+    graph.update()
+    form = bmesh.new()
+    for part in parts:
+        copy = bpy.data.meshes.new_from_object(part.evaluated_get(graph))
+        copy.transform(part.matrix_world)
+        form.from_mesh(copy)
+    data = bpy.data.meshes.new("merged")
+    form.to_mesh(data)
+    form.free()
+    data.materials.append(obj.data.materials[0])
+    for part in parts:
+        bpy.data.objects.remove(part)
+    return data
+
+
 def fuse(parts, mat, voxel=0.03, rounds=8):
     """Melts overlapping lumps into one skin, as clay would be."""
     first, *rest = parts
@@ -269,6 +288,6 @@ def rounded(width, height, radius, steps=8):
     return out
 
 
-def look(direction, up="Z"):
-    """The rotation that turns something built along +Z to point along `direction`."""
-    return Vector(direction).to_track_quat("Z", "Y").to_euler()
+def look(direction):
+    """The rotation, in degrees, that turns something built along +Z to point along `direction`."""
+    return [math.degrees(a) for a in Vector(direction).to_track_quat("Z", "Y").to_euler()]

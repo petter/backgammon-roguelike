@@ -204,3 +204,46 @@ def bokeh(count, seed, spread, middle, colors, size=0.05, strength=14):
     for rng, at in scatter(count, seed, spread, middle):
         lit = ball(size * rng.uniform(0.6, 1.4), rng.choice(mats), at, detail=2)
         lit.visible_glossy = False
+
+
+def sunburst(loc, radius, color, strength=3.0, count=17, seed=1):
+    """
+    Light breaking out from behind a thing in long rays: a sheet of bright air facing the
+    camera. It hides what is behind it rather than adding to it, or gold over blue goes grey.
+    """
+    import numpy as np
+    from nodes import Tree
+    from studio import plate
+
+    n = 768
+    y, x = np.mgrid[0:n, 0:n] / (n / 2) - 1
+    turn, far = np.arctan2(y, x), np.hypot(x, y)
+    rng = np.random.default_rng(seed)
+    beams = np.zeros_like(far)
+    for i in range(count):
+        at, wide = 2 * math.pi * (i + rng.uniform(-0.3, 0.3)) / count, rng.uniform(0.03, 0.09)
+        off = np.angle(np.exp(1j * (turn - at)))
+        beams += rng.uniform(0.35, 1.0) * np.exp(-((off / wide) ** 2))
+    light = 0.9 * np.exp(-((far / 0.25) ** 2)) + beams * np.exp(-far * 3.1) * 0.8
+    light = np.clip(light * np.clip((1 - far) / 0.3, 0, 1), 0, 1)
+    # Whitest at the heart, deepening outward.
+    tint = np.array(color, dtype=np.float32) ** (1.5 - 1.05 * light[..., None])
+    mat = bpy.data.materials.new("sunburst")
+    mat.use_nodes = True
+    tree = Tree(mat.node_tree)
+    out = next(k for k in mat.node_tree.nodes if k.type == "OUTPUT_MATERIAL")
+    uv = tree.node("ShaderNodeTexCoord").outputs["UV"]
+
+    def sheet(name, a):
+        return tree.node("ShaderNodeTexImage", {"Vector": uv}, image=plate(name, a.astype(np.float32), True)).outputs[0]
+
+    shine = tree.node("ShaderNodeEmission", {"Color": sheet("rays", light[..., None] * tint), "Strength": strength}).outputs[0]
+    clear = tree.node("ShaderNodeBsdfTransparent", {"Color": sheet("gaps", np.clip(1 - light * 2.2, 0, 1))}).outputs[0]
+    mat.node_tree.links.new(tree.node("ShaderNodeAddShader", {0: shine, 1: clear}).outputs[0], out.inputs[0])
+    obj = mesh("sunburst", [(-radius, 0, -radius), (radius, 0, -radius), (radius, 0, radius), (-radius, 0, radius)], [(0, 1, 2, 3)], mat)
+    layer = obj.data.uv_layers.new(name="UVMap")
+    for loop, uv in zip(obj.data.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+        layer.data[loop.index].uv = uv
+    obj.visible_glossy = obj.visible_diffuse = obj.visible_shadow = False
+    obj.location = loc
+    return obj
