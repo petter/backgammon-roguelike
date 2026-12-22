@@ -51,8 +51,8 @@
     0 0 0.6px #0006, 0 0 0 calc(var(--rim) - 0.35px) var(--ring),
     0 0 0 var(--rim) color-mix(in srgb, var(--ring), #000 38%);
   --on-table:
-    0.5px 0.5px 0.7px var(--rim) #000c, 1.4px 1.2px 1.8px var(--rim) #0009,
-    2.6px 2.4px 4px var(--rim) #0006;
+    0.4px 0.4px 0.7px var(--rim) #000c, 1.1px 1px 1.6px var(--rim) #0009,
+    1.6px 1.5px 3px var(--rim) #0004;
   --linen: 0;
   --room: #a59e92;
   position: relative;
@@ -110,7 +110,7 @@
 }
 
 .table-hex {
-  --ring: #654e88;
+  --ring: #5b477a;
 }
 
 .table-ward {
@@ -160,7 +160,7 @@
 
 @keyframes table-breathe {
   50% {
-    --ring: #8d7dab;
+    --ring: #7f7099;
   }
 }
 
