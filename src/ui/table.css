@@ -48,11 +48,11 @@
    */
   --rim: calc(var(--table-w, 52px) * 0.03);
   --sleeve:
-    0 0 0.6px #0006, 0 0 0 calc(var(--rim) - 0.35px) var(--ring),
-    0 0 0 var(--rim) color-mix(in srgb, var(--ring), #000 38%);
+    0 0 0.6px #0006, -0.3px -0.3px 0 calc(var(--rim) - 0.4px) var(--ring),
+    0.1px 0.1px 0 calc(var(--rim) - 0.1px) color-mix(in srgb, var(--ring), #000 45%);
   --on-table:
-    0.4px 0.4px 0.7px var(--rim) #000c, 1.1px 1px 1.6px var(--rim) #0009,
-    1.6px 1.5px 3px var(--rim) #0004;
+    0.5px 0.2px 0.7px var(--rim) #000c, 1.5px 0.5px 1.6px var(--rim) #0009,
+    2.4px 0.6px 3px var(--rim) #0004;
   --linen: 0;
   --room: #a59e92;
   position: relative;
@@ -102,10 +102,12 @@
   box-shadow: var(--sleeve), var(--on-table);
 }
 
+/* In its sleeve like any other: with a shadow of its own as well, it would look like a stack. */
 .table-back .card-back {
   --coat: 0.16;
   display: block;
   margin: 0;
+  box-shadow: none;
   font-size: var(--table-w, 52px);
 }
 
@@ -211,6 +213,7 @@
   display: flex;
   flex: none;
   rotate: -0.8deg;
+  transform: var(--leaning);
 }
 
 .table-zoom-card .card {
@@ -222,7 +225,9 @@
   font-size: 196px;
 }
 
+/* Above the card's shadow, which would dim its words. */
 .table-zoom-caption {
+  position: relative;
   flex: 0 1 300px;
   padding: 14px 18px;
   border: 1px solid color-mix(in srgb, var(--ink) 55%, transparent);
@@ -298,7 +303,7 @@
   .table-card.card:hover:not(:disabled) {
     box-shadow:
       var(--sleeve),
-      2px 2.5px 3px #000a,
-      5px 6px 9px #0008;
+      3px 1px 3px #000a,
+      8px 1px 9px #0008;
   }
 }

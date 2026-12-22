@@ -1,4 +1,6 @@
 :root {
+  /* The mottled cloth on the table, as thin shade over whatever colour lies beneath. */
+  --cloth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035' numOctaves='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.26 -0.085'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)'/%3E%3C/svg%3E");
   /* Fine paper grain, multiplied over whatever colour lies beneath. */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2  0 0 0 0 0.15  0 0 0 0 0.1  0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
 }
@@ -46,22 +48,54 @@ body:has(#lobby:not([hidden])) #stage {
 }
 
 /*
- * The table does not end at the strips: it runs on out of the lamplight, under the hand. A pixel
- * over the edge, or a line of table shows through where the edge falls between two dots.
+ * The table does not end at the strips: it runs on under the names and the hand, darker the
+ * further it is from the lamp. Drawn here so the scene need not be any larger than the board.
+ * The cloth and the falloff are those of stage.ts, and `--unit` is one unit of its world. The
+ * table leans away from us, so what is beyond the board looks smaller and what is on this side
+ * larger; the numbers are fitted to that.
  */
+#stage {
+  container-type: size;
+}
+
 #stage::before,
 #stage::after {
+  --unit: min(100cqh / 14.4, 100cqw / 16.8);
+  --seam: 40px;
   content: "";
   position: absolute;
-  inset: -1px 0 auto;
-  height: min(56px, 8%);
-  background: linear-gradient(#14110f, #14110f00);
+  right: 0;
+  left: 0;
+  height: 100vh;
+  background: var(--dusk), var(--cloth), #302018;
   pointer-events: none;
 }
 
+#stage::before {
+  --dusk: radial-gradient(
+    ellipse calc(26.5 * var(--unit)) calc(21.5 * var(--unit)) at 50%
+      calc(100% - var(--seam) + 44cqh),
+    #0000 8%,
+    #000000e6
+  );
+  bottom: calc(100% - var(--seam));
+  mask: linear-gradient(#000 calc(100% - var(--seam)), #0000);
+}
+
 #stage::after {
-  inset: auto 0 -1px;
-  background: linear-gradient(#14110f00, #14110f);
+  --dusk: radial-gradient(
+    ellipse calc(32.5 * var(--unit)) calc(35.5 * var(--unit)) at 50% calc(var(--seam) - 58cqh),
+    #0000 8%,
+    #000000e6
+  );
+  top: calc(100% - var(--seam));
+  mask: linear-gradient(#0000, #000 var(--seam));
+}
+
+/* Behind the start screen there are no strips to cover. */
+body:has(#lobby:not([hidden])) #stage::before,
+body:has(#lobby:not([hidden])) #stage::after {
+  display: none;
 }
 
 #hud {
@@ -276,25 +310,9 @@ kbd {
 
 /* As tall as the small cards look, not as their unscaled boxes, so it packs tightly. */
 #hand {
-  position: relative;
   align-items: flex-end;
   height: 140px;
   padding: 0 10px 16px 0;
-}
-
-/*
- * The table beneath the hand, in what light reaches it, with the shadow of the cards on it.
- * Over nothing at all, lit paper looks like a lit screen.
- */
-#hand:not(:empty)::before {
-  content: "";
-  position: absolute;
-  inset: -62% -16% -36% -34%;
-  z-index: -1;
-  background:
-    radial-gradient(closest-side at 57% 60%, #000000b3 45%, #0000),
-    radial-gradient(closest-side at 46% 46%, #4d3826 20%, #4d382600);
-  pointer-events: none;
 }
 
 #offer-cards {
@@ -323,9 +341,9 @@ kbd {
   margin-left: calc(var(--step) - var(--back));
   /* The lamp is to the left, so a card darkens the one it lies on only along the crease. */
   box-shadow:
-    0.003em 0.005em 0.006em #000000d1,
+    0.005em 0.002em 0.006em #000000d1,
     -0.004em 0.002em 0.012em #000000b3,
-    0.02em 0.04em 0.06em #00000080;
+    0.045em 0.012em 0.06em #00000080;
   font-size: var(--back);
   transform: translateY(calc(var(--drop, 0px) * -0.3)) rotate(calc(var(--tilt, 0deg) * -0.9));
   transform-origin: top center;
@@ -345,10 +363,11 @@ kbd {
    * darkens the one under it only along the crease between them, and throws its shadow away.
    */
   --lying:
-    0.03em 0.05em 0 #ab9f87, 0 0 0.05em 0.015em #000000b3, -0.04em 0.02em 0.1em #00000080,
-    0.12em 0.2em 0.4em #00000080;
-  /* Held up to be read, never quite square to the window. Any perspective would blur its words. */
-  --held-up: translate(var(--shift, 0px), -8px) rotate(calc(var(--tilt, 0deg) * 0.13 - 0.7deg));
+    0.04em 0.04em 0 #ab9f87, 0 0 0.05em 0.015em #000000b3, -0.04em 0.02em 0.1em #00000080,
+    0.5em 0.12em 0.4em #00000080, 1.8em 0.3em 1.6em #00000080;
+  /* Held up to be read, never quite square to the window. */
+  --held-up: translate(var(--shift, 0px), -8px) var(--leaning)
+    rotate(calc(var(--tilt, 0deg) * 0.13 - 0.7deg));
   /* Out of the lamp's pool, which is on the board. A card held up comes nearer the light. */
   --room: #c9c0b1;
   margin-left: -80px;
@@ -653,13 +672,13 @@ kbd {
 /* Lifted off the table, and over the card beside it. */
 #offer-cards .card:focus-visible {
   z-index: 1;
-  transform: translateY(-0.5em) rotate(-1deg) scale(1.03);
+  transform: translateY(-0.5em) var(--leaning) rotate(-1deg) scale(1.03);
 }
 
 @media (hover: hover) {
   #offer-cards .card:hover {
     z-index: 1;
-    transform: translateY(-0.5em) rotate(-1deg) scale(1.03);
+    transform: translateY(-0.5em) var(--leaning) rotate(-1deg) scale(1.03);
   }
 }
 
