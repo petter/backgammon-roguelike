@@ -52,7 +52,7 @@
     0 0 0 var(--rim) color-mix(in srgb, var(--ring), #000 38%);
   --on-table: 0.4px 0.3px 0.6px var(--rim) #000b, 1.1px 0.7px 1.6px var(--rim) #0006;
   --linen: 0;
-  --room: #b8b2a7;
+  --room: #a59e92;
   position: relative;
   flex: none;
   margin: 0;

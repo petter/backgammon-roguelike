@@ -90,6 +90,10 @@
 #offer.cut #offer-cards {
   gap: 12px;
 }
+/* Down there they get less of the lamp than the board would. */
+#offer-cards .card {
+  --room: #eae4d9;
+}
 /* Dealt by hand, so never quite square to the table. */
 #offer-cards .card:nth-child(3n + 1) {
   rotate: -0.8deg;

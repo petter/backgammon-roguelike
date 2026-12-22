@@ -30,10 +30,10 @@
    * first of each is the thickness of the card.
    */
   --lying:
-    0.03em 0.05em 0 #ab9f87, 0 0 0.03em 0.02em #000000a8, 0.07em 0.12em 0.08em #000000b8,
-    0.14em 0.24em 0.26em #00000066;
+    0.012em 0.024em 0 #a2967e, 0 0 0.03em 0.01em #00000094, 0.05em 0.09em 0.07em #000000b8,
+    0.13em 0.22em 0.26em #00000066;
   --lifted:
-    0.03em 0.05em 0 #ab9f87, 0.16em 0.26em 0.3em #0000008c, 0.5em 0.85em 0.9em #00000080,
+    0.012em 0.024em 0 #a2967e, 0.16em 0.26em 0.3em #0000008c, 0.5em 0.85em 0.9em #00000080,
     1.1em 1.9em 2.2em #00000080;
   position: relative;
   /* Varnish and linen are blended with the card alone, not with what it lies on. */
@@ -76,12 +76,13 @@
 
 /* Held up in the room, a card gets less of the lamp than the board does, and warmer. */
 .card:is(.reveal-face, .table-zoom-card > *) {
-  --room: #ebe6dc;
+  --room: #e0dace;
 }
 
 /*
- * That light, laid over the whole card. Not a `filter`: a card that is filtered and then seen
- * in perspective is drawn at too few dots, and its letters blur.
+ * That light, laid over the whole card, and less of it the further from the lamp. Not a
+ * `filter`: a card that is filtered and then seen in perspective is drawn at too few dots, and
+ * its letters blur.
  */
 .card::before,
 .table-back::before {
@@ -90,7 +91,11 @@
   inset: 0;
   z-index: 1;
   border-radius: inherit;
-  background: var(--room);
+  background: linear-gradient(
+    148deg,
+    var(--room) 12%,
+    color-mix(in srgb, var(--room), #1a1108 17%)
+  );
   mix-blend-mode: multiply;
   pointer-events: none;
 }
@@ -275,7 +280,7 @@
 .card-kind {
   display: flex;
   align-items: center;
-  gap: 0.24em;
+  gap: 0.31em;
   font-size: 0.77em;
   font-variant-caps: small-caps;
   font-weight: 700;
@@ -290,7 +295,15 @@
   width: 1.3em;
   height: 1.3em;
   border-radius: 50%;
-  background: var(--kind-ink, #ddd0b4);
+  /* A little seal, printed like the gem at the other end: rounded by its shading, and ringed. */
+  background: radial-gradient(
+    circle at 36% 30%,
+    color-mix(in srgb, var(--kind-ink, #ddd0b4), #fff 14%),
+    var(--kind-ink, #ddd0b4) 45%,
+    color-mix(in srgb, var(--kind-ink, #ddd0b4), #2a2118 26%)
+  );
+  outline: 0.045em solid color-mix(in srgb, var(--kind-ink, #ddd0b4), transparent 45%);
+  outline-offset: 0.06em;
   color: #2a2118;
 }
 
@@ -369,6 +382,17 @@
   text-transform: uppercase;
 }
 
+/* White ink over coloured foil gets a dark line round it, or it is lost wherever the foil flashes. */
+:is(.rarity-rare, .rarity-epic) .card-foot {
+  color: #fff7e2;
+  text-shadow:
+    0.05em 0 var(--deep),
+    -0.05em 0 var(--deep),
+    0 0.05em var(--deep),
+    0 -0.05em var(--deep),
+    0 0 0.24em var(--deep);
+}
+
 /* On gold, small print has to be dark. */
 .rarity-legendary .card-foot {
   color: #2a1804;
@@ -394,37 +418,38 @@
 }
 
 /*
- * No two cards lie quite alike under the lamps. Seven ways, so neighbours always differ: a
- * corner, down one side, across the picture, at the foot. The first, which a card shown by
- * itself has too, keeps the reflections off its words.
+ * No two cards lie quite alike under the lamp, though it is the same lamp for all of them: its
+ * reflection wanders a little from card to card, and is stronger on some. Seven ways, so
+ * neighbours always differ. The first, which a card shown by itself has too, keeps it off the
+ * words.
  */
 :is(.card, .card-back):nth-child(7n + 2) {
-  --shine: 50% 0%;
-  --coat: 0.28;
+  --shine: 64% 94%;
+  --coat: 0.26;
 }
 
 :is(.card, .card-back):nth-child(7n + 3) {
-  --shine: 100% 100%;
+  --shine: 48% 90%;
   --coat: 0.34;
 }
 
 :is(.card, .card-back):nth-child(7n + 4) {
-  --shine: 30% 88%;
-  --coat: 0.34;
-}
-
-:is(.card, .card-back):nth-child(7n + 5) {
-  --shine: 72% 78%;
+  --shine: 60% 100%;
   --coat: 0.24;
 }
 
+:is(.card, .card-back):nth-child(7n + 5) {
+  --shine: 44% 96%;
+}
+
 :is(.card, .card-back):nth-child(7n + 6) {
-  --shine: 4% 4%;
-  --coat: 0.16;
+  --shine: 68% 100%;
+  --coat: 0.36;
 }
 
 :is(.card, .card-back):nth-child(7n) {
-  --shine: 84% 14%;
+  --shine: 52% 88%;
+  --coat: 0.26;
 }
 
 .card:is(.card-raised, :focus-visible) {
@@ -467,7 +492,7 @@
   border-radius: 0.05em;
   background: #e3d9c3 url("./stock/back.webp") 0 0 / 100% 100%;
   box-shadow:
-    0.0015em 0.003em 0 #a89c85,
+    0.001em 0.002em 0 #a2967e,
     0.003em 0.005em 0.006em #000000d1,
     0.009em 0.014em 0.017em #00000085,
     0.017em 0.028em 0.052em #00000040;
