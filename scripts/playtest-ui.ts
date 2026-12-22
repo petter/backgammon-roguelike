@@ -34,6 +34,37 @@ async function finishMoves(page: Page, state: GameState) {
   await page.waitForSelector("#end:enabled");
 }
 
+/** Raised to be read, a card in hand is nearer than those on the table, and covers any it reaches. */
+async function raiseOverTable(page: Page) {
+  // Let it settle in the hand.
+  await sleep(300);
+  await page.tap("#hand .card");
+  await page.waitForSelector("#hand .card-raised");
+  await sleep(300);
+  const laid = page.locator(".table-card");
+  const over = await page.locator("#hand .card-raised").boundingBox();
+  const under = await laid.boundingBox();
+  assert.ok(over && under);
+  const spot = { x: over.x + over.width / 2, y: over.y + over.height / 2 };
+  // These two are far apart. With a full hand they are not, so one is brought to the other.
+  await laid.evaluate(
+    (card, [x, y]) => {
+      card.style.translate = `${x}px ${y}px`;
+    },
+    [spot.x - under.x - under.width / 2, spot.y - under.y - under.height / 2] as const,
+  );
+  const layers = await page.evaluate(
+    ({ x, y }) => document.elementsFromPoint(x, y).map((e) => e.closest("#hand, #table")?.id),
+    spot,
+  );
+  assert.ok(layers.includes("table"));
+  assert.equal(layers[0], "hand", "A card on the table lies over the raised one");
+  await laid.evaluate((card) => card.style.removeProperty("translate"));
+  // Put back, as by a tap anywhere else.
+  await page.locator("#turn").dispatchEvent("pointerdown");
+  await page.waitForSelector("#hand .card-raised", { state: "detached" });
+}
+
 async function run(page: Page, seed: number, card: CardId) {
   const { name } = CARDS[card];
   await page.goto(`${url}/?seed=${seed}`);
@@ -69,6 +100,7 @@ async function run(page: Page, seed: number, card: CardId) {
     assert.equal(await page.locator('.table-trap[aria-label="A trap, face down"]').count(), 1);
     await page.tap("#offer-cards .card");
     await diceDown(page);
+    await raiseOverTable(page);
     // Seed 3 rolls double threes. Move onto an empty point, cover, then retry.
     for (const left of [3, 2, 1]) {
       await press(page, 0);

@@ -98,9 +98,11 @@ body:has(#lobby:not([hidden])) #stage::after {
   display: none;
 }
 
+/* Over the cards on the table: one raised from the hand to be read is nearer, and may reach them. */
 #hud {
   position: fixed;
   inset: 0;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -787,6 +789,7 @@ kbd {
 .overlay {
   position: fixed;
   inset: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
