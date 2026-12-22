@@ -161,6 +161,7 @@
 /* A card being played is out to the left, level with the lamp: the side by the board is the lit one. */
 :is(.card, .card-back):is(.reveal-face, .reveal-back) {
   --room: #d6cab1;
+  --underside: color-mix(in srgb, var(--room) 36%, #1f1304);
   --from: -106deg;
   --fade: 32%;
   --held-by-edge: linear-gradient(-99deg, #f1ede7, #fff 25%, #faf8f5 48%, #e6e0d8);

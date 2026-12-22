@@ -347,7 +347,8 @@ kbd {
   margin-left: calc(var(--step) - var(--back));
   /* The lamp is to the left, so a card darkens the one it lies on only along the crease. */
   box-shadow:
-    0.005em 0.002em 0.006em #000000d1,
+    0.0025em 0.002em 0 var(--edge),
+    0.006em 0.003em 0.006em #000000d1,
     -0.006em 0.002em 0.02em #000000b3,
     -0.03em 0.006em 0.08em #000000a6,
     0.045em 0.012em 0.06em #00000080;
@@ -443,8 +444,8 @@ kbd {
     --from: 174deg;
     --fade: 25%;
     --lifted:
-      0.036em 0.06em 0 var(--edge), 0.45em 2.3em 1.5em -0.35em #0000008f,
-      1em 4.9em 3.6em -0.2em #0000004d;
+      0.036em 0.06em 0 var(--edge), 0.45em 2.3em 1.5em -0.35em #0000006b,
+      1em 4.9em 3.6em -0.2em #0000003a;
   }
 }
 

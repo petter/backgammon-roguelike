@@ -44,7 +44,7 @@
   --rim: calc(var(--table-w, 52px) * 0.027);
   --film: color-mix(in srgb, var(--ring), #1a0f06 var(--dim, 30%));
   /* Card and sleeve together are as thick as a fingernail: dark all round, and a short shadow. */
-  --on-table: 0 0 0.9px 0.3px #000d, 1px 0.5px 1.4px #000b, 2.2px 0.9px 2.6px #0007;
+  --on-table: 0 0 0.8px 0.15px #000a, 1px 0.5px 1.3px #000a, 1.9px 0.8px 2.2px #0005;
   --lit: #ffe6bd4d;
   --linen: 0;
   --room: #a59e92;
@@ -142,7 +142,12 @@
 /* A face-up card at the size that sits on the table, set from table.ts: 52px wide, 40px on a phone. */
 .table-card.card {
   font-size: calc(var(--table-w, 52px) / 11.54);
-  box-shadow: none;
+}
+
+/* Between it and the sheet it lies on is a gap no light gets into. */
+.table-card.card,
+.table-side .table-back > .card-back {
+  box-shadow: 0 0 0.8px 0.3px #000000a6;
 }
 
 /* Set at the size it has in hand and shrunk whole: letters this small would slip off their lines. */
