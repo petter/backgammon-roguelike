@@ -5,10 +5,9 @@ import random
 
 import materials as M
 from mathutils import Vector
-from nature import haze, rock
+from nature import breeze, haze, rock
 from nodes import glow, material
-from pieces import chain, checker, coin, die
-from scenes.dice import arrow
+from pieces import CHECKER_R, chain, checker, coin, die, rope
 from shapes import ball, bezier, box, grid, group, lathe, modify, slab, tube
 from studio import camera, glint, lamp, room, sky, spark
 
@@ -47,7 +46,7 @@ def lead_weight():
 
 
 def backstep():
-    """A checker hauled backwards through the sand, leaving a groove behind it."""
+    """A checker hauled backwards through the sand on a rope, leaving a groove behind it."""
     sky((0.34, 0.1, 0.2), (0.012, 0.01, 0.06), 0.9, ambient=(0.028, 0.02, 0.06), stars=0.9, low=-0.02, high=0.2)
     path = [Vector(p) for p in bezier([(2.9, 1.0, 0), (1.9, 1.7, 0), (0.9, -0.2, 0), (-0.8, -0.1, 0)], 40)]
 
@@ -71,16 +70,25 @@ def backstep():
     rng = random.Random(4)
     for i in range(40):
         rock(rng.uniform(0.01, 0.035), sand, i, (rng.uniform(-0.2, 0.6), rng.uniform(-0.7, 0.4), rng.uniform(0.1, 0.55)), detail=1)
-    light = glow("hex", (0.42, 0.08, 1.0), 3.4)
-    arrow([(1.75, 0.1, 0.62), (1.35, 0.1, 1.6), (0.1, 0.1, 1.72), (-0.42, 0.1, 1.12)], 0.17, light)
-    spark((0.6, -0.2, 1.3), 17, (0.4, 0.1, 1.0), 0.3)
+    hemp = material("hemp", lambda t: {"Base_Color": t.ramp(t.noise(22, detail=5), [(0.3, (0.5, 0.32, 0.14)), (0.75, (0.92, 0.72, 0.42))]),
+                                       "Normal": t.bump(t.noise(60, detail=4), 0.6, 0.02)}, Roughness=0.9)
+    # Round the checker's rim, which leans as it does, and off to the left where someone pulls.
+    lean, reach = math.radians(20), CHECKER_R * 0.84 + 0.035
+    hold = [Vector((-0.92, -0.12, 0.2)) + Vector((math.cos(a) * math.cos(lean), math.sin(a), -math.cos(a) * math.sin(lean))) * reach
+            for a in (2 * math.pi * i / 90 for i in range(91))]
+    rope(hold, hemp, 0.062)
+    knot = hold[45] + Vector((-0.03, 0, 0))
+    rope([knot + Vector((0.04, 0.1 * math.cos(a), 0.1 * math.sin(a))) for a in (2 * math.pi * i / 24 for i in range(25))], hemp, 0.062)
+    rope(bezier([knot, knot + Vector((-0.8, -0.16, 0.2)), knot + Vector((-1.7, -0.36, 0.52)), knot + Vector((-3.4, -0.8, 1.2))], 60), hemp, 0.066)
+    breeze([(2.7, 0.9, 0.34), (1.7, 1.0, 0.5), (0.8, -0.1, 0.46), (-0.5, -0.5, 0.62)], 0.62, (0.62, 0.3, 1.0), 1.7, 0.95, seed=5)
+    spark((0.5, -0.2, 0.9), 14, (0.4, 0.1, 1.0), 0.3)
     moon = glow("moon", (1.0, 0.86, 0.72), 4)
     ball(0.5, moon, (3.4, 13, 2.75), detail=5)
     # Low light from behind rakes the ripples and the groove.
     lamp((-4.6, 2.2, 1.75), (0.2, 0, 0.0), 0.6, 520, (1, 0.66, 0.36))
     lamp((-2.2, -4.6, 3.4), (-0.6, 0, 0.2), 1.2, 105, (1, 0.82, 0.68))
     lamp((3.8, 3.4, 1.8), (0, 0, 0.2), 1.2, 90, (0.6, 0.35, 1.0))
-    camera((0, -8.6, 3.0), (0.22, 0, 0.62), lens=74, fstop=3.2, focus=(-0.9, -0.7, 0.4))
+    camera((0, -8.6, 3.0), (-0.42, 0, 0.55), lens=72, fstop=3.2, focus=(-0.9, -0.7, 0.4))
     return {"bloom": 0.36, "threshold": 0.7}
 
 

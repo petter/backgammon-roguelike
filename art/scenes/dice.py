@@ -12,28 +12,6 @@ from shapes import ball, bezier, box, cut, grid, group, lathe, mesh, place, slab
 from studio import camera, glint, lamp, mirrored, plain, reserve, room, sky, spark
 
 
-def arrow(points, width, mat, head=2.4, thick=0.05):
-    """A flat arrow bent along a path in the XZ plane, thin at its tail."""
-    path = bezier(points, 20)
-    n = len(path)
-    left, right = [], []
-    for i, (x, _, z) in enumerate(path):
-        a, b = path[max(0, i - 1)], path[min(n - 1, i + 1)]
-        dx, dz = b[0] - a[0], b[2] - a[2]
-        size = math.hypot(dx, dz)
-        nx, nz = -dz / size, dx / size
-        half = width / 2 * (0.25 + 0.75 * (i / n) ** 0.7)
-        left.append((x + nx * half, z + nz * half))
-        right.append((x - nx * half, z - nz * half))
-    (x, _, z), (px, _, pz) = path[-1], path[-3]
-    size = math.hypot(x - px, z - pz)
-    dx, dz = (x - px) / size, (z - pz) / size
-    w = width * head / 2
-    tip = [(x - dz * w, z + dx * w), (x + dx * w * 1.7, z + dz * w * 1.7), (x + dz * w, z - dx * w)]
-    outline = [*left, *tip, *reversed(right)]
-    return slab(outline, thick, mat, bevel=0.012, rot=(90, 0, 0), loc=(0, points[0][1], 0))
-
-
 def loaded():
     """A die of solid gold bursting out of a pool of the molten metal, with a crown of it thrown up round."""
     plain("Khronos PBR Neutral")
@@ -103,17 +81,19 @@ def reroll():
 
 
 def flip_bones():
-    """One die turned over into the other: the one becomes a six."""
-    sky((0.05, 0.1, 0.24), (0.008, 0.014, 0.05), 1.0, ambient=(0.05, 0.07, 0.13), stars=0.9, low=0.0, high=0.3)
+    """A die tossed over, seen before, in the air and after: the one it showed becomes a six."""
+    sky((0.012, 0.03, 0.03), (0.006, 0.012, 0.014), 1.0, ambient=(0.05, 0.07, 0.11), low=0.0, high=0.3)
     grid(40, 40, 8, 8, lambda x, y: 0, M.felt((0.016, 0.085, 0.06)))
     die(1, 2, 3, loc=(-1.06, 0, 0.5), rot=(0, 0, -36))
     die(6, 5, 3, M.ivory(seed=5), loc=(1.06, 0, 0.5), rot=(0, 0, -52))
-    light = glow("light", (1.0, 0.66, 0.22), 5.5)
-    arrow([(-0.95, 0, 1.28), (-0.62, 0, 1.92), (0.5, 0, 1.98), (0.86, 0, 1.45)], 0.13, light)
-    spark((0, -0.1, 1.5), 22, (1, 0.62, 0.25), 0.25)
+    die(1, 2, 3, M.ivory(seed=9), loc=(0.0, 0.35, 1.6), rot=(34, 128, -30), scale=0.8)
+    # The path it takes, drawn in the air behind it and thinning out ahead.
+    over = [(-1.45, 0.7, 0.75), (-1.3, 0.7, 2.5), (1.0, 0.7, 2.6), (1.4, 0.7, 1.0)]
+    breeze(over, 0.8, (1.0, 0.78, 0.46), 1.5, 0.95, seed=4)
+    breeze([(-1.2, -0.3, 0.95), (-0.95, -0.3, 1.75), (-0.5, -0.3, 1.95), (0.0, -0.3, 1.9)], 0.34, (1.0, 0.84, 0.56), 1.6, 0.9, seed=9)
     lamp((-3.6, -3.2, 4.2), (0, 0, 0.5), 1.8, 260, (1, 0.9, 0.74))
     lamp((3.4, 3.0, 2.6), (0, 0, 0.5), 2.0, 230, (0.42, 0.6, 1.0))
-    camera((0, -7.6, 3.1), (0, 0, 0.8), lens=76, fstop=2.2, focus=(0, -0.55, 0.6))
+    camera((0, -7.6, 3.1), (0, 0, 0.98), lens=62, fstop=2.2, focus=(0, -0.55, 0.6))
     return {"bloom": 0.4, "threshold": 0.7}
 
 

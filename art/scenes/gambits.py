@@ -229,7 +229,7 @@ def the_cut():
         picture = t.node("ShaderNodeTexImage", {"Vector": t.node("ShaderNodeTexCoord").outputs["UV"]}, image=back)
         return {"Base_Color": picture.outputs[0], "Normal": t.bump(t.noise(60, detail=3), 0.05, 0.01)}
 
-    print_mat = material("back", face, Roughness=0.36, Coat_Weight=0.5, Coat_Roughness=0.16)
+    print_mat = material("back", face, Roughness=0.55, Coat_Weight=0.08, Coat_Roughness=0.3)
     core = material("core", Base_Color=(0.78, 0.72, 0.6), Roughness=0.8)
     wide, tall = 1.24, 1.752
 

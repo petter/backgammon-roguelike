@@ -131,6 +131,24 @@ def coin(mat, loc=(0, 0, 0), rot=(0, 0, 0), scale=1.0, face="crown", thick=0.13)
     return place(body, loc, rot, scale)
 
 
+def rope(path, mat, thick=0.05):
+    """Three strands laid round each other along a path of points. `thick` is half its width."""
+    from mathutils import Vector
+
+    points = [Vector(p) for p in path]
+    strands, along = [[], [], []], 0.0
+    for i, at in enumerate(points):
+        ahead = (points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]).normalized()
+        side = ahead.cross(Vector((0.3, 0.2, 1))).normalized()
+        up = side.cross(ahead)
+        if i:
+            along += (at - points[i - 1]).length
+        for k, strand in enumerate(strands):
+            a = along / (thick * 5) * 2 * math.pi + k * 2 * math.pi / 3
+            strand.append(at + (side * math.cos(a) + up * math.sin(a)) * thick * 0.5)
+    return [tube(strand, thick * 0.56, mat, sides=5) for strand in strands]
+
+
 def link_ring(mat, length=0.36, width=0.24, bar=0.05):
     """One chain link: a round bar bent into a stadium, lying in XZ with its length along Z."""
     r = width / 2 - bar / 2
