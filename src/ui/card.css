@@ -185,8 +185,9 @@
   );
 }
 
+/* Yellow enough that gold in shade stays gold: any redder and it turns to copper. */
 .rarity-legendary {
-  --deep: #361f05;
+  --deep: #46360f;
 }
 
 .rarity-legendary .card-frame::before {
@@ -342,7 +343,7 @@
 
 /* On gold, small print has to be dark. */
 .rarity-legendary .card-foot {
-  color: #3a2208;
+  color: #2a1804;
 }
 
 /*
