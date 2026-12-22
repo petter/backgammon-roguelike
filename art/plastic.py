@@ -24,6 +24,15 @@ def within(at, start, end, soft):
     return 1 / ((1 + np.exp(np.clip((start - at) / soft, -40, 40))) * (1 + np.exp(np.clip((at - end) / soft, -40, 40))))
 
 
+def glint(aside, left, wide):
+    """
+    The lamp in a clear sheet: sharp on the side it begins, going out on the other, and the thinner
+    the less there is `left` of it, down to a point. Clear plastic shows it there and nowhere else:
+    a veil of light over the whole sheet would make it look like fog.
+    """
+    return within(aside, 0, 99, wide * 0.05) * np.exp(-((np.maximum(aside, 0) / (wide * (0.15 + left))) ** 2)) * left ** 0.65
+
+
 def film(tall=564, wide=400, seed=29):
     """
     What the clear sheet of a sleeve mirrors, as the see-through part of a picture in the lamp's own
@@ -48,11 +57,9 @@ def film(tall=564, wide=400, seed=29):
     y, x = y + 1.9 * down, x + 1.9 * over
     c, s = math.cos(math.radians(24)), math.sin(math.radians(24))
     across, along = x * c + y * s, y * c - x * s
-    # The lamp, which ends before the words do begin; its glow; the wall under it; and a window.
-    light = 0.52 * within(across, 0.965, 1.135, 0.010) * within(along, -0.3, 0.43, 0.022)
-    light += 0.24 * within(across, 0.77, 1.27, 0.085) * within(along, -0.3, 0.52, 0.085)
-    light += 0.16 * within(across, 0.995, 1.145, 0.012) * within(along, 0.47, 1.62, 0.012)
-    light += 0.24 * within(across, 1.257, 1.303, 0.009) * within(along, -0.3, 1.32, 0.009)
+    # The lamp, which thins out before the words do begin, and a window.
+    light = 0.78 * glint(across - 0.975, np.clip((0.6 - along) / 0.6, 0, 1), 0.12) * within(along, -0.3, 99, 0.022)
+    light += 0.14 * within(across, 1.257, 1.303, 0.009) * within(along, -0.3, 1.1, 0.05)
     shine = shrink(0.38 * np.minimum(light, 1)[..., None], 2)
     # In steps too small to see, or it would not pack.
     shine = np.round(shine * 255 / 2) * 2 / 255
@@ -95,12 +102,11 @@ def sleeve(wide=640, seed=26):
     u, v = x - 22 * over, y - 22 * down
     c, s = math.cos(math.radians(24)), math.sin(math.radians(24))
     across, along = u * c + v * s, v * c - u * s
-    # The lamp, in one long sweep that runs off the sheet at both ends: brightest at the top, and
-    # dim before it gets to the words. A glow about it, and a window. Then what only the slopes
-    # see, off to the left and above.
-    fall = np.clip((along - 1) / 7, 0, 1)
-    light = within(across, 11.7, 13.4, 0.045) * (0.34 - 0.24 * fall * fall * (3 - 2 * fall))
-    light += 0.05 * within(across, 10.5, 14.6, 0.45) + 0.14 * within(across, 15.6, 16.05, 0.045)
+    # The lamp, which comes in from the side of the sheet and thins out to a point before it gets
+    # to the words, and the frame of the shade beside it. Then what only the slopes see, off to the
+    # left and above.
+    aside, left = across - 12.3 - 0.12 * slack(3, 1), np.clip((6.8 - along) / 6.5, 0, 1)
+    light = 0.55 * glint(aside, left, 0.7) + 0.14 * within(aside, -0.42, -0.3, 0.025) * left ** 1.5
     light += 0.55 * within(u, -4.6, -0.7, 0.07) * within(v, 1.0, 10.5, 0.3)
     light += 0.42 * within(v, -5.0, -0.7, 0.07) * within(u, 1.0, 9.0, 0.3)
     light *= 0.86 + 0.14 * slack(5, 3)
@@ -110,12 +116,12 @@ def sleeve(wide=640, seed=26):
 
     # Along the welds runs a groove with a ridge beside it. They and the cut edges glint here and there.
     ridges = np.maximum(0.30 * line(weld - 0.105, 0.012), 0.22 * line(weld - 0.012, 0.014)) * (0.55 + 0.45 * np.tanh(slack(3, 3)))
-    # And a little of the whole room, everywhere: under plastic, black is never quite black.
-    light = np.maximum(light + 0.04, ridges) * within(lip, 0, 99, 0.012)
+    # And hardly any of the rest of the room: under clear plastic, black is still all but black.
+    light = np.maximum(light + 0.012, ridges) * within(lip, 0, 99, 0.012)
     light = np.maximum(light, 0.5 * line(lip, 0.022) * (0.55 + 0.45 * np.tanh(1.5 * slack(0.5, 5))))
-    # The gap round the card is dark, darkest against it and on the side away from the lamp.
+    # Right against the card the gap round it is dark, most on the side away from the lamp.
     away = np.clip(0.8 * x / long + 0.6 * y / high - 0.2, 0, 1)
-    shade = (out > 0) * np.maximum(0.10 + 0.20 * away, 0.78 * np.exp(-out / (0.045 + 0.03 * away)))
+    shade = (out > 0) * np.maximum(0.03 + 0.09 * away, 0.85 * np.exp(-out / (0.022 + 0.016 * away)))
     shade = np.maximum(shade, 0.42 * line(weld - 0.075, 0.014) * (lip > 0))
     shade = np.maximum(shade, 0.5 * np.exp(lip / 0.05) * (lip < 0))
     # The light lies over the shade.

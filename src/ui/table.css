@@ -45,7 +45,7 @@
   --film: color-mix(in srgb, var(--ring), #1a0f06 var(--dim, 30%));
   /* Card and sleeve together are as thick as a fingernail: dark all round, and a short shadow. */
   --on-table: 0 0 0.8px 0.15px #000a, 1px 0.5px 1.3px #000a, 1.9px 0.8px 2.2px #0005;
-  --lit: #ffe6bd4d;
+  --lit: #ffe6bd26;
   --linen: 0;
   --room: #a59e92;
   position: relative;
@@ -197,7 +197,7 @@
 .table-side[data-near="false"] .table-card {
   --room: #8d867a;
   --dim: 42%;
-  --lit: #ffe6bd38;
+  --lit: #ffe6bd1c;
   --film-shine: 0.8;
 }
 

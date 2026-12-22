@@ -13,7 +13,7 @@ that model, light and shoot it. Nothing here ships. The results do, as WebP file
   light along the edge of the card, as uneven as a blade leaves it.
 - `src/ui/stock/film.webp` and `sleeve.webp`: the clear side of a sleeve, over the cards that lie
   on the table and over one looked at up close. Not photographed but worked out, from how a thin
-  sheet lies between its welds: what it mirrors and, up close, the shade in the gap round the card.
+  sheet lies between its welds: what it mirrors and, up close, the shade right against the card.
 - `src/ui/stock/gleam.webp`, `glare.webp` and `prism.webp`: what foil mirrors. `gleam` is for
   silver and `glare` for gold, each with a room of its own to show, and `prism` for holographic
   foil, which splits the lamp into colours. `foil.webp`, `holo.webp` and `gilt.webp` are maps of
