@@ -29,6 +29,13 @@
   pointer-events: none;
 }
 
+/* A card being played has the lamp on its other side: see `.card.reveal-face`. */
+.reveal-face > .card-frame::after {
+  box-shadow:
+    inset -0.02em 0.02em 0.015em #fffaf099,
+    inset 0.012em -0.015em 0.02em #4a3c2940;
+}
+
 .rarity-common .card-frame {
   background-image: url("./stock/common.webp");
 }
@@ -51,10 +58,10 @@
 
 /*
  * What the foil mirrors, laid over the stock where the stock is foil. The photographs show it
- * shining evenly; this darkens it, down to half the foil's own colour in shadow, and where the
- * lamp catches it makes it flash brighter than any paper. Middle grey changes nothing. Foil is
- * thinner than a thread, so every thread under it breaks the light up, though no more than the
- * paper beside it: the one is pressed as deep as the other.
+ * shining evenly. Polished, it shows a whole room: this darkens it where that is dark, and where a
+ * lamp hangs makes it flash brighter than any paper. Middle grey changes nothing. Foil is thinner
+ * than a thread, so every thread under it breaks the light up, though no more than the paper
+ * beside it: the one is pressed as deep as the other.
  */
 :is(.rarity-rare, .rarity-epic, .rarity-legendary) .card-frame::before {
   content: "";
@@ -63,29 +70,25 @@
   border-radius: inherit;
   background:
     url("./stock/linen.webp") 0 0 / 6.7em,
-    url("./stock/gleam.webp") var(--shine) / 210% 210%,
-    #161c24;
-  background-blend-mode: soft-light, screen, normal;
+    url("./stock/gleam.webp") var(--shine) / 165% 165%;
+  background-blend-mode: soft-light, normal;
   mask: url("./stock/foil.webp") 0 0 / 100% 100%;
   mix-blend-mode: hard-light;
   pointer-events: none;
 }
 
-/*
- * These two mirror more than plain light and shade, so theirs is one picture with the colours in
- * it, already as dark as foil in shadow. Holographic foil is broken up like thin ice, and every
- * splinter has colours of its own.
- */
-:is(.rarity-epic, .rarity-legendary) .card-frame::before {
-  background:
-    url("./stock/linen.webp") 0 0 / 6.7em,
-    url("./stock/prism.webp") var(--shine) / 165% 165%;
-  background-blend-mode: soft-light, normal;
+/* Holographic foil is broken up like thin ice, and every splinter has colours of its own. */
+.rarity-epic .card-frame::before {
+  background-image: url("./stock/linen.webp"), url("./stock/prism.webp");
 }
 
-/* Gold, polished higher than silver, shows a whole room: bronze where that is dark, and glints. */
+/* Gold is never quite as dark at the foot as elsewhere, or the small print would be lost. */
 .rarity-legendary .card-frame::before {
-  background-image: url("./stock/linen.webp"), url("./stock/glare.webp");
+  background:
+    url("./stock/linen.webp") 0 0 / 6.7em,
+    linear-gradient(#37332a 0 0) 50% 15.02em / 10.3em 0.82em no-repeat,
+    url("./stock/glare.webp") var(--shine) / 165% 165%;
+  background-blend-mode: soft-light, lighten, normal;
   mask-image: url("./stock/gilt.webp");
 }
 

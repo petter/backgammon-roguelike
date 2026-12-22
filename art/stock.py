@@ -17,7 +17,7 @@ from studio import lamp, plain, plate, reset, shoot, shrink
 SIZE = (739, 1043)
 # How far above the table the camera hangs, in em. What foil shows is what hangs beside it.
 ABOVE = 46.0
-# How much larger than the card the browser shows `glare` and `prism`. See `cardStock.css`.
+# How much larger than the card the browser shows what foil mirrors. See `cardStock.css`.
 LARGER = 1.65
 
 
@@ -90,11 +90,8 @@ def mirrored(rough, room, strips):
         hang(x, -x, wide, 60, power)
 
 
-def gleam(samples, scale):
-    """
-    What foil mirrors. The browser lays it on as hard light: darker than middle grey it darkens
-    the foil, brighter than that it makes it flash.
-    """
+def strips(samples, scale):
+    """The lamps as foil shows them that is not polished: soft, with a dim room round them."""
     mirrored(0.17, 0.075, [(-11, 5.0, 4600), (-3.6, 1.0, 560), (8.5, 3.6, 3000), (18, 1.4, 760)])
     shot = shoot(samples, scale, -2.0, (SIZE[0] // 2, SIZE[1] // 2))
     shot = np.clip((shot - 0.13) * 1.25, 0, 0.95)
@@ -102,37 +99,55 @@ def gleam(samples, scale):
     return np.minimum(shot, 0.55 + (shot - 0.55) * 0.62)
 
 
-# What gold shows of a room with more in it than silver does: lamps, a window, pale walls, and the
-# dark between them. Where each hangs, how wide it is and how strong. No two gaps between them are
-# alike: gold that shines in even bands looks printed.
-ROOM = [
+# What polished foil shows of a room: lamps, a window, pale walls, and the dark between them. Where
+# each hangs, how wide it is and how strong. No two gaps between them are alike: metal that shines
+# in even bands looks printed. Silver has a room of its own, or a Rare card beside a Legendary one
+# would shine in the same places.
+GOLD_ROOM = [
     (-26, 3, 2000), (-16.5, 5, 2700), (-12.6, 0.6, 900), (-7.6, 3, 800), (-5.4, 0.5, 560), (0.6, 2.4, 2150),
     (3.4, 0.4, 420), (8.6, 3.8, 1150), (11.5, 0.6, 760), (13.6, 0.5, 520), (20.5, 5, 4400),
 ]
-# The tones of gold from its darkest to a glint, as hard light over gold that is lit evenly: deep
-# bronze, never black, and champagne, never white. Any redder, and it turns to copper.
+SILVER_ROOM = [
+    (-22, 4, 3300), (-14.6, 2, 1900), (-11.8, 0.5, 640), (-7, 4, 1300), (-2, 0.6, 640), (3, 1.6, 1500),
+    (5.2, 0.4, 460), (11.8, 4.4, 2300), (18.6, 0.7, 900), (24, 4, 3200),
+]
+# The tones of a metal from its darkest to a glint, as hard light over foil that is lit evenly: darker
+# than middle grey it darkens the foil, brighter it makes it flash. Gold goes from deep bronze, never
+# black, to champagne, never white. Any redder, and it turns to copper. Silver goes from pewter to
+# the white of the lamp.
 GOLD = [(0.0, (0.10, 0.08, 0.04)), (0.2, (0.22, 0.19, 0.11)), (0.47, (0.46, 0.44, 0.38)), (0.75, (0.65, 0.60, 0.52)), (1.0, (0.92, 0.87, 0.74))]
+SILVER = [(0.0, (0.09, 0.095, 0.115)), (0.2, (0.20, 0.205, 0.23)), (0.47, (0.43, 0.432, 0.445)), (0.75, (0.655, 0.65, 0.635)), (1.0, (0.96, 0.94, 0.89))]
 
 
-def glare(samples, scale):
+def polished(room, metal, samples, scale):
     """
-    What gold mirrors, polished higher than silver: a whole room, in bands of light and shade right
-    across a card. Pressed into linen every thread tips the foil another way, so the edge of a band
-    breaks up into a crowd of short lines. The threads are too fine to be photographed: the
-    reflection is, and each dot of it is then fetched from where its bit of thread looks. As wide
-    as the threads of `linen`, at the size the browser shows this.
+    What polished foil mirrors: a whole room, in bands of light and shade right across a card.
+    Pressed into linen every thread tips the foil another way, so the edge of a band breaks up into
+    fine dimples. The threads are too fine to be photographed: the reflection is, and each dot of
+    it is then fetched from where its bit of thread looks. As wide as the threads of `linen`, at the
+    size the browser shows this: hardly two dots. So it is worked out four times as large.
     """
-    mirrored(0.11, 0.055, ROOM)
-    light = shoot(samples, scale, -1.0, SIZE).mean(axis=-1)
+    mirrored(0.11, 0.055, room)
+    fine = 4 // scale
+    light = shoot(samples, scale, -1.0, SIZE).mean(axis=-1).repeat(fine, 0).repeat(fine, 1)
     h, w = light.shape
     threads = round(h / w * WIDE * LARGER * 112 / 6.7)
     height = weave(h, threads, np.random.default_rng(11))[:, :w]
-    reach = 20 * scale
-    slopes = [np.roll(height, -1, axis) - np.roll(height, 1, axis) for axis in (0, 1)]
-    y, x = np.round(np.mgrid[0:h, 0:w] + reach * np.array(slopes)).astype(int)
+    slopes = [np.roll(height, -4, axis) - np.roll(height, 4, axis) for axis in (0, 1)]
+    y, x = np.round(np.mgrid[0:h, 0:w] + 56 * np.array(slopes)).astype(int)
     light = np.clip((light[np.clip(y, 0, h - 1), np.clip(x, 0, w - 1)] - 0.42) / 0.6, 0, 1)
-    at, tones = zip(*GOLD)
-    return np.stack([np.interp(light, at, tone) for tone in zip(*tones)], axis=-1).astype(np.float32)
+    at, tones = zip(*metal)
+    return shrink(np.stack([np.interp(light, at, tone) for tone in zip(*tones)], axis=-1), fine).astype(np.float32)
+
+
+def glare(samples, scale):
+    """What gold mirrors."""
+    return polished(GOLD_ROOM, GOLD, samples, scale)
+
+
+def gleam(samples, scale):
+    """What silver mirrors."""
+    return polished(SILVER_ROOM, SILVER, samples, scale)
 
 
 def splinters(h, w, step, rng):
@@ -162,7 +177,7 @@ def prism(samples, scale):
     the colours there are from one side to the other. All in one picture, already as dark as foil
     in shadow.
     """
-    light = gleam(samples, scale).mean(axis=-1).repeat(2, 0).repeat(2, 1)
+    light = strips(samples, scale).mean(axis=-1).repeat(2, 0).repeat(2, 1)
     h, w = light.shape
     em = w / (WIDE * LARGER)
     rng = np.random.default_rng(5)
@@ -241,11 +256,12 @@ def weave(size, threads, rng):
     would look like a screen.
     """
     y, x = np.mgrid[0:size, 0:size].astype(np.float32) + 0.5
+    thread = size / threads
 
     def cloud(soft):
-        """Noise that joins up with itself at the edges, about -1 to 1."""
+        """Noise that joins up with itself at the edges, about -1 to 1, as coarse as `soft` threads."""
         fy, fx = np.fft.fftfreq(size)[:, None], np.fft.rfftfreq(size)[None, :]
-        keep = np.exp(-((np.hypot(fy, fx) * soft) ** 2))
+        keep = np.exp(-((np.hypot(fy, fx) * soft * thread) ** 2))
         keep[0, 0] = 0
         noise = np.fft.irfft2(np.fft.rfft2(rng.standard_normal((size, size))) * keep, s=(size, size))
         return noise / noise.std() / 2
@@ -258,13 +274,12 @@ def weave(size, threads, rng):
         index = np.minimum(spot.astype(int), threads - 1)
         return index, spot - index, np.clip(1 + 0.24 * rng.standard_normal(threads), 0.4, 1.6)[index]
 
-    stray = size / threads * 0.4
-    i, u, heavy = strands(x + cloud(60) * stray)
-    j, v, thick = strands(y + cloud(60) * stray)
+    i, u, heavy = strands(x + cloud(13.1) * 0.4 * thread)
+    j, v, thick = strands(y + cloud(13.1) * 0.4 * thread)
     over = (i + j) % 2 == 0
     along, across = np.where(over, u, v), np.where(over, v, u)
     height = np.sqrt(np.clip(1 - (2 * across - 1) ** 2, 0, 1)) * (0.5 + 0.5 * np.sin(math.pi * along))
-    return height * np.where(over, thick, heavy) * np.clip(0.85 + 0.45 * cloud(150), 0.2, 1.6)
+    return height * np.where(over, thick, heavy) * np.clip(0.85 + 0.45 * cloud(32.8), 0.2, 1.6)
 
 
 def linen(size=512, threads=112, seed=7):
@@ -306,7 +321,7 @@ def varnish(samples, scale):
     """
     The varnish by itself: the reflection of two lamps in a clear coat over nothing at all. The
     browser adds this light on top of picture and words alike, so they share one surface. They
-    are two of those the foil mirrors in `gleam`, so that both coats shine in the same places.
+    are two of those in `strips`, so that varnish and holographic foil shine in the same places.
     Narrow and sharp, with dark ink close on either side: a wide soft light only makes a print
     look faded.
     """

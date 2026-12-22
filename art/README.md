@@ -10,9 +10,9 @@ that model, light and shoot it. Nothing here ships. The results do, as WebP file
 - `src/ui/stock/varnish.webp`, `linen.webp` and `tooth.webp`: the finish, laid over paper,
   picture and words alike. Varnish is the lamp's reflection; linen is a small tile of the pressed
   threads, and tooth one of the paper that shows through ink, seen only up close.
-- `src/ui/stock/gleam.webp`, `prism.webp` and `glare.webp`: what foil mirrors. `gleam` is for
-  silver, `prism` for holographic foil, broken into splinters, and `glare` for polished gold,
-  which shows a whole room. `foil.webp` and `gilt.webp` are maps of where a card is foil, the
+- `src/ui/stock/gleam.webp`, `glare.webp` and `prism.webp`: what foil mirrors. `gleam` is for
+  silver and `glare` for gold, each with a room of its own to show, and `prism` for holographic
+  foil, broken into splinters. `foil.webp` and `gilt.webp` are maps of where a card is foil, the
   first for Rare and Epic and the other for Legendary. The game slides the light behind the map,
   so that no two cards shine alike and a tilted card flashes.
 
