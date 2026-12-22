@@ -282,6 +282,10 @@ kbd {
 
 /* Held from the far side of the table: the fan opens towards us. */
 #opponent-hand .card-back {
+  /* Each keeps the light off the one it lies on. */
+  box-shadow:
+    0.003em 0.005em 0.006em #000000d1,
+    0 0 0.045em #00000099;
   transform: translateY(calc(var(--drop, 0px) * -0.35)) rotate(calc(var(--tilt, 0deg) * -1.1));
   transform-origin: top center;
 }
@@ -289,6 +293,8 @@ kbd {
 /* In hand, cards sit small along the bottom edge and grow when pointed at or focused. */
 #hand .card {
   --linen: 0.25;
+  /* Held, not lying: each keeps the light off the one behind it, on both sides. */
+  --lying: 0.03em 0.05em 0 #ab9f87, 0.07em 0.12em 0.12em #000000b8, 0 0 0.45em #0000009c;
   margin-left: -62px;
   transform: translateY(var(--drop, 0px)) rotate(var(--tilt, 0deg)) scale(0.66);
   transform-origin: bottom center;
@@ -340,7 +346,7 @@ kbd {
 
 /* A card that cannot be played now looks faded, as if set aside; point at it to read it. */
 #hand .card-blocked {
-  filter: saturate(0.35) brightness(0.72);
+  filter: sepia(0.18) saturate(0.45) brightness(0.68);
   cursor: not-allowed;
 }
 

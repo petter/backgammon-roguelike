@@ -6,6 +6,12 @@
  * They lie on the same table as the board, so they lean back from the viewer as it does. The
  * perspective here and `--lean` are the board camera's own, set from table.ts.
  */
+@property --ring {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #ffd27a;
+}
+
 #table {
   position: fixed;
   inset: 0;
@@ -34,16 +40,19 @@
 }
 
 .table-card {
-  --ring: #ffd27a;
-  /* The lamp over the board stands to the left, and its light is thinner out here. */
-  --lying: 2px 0.5px 1.5px #000c, 4px 1.5px 5px #0009;
+  /*
+   * The lamp over the board stands to the left, and its light is thinner out here. The card
+   * lies tight on its rim, which lies on the table.
+   */
+  --on-table:
+    0.5px 0.5px 1px 0.5px #000c, 0 0 0 2.5px var(--ring), 3px 1px 1.5px 1px #000b, 5px 2px 5px #0008;
   --linen: 0;
   position: relative;
   flex: none;
   margin: 0;
   padding: 0;
   cursor: zoom-in;
-  filter: brightness(0.78);
+  filter: brightness(0.7);
   pointer-events: auto;
 }
 
@@ -64,18 +73,26 @@
 /* A face-up card at the size that sits on the table, set from table.ts: 52px wide, 40px on a phone. */
 .table-card.card {
   font-size: calc(var(--table-w, 52px) / 11.54);
-  box-shadow:
-    0 0 0 2px var(--ring),
-    var(--lying);
+  box-shadow: var(--on-table);
+}
+
+/* Set at the size it has in hand and shrunk whole: letters this small would slip off their lines. */
+.table-card .card-frame {
+  inset: 0 auto auto 0;
+  box-sizing: border-box;
+  width: 11.54em;
+  height: 16.3em;
+  border-radius: 0.58em;
+  font-size: 13px;
+  transform: scale(var(--table-k, 0.3466));
+  transform-origin: 0 0;
 }
 
 .table-back {
   border: 0;
   border-radius: 3px;
   background: none;
-  box-shadow:
-    0 0 0 2px var(--ring),
-    var(--lying);
+  box-shadow: var(--on-table);
 }
 
 .table-back .card-back {
@@ -135,9 +152,7 @@
 
 @keyframes table-breathe {
   50% {
-    box-shadow:
-      0 0 0 2px color-mix(in srgb, var(--ring) 45%, #f6ecff),
-      var(--lying);
+    --ring: #d1b2ff;
   }
 }
 
@@ -270,7 +285,8 @@
 @media (hover: hover) {
   .table-card.card:hover:not(:disabled) {
     box-shadow:
-      0 0 0 2px var(--ring),
+      0.5px 0.5px 1px 0.5px #000c,
+      0 0 0 2.5px var(--ring),
       3px 3px 3px #0009,
       8px 7px 12px #0009;
   }

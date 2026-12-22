@@ -72,7 +72,8 @@ def light():
 def gleam(samples, scale):
     """
     What foil mirrors: strips of light in a dim room, in a sheet of plain foil that is never
-    quite flat. White leaves the foil as bright as it can be.
+    quite flat. The browser lays it on as hard light: darker than middle grey it darkens the
+    foil, brighter than that it makes it flash.
     """
     reset()
     plain()
@@ -88,8 +89,8 @@ def gleam(samples, scale):
     hang(-3.6, 3.6, 1.0, 60, 560)
     hang(8.5, -8.5, 3.6, 60, 3000)
     hang(18, -18, 1.4, 60, 760)
-    shot = shoot(samples, scale, 0.0, (SIZE[0] // 2, SIZE[1] // 2))
-    return np.clip((shot - 0.24) / 0.76, 0, 1)
+    shot = shoot(samples, scale, -2.0, (SIZE[0] // 2, SIZE[1] // 2))
+    return np.clip((shot - 0.13) * 1.25, 0, 0.95)
 
 
 def foiled(rarity):

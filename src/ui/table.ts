@@ -51,6 +51,14 @@ function cardSize(): { w: number; h: number } {
   return { w, h: Math.round(w * 1.413) };
 }
 
+/** How wide a card's face is drawn, in pixels, before it is shrunk whole to lie on the table. */
+const FACE_W = 150;
+
+function setWidth(style: CSSStyleDeclaration, w: number): void {
+  style.setProperty("--table-w", `${w}px`);
+  style.setProperty("--table-k", `${w / FACE_W}`);
+}
+
 /** The smallest a card shrinks to where room is short, as on a short phone. */
 const MIN_H = 20;
 
@@ -72,7 +80,7 @@ function placeSide(row: HTMLElement, at: TableGeometry, near: boolean): void {
   // Out to the felt's edge, the rail included, less a little gap on either side.
   const railRoom = Math.min(play.top - field.top, field.bottom - play.bottom) - 8;
   const across = Math.max(w, Math.min(board.right, window.innerWidth - GAP) - board.left);
-  style.setProperty("--table-w", `${w}px`);
+  setWidth(style, w);
   if (Math.min(roomAbove, roomBelow) >= h + GAP * 2) {
     row.dataset.place = "edge";
     style.left = `${Math.max(GAP, board.left)}px`;
@@ -90,7 +98,7 @@ function placeSide(row: HTMLElement, at: TableGeometry, near: boolean): void {
     row.dataset.place = "rail";
     h = Math.max(MIN_H, Math.min(h, railRoom));
     w = Math.round(h / 1.413);
-    style.setProperty("--table-w", `${w}px`);
+    setWidth(style, w);
     style.left = `${Math.max(GAP, board.left)}px`;
     style.width = `${across}px`;
     if (near) style.top = `${play.bottom + 4}px`;
