@@ -375,17 +375,36 @@ kbd {
   --lying:
     0.04em 0.04em 0 var(--edge), 0 0 0.05em 0.015em #000000b3, -0.1em 0.03em 0.32em #0000008c,
     0.5em 0.12em 0.4em #00000080, 1.8em 0.3em 1.6em #00000080;
-  /* Held up to be read, never quite square to the window. */
-  --held-up: translate(var(--shift, 0px), -8px) rotate(calc(var(--tilt, 0deg) * 0.13 - 0.7deg));
+  /* Held up to be read, never quite square to the window, and leaning back a little. */
+  --held-up: scale(calc(1 / var(--fine))) translate(var(--shift, 0px), -8px) var(--leaning)
+    rotate(calc(var(--tilt, 0deg) * 0.13 - 0.7deg));
   /* Out of the lamp's pool, which is on the board. A card held up comes nearer the light. */
   --room: #c9c0b1;
-  margin-left: -80px;
-  transform: translateY(var(--drop, 0px)) rotate(var(--tilt, 0deg)) scale(0.66);
+  /* How far it lies over the card before it, how small it is held, and how deep the fan curves. */
+  --tuck: 80px;
+  --held: 0.66;
+  --curve: 1;
+  /* Drawn `--fine` times its size and shrunk, which takes nothing more of the row it is in. */
+  --trim: calc(11.54em * (1 / var(--fine) - 1) / 2);
+  zoom: var(--fine);
+  margin: calc(16.3em * (1 / var(--fine) - 1)) var(--trim) 0
+    calc(var(--trim) - var(--tuck) / var(--fine));
+  transform: scale(calc(1 / var(--fine))) translateY(calc(var(--drop, 0px) * var(--curve)))
+    rotate(var(--tilt, 0deg)) scale(var(--held));
   transform-origin: bottom center;
 }
 
 #hand .card:first-child {
-  margin-left: 0;
+  --tuck: 0px;
+}
+
+/* No two cards in a fan face the lamp quite alike. */
+#hand .card:where(:nth-child(3n + 2)) {
+  --room: #c0b7a8;
+}
+
+#hand .card:where(:nth-child(3n)) {
+  --room: #cfc6b7;
 }
 
 /*
@@ -426,12 +445,12 @@ kbd {
 
 /* A card that is itself raised stays where it was put, so it cannot be pushed off screen. */
 #hand .card:has(~ .card:is(.card-raised, :focus-visible)):not(.card-raised, :focus-visible) {
-  translate: -34px 0;
+  translate: calc(-34px / var(--fine)) 0;
 }
 
 @media (hover: hover) {
   #hand .card:has(~ .card:hover):not(:hover, .card-raised, :focus-visible) {
-    translate: -34px 0;
+    translate: calc(-34px / var(--fine)) 0;
   }
 }
 
@@ -759,8 +778,9 @@ body:has(#opponent-away:not([hidden])) #offer .panel {
   }
 
   #hand .card {
-    margin-left: -97px;
-    transform: translateY(calc(var(--drop, 0px) * 0.75)) rotate(var(--tilt, 0deg)) scale(0.5);
+    --tuck: 97px;
+    --held: 0.5;
+    --curve: 0.75;
   }
 
   /*
@@ -1014,8 +1034,9 @@ body:has(#opponent-away:not([hidden])) #offer .panel {
   }
 
   #hand .card {
-    margin-left: -117px;
-    transform: translateY(calc(var(--drop, 0px) * 0.55)) rotate(var(--tilt, 0deg)) scale(0.36);
+    --tuck: 117px;
+    --held: 0.36;
+    --curve: 0.55;
   }
 
   #notice {
