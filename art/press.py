@@ -223,7 +223,7 @@ def gem(sheet, color, edge, foil):
 def worn(sheet, seed):
     """A card that has been held: a trace of dirt on the cut, and flat right up to it."""
     rim = box(0, 0, WIDE, TALL, 0.58)
-    soil = np.exp(rim / 0.03) * (0.1 + 0.05 * fractal(seed + 9, 1.3))
+    soil = np.exp(rim / 0.022) * (0.05 + 0.05 * fractal(seed + 9, 1.3))
     sheet.ink *= np.clip(1 - np.clip(soil, 0, 0.3)[..., None] * np.array([0.8, 1.0, 1.3], dtype=np.float32), 0, 1)
 
 

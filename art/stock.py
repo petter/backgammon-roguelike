@@ -26,7 +26,10 @@ def sheet(build, bow=1.0, **inputs):
     for j in range(rows + 1):
         for i in range(cols + 1):
             u, v = i / cols, j / rows
-            x, y = (u - 0.5) * WIDE, (v - 0.5) * TALL
+            # Its edges bow away from the camera and look nearer the middle, so the plain border
+            # runs on a little. Else the room behind shows as a grey line round the card.
+            x = (u - 0.5) * WIDE * (1.012 if i in (0, cols) else 1)
+            y = (v - 0.5) * TALL * (1.012 if j in (0, rows) else 1)
             verts.append((x, y, bow * (-0.10 * (2 * u - 1) ** 2 - 0.07 * (2 * v - 1) ** 2 + 0.03 * (2 * u - 1) * (2 * v - 1))))
             uvs.append((u, v))
     for j in range(rows):
