@@ -162,9 +162,10 @@ with no lone enemy checker in your home board or against a Bulwark, a dice card 
 to act on, a hex the opponent is already under. Trying one keeps it in your hand and tells
 you why.
 
-Card stock uses HTML, CSS and inline SVG (`src/ui/card.ts`, `src/ui/cardArt.ts`,
-`src/ui/cardArtTavern.ts`, `src/ui/cardArtGambits.ts` and `src/style.css`). Higher rarities add a pinstripe, silver
-edging, violet foil and gold leaf.
+Cards are rendered pictures and card stock with the words set over them as text
+(`src/ui/card.ts`, `src/ui/card.css`, `src/ui/cardArt.ts`). Rare is edged in silver foil, Epic in
+holographic foil, and Legendary is stamped in gold. The Blender scripts that draw them are in
+`art/`; `art/README.md` tells how to redraw one or add a card.
 
 ## Layout
 
@@ -174,6 +175,7 @@ edging, violet foil and gold leaf.
 - `src/net`: wire protocol and the client's session (local or remote).
 - `src/render`: Three.js scene, board, checkers, effects. Plays back core events.
 - `src/app`, `src/ui`: game controller and DOM overlay.
+- `art`: Blender scripts that draw the cards. Not part of the build.
 - `tests`: Vitest.
 
 ## Deployment

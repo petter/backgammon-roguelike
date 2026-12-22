@@ -29,7 +29,7 @@
   max-width: 25ch;
 }
 #aim strong,
-#offer.cut h2,
+#offer h2,
 .cut-pile strong {
   color: #ffd787;
   font-family: Cinzel, Georgia, serif;
@@ -41,7 +41,7 @@
   border: 1px solid #b39359;
   outline: 2px solid #100900;
 }
-#aim-art svg {
+#aim-art img {
   display: block;
   width: 100%;
   height: auto;
@@ -65,12 +65,15 @@
 #offer.cut {
   padding: 10px;
 }
-#offer.cut .panel {
+/* The cards are dealt onto the table's own walnut, light enough for their shadows to show. */
+#offer .panel {
   background: var(--grain), radial-gradient(ellipse at top, #443320, #21170f 80%);
   box-shadow:
     inset 0 0 0 3px #180e09,
     inset 0 0 0 4px #bd8d4460,
     0 12px 40px #000b;
+}
+#offer.cut .panel {
   padding: clamp(10px, 2vw, 24px);
 }
 #offer.cut h2 {
@@ -86,6 +89,16 @@
 }
 #offer.cut #offer-cards {
   gap: 12px;
+}
+/* Dealt by hand, so never quite square to the table. */
+#offer-cards .card:nth-child(3n + 1) {
+  rotate: -0.8deg;
+}
+#offer-cards .card:nth-child(3n + 2) {
+  rotate: 0.5deg;
+}
+#offer-cards .card:nth-child(3n) {
+  rotate: 1.1deg;
 }
 #offer.cut .card-large {
   font-size: clamp(10px, min(2.28vw, 3.8vh), 17px);

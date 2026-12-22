@@ -47,17 +47,11 @@
 /* A face-up card at the size that sits on the table, set from table.ts: 52px wide, 40px on a phone. */
 .table-card.card {
   font-size: calc(var(--table-w, 52px) / 11.54);
-  padding: 0.44em;
   box-shadow:
     0 0 0 1px #000a,
     0 0 0 3px var(--ring),
     0 0 12px 2px color-mix(in srgb, var(--ring) 55%, transparent),
     0 4px 8px #000a;
-}
-
-/* The words are too small to read here; the close-up has them. */
-.table-card.card :is(.card-text, .card-foot, .card-type) {
-  visibility: hidden;
 }
 
 .table-back {

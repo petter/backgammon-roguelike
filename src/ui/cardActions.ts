@@ -19,7 +19,7 @@ export function createAim(actions: () => HudActions | null) {
   return (aim: HudModel["aim"]) => {
     panel.hidden = !aim;
     if (!aim) return;
-    art.innerHTML = cardArt(aim.card);
+    art.replaceChildren(cardArt(aim.card));
     title.textContent = CARDS[aim.card].name;
     line.textContent = guidance[aim.card][aim.selected ? 1 : 0];
   };

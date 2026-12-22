@@ -1,0 +1,351 @@
+/*
+ * Cards are photographs of printed card stock, one for each rarity and one for the back,
+ * made by the scripts in `art/`. The picture and the words are laid over the stock here, to
+ * the measures in `art/press.py`, and one coat of varnish shines over all of it.
+ * Everything is sized in em, so one font-size scales a whole card.
+ *
+ * Rarity names and colours follow the familiar loot scale. Rare is edged in silver foil,
+ * Epic in holographic foil, and Legendary is stamped in gold.
+ */
+.card {
+  --ink: #221911;
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: 11.54em;
+  height: 16.3em;
+  padding: 0;
+  border: 0;
+  border-radius: 0.58em;
+  background: #e3d9c3;
+  /* Lit from the upper left, as the board is. The first shadow is the thickness of the card. */
+  box-shadow:
+    0.03em 0.06em 0 #9c917b,
+    0.05em 0.1em 0.12em #000000b8,
+    0.2em 0.36em 0.5em #00000066,
+    0.6em 1em 1.5em #00000052;
+  color: var(--ink);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: left;
+  transition:
+    transform 0.16s ease-out,
+    box-shadow 0.16s ease-out,
+    filter 0.16s;
+}
+
+/* The pick is the moment to look at a card properly, so it is shown larger. */
+.card-large {
+  font-size: 17px;
+}
+
+/* Cards are buttons, but never fade the way a disabled button does. */
+.card:disabled {
+  opacity: 1;
+}
+
+/* A lifted card throws a longer, softer shadow. */
+.card:is(.card-raised, :focus-visible) {
+  background: #e3d9c3;
+  box-shadow:
+    0.03em 0.06em 0 #9c917b,
+    0.2em 0.3em 0.4em #00000073,
+    1em 1.7em 2.4em #0000008c;
+}
+
+/* The same for a pointer that can hover; on a touch screen hover would stick after a tap. */
+@media (hover: hover) {
+  .card:hover:not(:disabled) {
+    background: #e3d9c3;
+    box-shadow:
+      0.03em 0.06em 0 #9c917b,
+      0.2em 0.3em 0.4em #00000073,
+      1em 1.7em 2.4em #0000008c;
+  }
+}
+
+/* The stock, and the places on it. The rows are the panels of `art/press.py`. */
+.card-frame {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 1.6em 0.24em 6em 1.3em 0.22em 4.68em 0.1em 0.62em / minmax(0, 1fr);
+  padding: 0.88em 0.9em 0;
+  border-radius: inherit;
+  background: 0 0 / 100% 100%;
+}
+
+/* The cut edge: it catches the lamp on one side and turns away from it on the other. */
+.card-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0.025em 0.025em 0.02em #fffaf0b3,
+    inset -0.02em -0.025em 0.03em #4a3c2959;
+  pointer-events: none;
+}
+
+.rarity-common {
+  --rarity: #ffffff;
+  --rarity-ink: #e6e0d4;
+}
+
+/* The exact colours are kept for the gems. Lettering in them would glare off the dark rail
+   like a screen, so they are printed a shade calmer. */
+.rarity-uncommon {
+  --rarity: #1eff00;
+  --rarity-ink: #93cd77;
+}
+
+.rarity-rare {
+  --rarity: #0070dd;
+  --rarity-ink: #86bbf2;
+}
+
+.rarity-epic {
+  --rarity: #a335ee;
+  --rarity-ink: #cfa6f2;
+}
+
+.rarity-legendary {
+  --rarity: #ff8000;
+  --rarity-ink: #f0ae5a;
+}
+
+.rarity-common .card-frame {
+  background-image: url("./stock/common.webp");
+}
+
+.rarity-uncommon .card-frame {
+  background-image: url("./stock/uncommon.webp");
+}
+
+.rarity-rare .card-frame {
+  background-image: url("./stock/rare.webp");
+}
+
+.rarity-epic .card-frame {
+  background-image: url("./stock/epic.webp");
+}
+
+.rarity-legendary .card-frame {
+  background-image: url("./stock/legendary.webp");
+}
+
+/* Ink darkens the paper it is printed on and lets its grain show. */
+.card-name,
+.card-text {
+  mix-blend-mode: multiply;
+}
+
+.card-name {
+  grid-row: 1;
+  align-self: center;
+  padding: 0.06em 0.46em 0;
+  font-size: 0.98em;
+  font-weight: 700;
+  font-variant-caps: small-caps;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.card-name-long {
+  font-size: 0.85em;
+  letter-spacing: 0;
+}
+
+/* Trimmed a hair inside its window, so the printed outline runs all the way round. */
+.card-art {
+  grid-row: 3;
+  margin: 0.03em 0.03em 0.04em;
+  overflow: hidden;
+  border-radius: 0.04em 0.04em 0 0;
+}
+
+.card-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The rail under the picture. The rarity's gem is printed at its end, so words stop short. */
+.card-type {
+  grid-row: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3em;
+  padding: 0 1.2em 0 0.3em;
+  color: #e9dcbd;
+}
+
+.card-kind {
+  display: flex;
+  align-items: center;
+  gap: 0.24em;
+  font-size: 0.77em;
+  font-variant-caps: small-caps;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* The kind's glyph, dark on a disc of the same ink that rims its cards on the table. */
+.card-kind-glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.3em;
+  height: 1.3em;
+  border-radius: 50%;
+  background: var(--kind-ink, #e9dcbd);
+  color: #1c1410;
+}
+
+.card-kind-glyph svg {
+  display: block;
+  width: 72%;
+  height: 72%;
+}
+
+/* On the disc, cut-out details show the disc's ink through the dark glyph. */
+.card-kind-glyph .cut {
+  fill: var(--kind-ink, #e9dcbd);
+}
+
+.card-kind-glyph .cut-line {
+  stroke: var(--kind-ink, #e9dcbd);
+}
+
+/* Curses, wards and traps print their kind word in their ink too, to sort a hand at a glance. */
+.kind-curse {
+  --kind-ink: #dcc2ff;
+  color: #e6d4ff;
+}
+
+.kind-ward {
+  --kind-ink: #a9c4e0;
+  color: #cfe0f2;
+}
+
+.kind-trap {
+  --kind-ink: #ffb98a;
+  color: #ffd2b0;
+}
+
+.kind-tempo,
+.kind-wild {
+  --kind-ink: #ffd27a;
+}
+
+.kind-dice,
+.kind-tactic {
+  --kind-ink: #e9dcbd;
+}
+
+.card-rarity {
+  color: var(--rarity-ink);
+  font-size: 0.5em;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.card-text {
+  grid-row: 6;
+  display: grid;
+  align-content: center;
+  padding: 0 0.48em;
+  font-size: 0.8em;
+  line-height: 1.24;
+  text-wrap: pretty;
+}
+
+/* The collector line: the set and the card's number, in plain small print. Too small to
+   read on a small card, so it is printed only where a card is shown large or raised. */
+.card-foot {
+  grid-row: 8;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.5em;
+  color: #fff7e2d9;
+  font-size: 0.5em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.card-large .card-foot {
+  display: flex;
+}
+
+/* On gold, small print has to be dark. */
+.rarity-legendary .card-foot {
+  color: #3a2208;
+}
+
+/*
+ * The varnish: the reflection of a lamp in the clear coat, lying over picture, words and
+ * paper alike. It slides as a card is pointed at, as a reflection does when a card is tilted.
+ */
+.card-gloss {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: url("./stock/varnish.webp") var(--shine, 36% 30%) / 150% 150%;
+  mix-blend-mode: screen;
+  opacity: 0.24;
+  pointer-events: none;
+  transition: background-position 0.55s ease-out;
+}
+
+/* No two cards lie quite alike under the lamp. */
+.card:nth-child(3n + 2) {
+  --shine: 58% 14%;
+}
+
+.card:nth-child(3n) {
+  --shine: 14% 44%;
+}
+
+.card:is(.card-raised, :focus-visible) {
+  --shine: 84% 70%;
+}
+
+@media (hover: hover) {
+  .card:hover {
+    --shine: 84% 70%;
+  }
+}
+
+/* The back, the same for every card. Sized in em of its own width, so one font-size scales it. */
+.card-back {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 1em;
+  height: 1.4125em;
+  margin-left: -10px;
+  border-radius: 0.05em;
+  background: #e3d9c3 url("./stock/back.webp") 0 0 / 100% 100%;
+  box-shadow:
+    0.003em 0.005em 0 #9c917b,
+    0.004em 0.009em 0.01em #000000b8,
+    0.017em 0.031em 0.043em #00000066,
+    0.05em 0.08em 0.12em #00000052;
+  font-size: 34px;
+}
+
+.card-back::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: url("./stock/varnish.webp") 36% 30% / 150% 150%;
+  mix-blend-mode: screen;
+  opacity: 0.3;
+}

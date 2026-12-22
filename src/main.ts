@@ -1,3 +1,5 @@
+import "./ui/card.css";
+// After the cards, since it sizes them for phones.
 import "./style.css";
 import "./ui/cardActions.css";
 import { gsap } from "gsap";
@@ -25,6 +27,7 @@ import { ticketMemory } from "./net/unsettled.ts";
 import { createBoard } from "./render/board.ts";
 import { CheckersView } from "./render/checkers.ts";
 import { createStage } from "./render/stage.ts";
+import { preloadCards } from "./ui/cardArt.ts";
 import { createChat } from "./ui/chat.ts";
 import { createCoach } from "./ui/coach.ts";
 import { el } from "./ui/dom.ts";
@@ -364,3 +367,4 @@ function show(): void {
 
 window.addEventListener("popstate", route);
 route();
+preloadCards();
