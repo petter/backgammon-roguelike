@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 152">
-  <!-- The disc behind a card's kind, engraved as the gem is: a token with a raised rim, which is milled and turns from the lamp at the lower right. -->
+  <!-- The disc behind a card's kind, engraved as the gem is: a token with a raised, milled rim. Its face is hatched at the lower right, where it is turned from the lamp. -->
   <linearGradient id="turn" x1="0.15" y1="0.1" x2="0.85" y2="0.9">
     <stop stop-opacity="0" />
     <stop offset="0.5" stop-opacity="0.12" />
@@ -10,8 +10,9 @@
     <circle cx="76" cy="76" r="71" fill="url(#turn)" />
     <path fill="none" stroke="#000" stroke-opacity="0.6" stroke-width="2.4" d="M115 26L120 19M121 32L127 26M126 39L133 34M131 46L139 42M135 54L143 51M137 63L146 61M138 71L147 71M138 80L147 81M137 88L146 90M135 97L143 100M131 105L139 109M127 112L134 117M121 119L128 125M115 125L121 132M108 130L112 138M100 134L104 142M92 137L94 145M83 138L84 147M75 138L75 147M66 138L65 147M58 136L55 144M50 133L46 141M42 128L37 136M35 123L29 129" />
     <circle cx="76" cy="76" r="60" fill="none" stroke="#000" stroke-opacity="0.8" stroke-width="3" />
-    <circle cx="76" cy="76" r="58" fill="#fff" fill-opacity="0.5" />
+    <circle cx="76" cy="76" r="58" fill="#fff" fill-opacity="0.3" />
     <path fill-opacity="0.34" d="M24 102A58 58 0 0 1 102 24A62 62 0 0 0 24 102z" />
+    <path fill="none" stroke="#000" stroke-opacity="0.55" stroke-width="2.1" d="M120 45L123 44M121 51L126 49M121 57L128 55M121 63L130 60M120 70L132 66M119 76L132 72M116 84L132 78M112 91L132 84M43 122L48 120M106 99L130 91M49 126L62 121M95 110L128 98M57 129L124 106M67 132L118 114M84 132L104 125" />
   </mask>
   <circle cx="76" cy="76" r="72" mask="url(#cuts)" />
 </svg>

@@ -365,11 +365,30 @@
 /* The ink of the sign has run a little too, so its corners are not quite sharp. */
 .card-kind-glyph svg {
   display: block;
+  grid-area: 1 / 1;
   width: 72%;
   height: 72%;
   stroke: currentColor;
   stroke-width: 0.2;
   stroke-linejoin: round;
+}
+
+/*
+ * The dark sign is cut in lines as well, at the slope of those in the gem, where it looks at the
+ * lamp. They are of the disc's own ink, so on the disc round it they are not seen.
+ */
+.card-kind-glyph::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  background: repeating-linear-gradient(
+    160.7deg,
+    var(--kind-ink, #ddd0b4) 0 0.018em,
+    #0000 0.026em 0.054em,
+    var(--kind-ink, #ddd0b4) 0.062em
+  );
+  mask: linear-gradient(135deg, #0009 22%, #0000 56%);
 }
 
 /* On the disc, cut-out details show the disc's ink through the dark glyph. */
