@@ -51,6 +51,9 @@ export function createCard(
   return button;
 }
 
+/** No hand fans cards quite evenly: how far each strays from its place, the same every time. */
+const STRAY = [0.4, -0.6, 0.3, -0.4, 0.5];
+
 /**
  * Arranges a card as one of `count` held in a fan: all turn about the same point below the
  * hand, so the outer cards lean away from the middle and sit lower, and their feet lie closer
@@ -58,6 +61,7 @@ export function createCard(
  */
 export function fanCard(card: HTMLElement, index: number, count: number): void {
   const offset = index - (count - 1) / 2;
-  card.style.setProperty("--tilt", `${offset * 5}deg`);
-  card.style.setProperty("--drop", `${offset * offset * 3}px`);
+  const stray = STRAY[index % STRAY.length] ?? 0;
+  card.style.setProperty("--tilt", `${offset * 5 + stray}deg`);
+  card.style.setProperty("--drop", `${offset * offset * 3 - stray * 2}px`);
 }

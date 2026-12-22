@@ -26,15 +26,16 @@
   /*
    * Lit from the upper left, as the board is. A card lying flat has a hair of dark all round
    * where it meets the table, and a short shadow on the far side only: any on the lit side
-   * would make it hover. One held up throws a longer, softer shadow, to that side alone. The
-   * first of each is the thickness of the card.
+   * would make it hover. One held up throws a longer, softer shadow, to that side alone, and
+   * keeps the hair of dark where it lies over another card. The first of each is the thickness
+   * of the card.
    */
   --lying:
     0.012em 0.024em 0 #a2967e, 0 0 0.03em 0.01em #00000094, 0.05em 0.09em 0.07em #000000b8,
     0.13em 0.22em 0.26em #00000066;
   --lifted:
-    0.012em 0.024em 0 #a2967e, 0.2em 0.34em 0.44em #00000059, 0.6em 1em 1.1em #00000073,
-    1.2em 2em 2.4em #00000073;
+    0.012em 0.024em 0 #a2967e, 0 0 0.05em 0.012em #000000a6, 0.2em 0.34em 0.44em #00000059,
+    0.6em 1em 1.1em #00000073, 1.2em 2em 2.4em #00000073;
   position: relative;
   /* Varnish and linen are blended with the card alone, not with what it lies on. */
   isolation: isolate;
@@ -76,7 +77,7 @@
 
 /* Held up in the room, a card gets less of the lamp than the board does, and warmer. */
 .card:is(.reveal-face, .table-zoom-card > *) {
-  --room: #d3ccbf;
+  --room: #d2c8b8;
 }
 
 /*
@@ -287,18 +288,20 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 1.3em;
-  height: 1.3em;
+  box-sizing: border-box;
+  width: 1.52em;
+  height: 1.52em;
+  margin: -0.11em;
+  padding: 0.11em;
   border-radius: 50%;
-  /* A little seal, printed like the gem at the other end: rounded by its shading, and ringed. */
-  background: radial-gradient(
-    circle at 36% 30%,
-    color-mix(in srgb, var(--kind-ink, #ddd0b4), #fff 14%),
-    var(--kind-ink, #ddd0b4) 45%,
-    color-mix(in srgb, var(--kind-ink, #ddd0b4), #2a2118 26%)
-  );
-  outline: 0.045em solid color-mix(in srgb, var(--kind-ink, #ddd0b4), transparent 45%);
-  outline-offset: 0.06em;
+  /*
+   * A little seal, printed flat like the gem at the other end: a disc and a hairline ring, cut
+   * from the ink by one picture. An outline would be rounded to whole dots, and look heavy on a
+   * small card.
+   */
+  background: var(--kind-ink, #ddd0b4);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 152 152'%3E%3Ccircle cx='76' cy='76' r='65'/%3E%3Ccircle cx='76' cy='76' r='73.2' fill='none' stroke='%23000' stroke-opacity='.55' stroke-width='4.5'/%3E%3C/svg%3E")
+    0 0 / 100% 100%;
   color: #2a2118;
 }
 
@@ -384,7 +387,11 @@
     0.05em 0 var(--deep),
     -0.05em 0 var(--deep),
     0 0.05em var(--deep),
-    0 -0.05em var(--deep);
+    0 -0.05em var(--deep),
+    0.035em 0.035em var(--deep),
+    -0.035em 0.035em var(--deep),
+    0.035em -0.035em var(--deep),
+    -0.035em -0.035em var(--deep);
 }
 
 /* On gold, small print has to be dark. */
@@ -412,38 +419,38 @@
 }
 
 /*
- * No two cards lie quite alike under the lamp, though it is the same lamp for all of them: its
- * reflection wanders a little from card to card, and is stronger on some. Seven ways, so
- * neighbours always differ. The first, which a card shown by itself has too, keeps it off the
- * words.
+ * There is one lamp for all of them, so some cards catch its reflection full on and those beside
+ * them hardly at all. Seven ways, so neighbours always differ. The first, which a card shown by
+ * itself has too, keeps it off the words; on every second or third it slips past the edge.
  */
 :is(.card, .card-back):nth-child(7n + 2) {
-  --shine: 64% 94%;
-  --coat: 0.26;
+  --shine: 34% 98%;
+  --coat: 0.2;
 }
 
 :is(.card, .card-back):nth-child(7n + 3) {
-  --shine: 48% 90%;
-  --coat: 0.34;
-}
-
-:is(.card, .card-back):nth-child(7n + 4) {
-  --shine: 60% 100%;
+  --shine: 82% 84%;
   --coat: 0.24;
 }
 
+:is(.card, .card-back):nth-child(7n + 4) {
+  --shine: 34% 74%;
+  --coat: 0.26;
+}
+
 :is(.card, .card-back):nth-child(7n + 5) {
-  --shine: 44% 96%;
+  --shine: 64% 100%;
+  --coat: 0.1;
 }
 
 :is(.card, .card-back):nth-child(7n + 6) {
-  --shine: 68% 100%;
-  --coat: 0.36;
+  --shine: 45% 84%;
+  --coat: 0.34;
 }
 
 :is(.card, .card-back):nth-child(7n) {
-  --shine: 52% 88%;
-  --coat: 0.26;
+  --shine: 96% 88%;
+  --coat: 0.14;
 }
 
 .card:is(.card-raised, :focus-visible) {
@@ -482,7 +489,6 @@
   box-sizing: border-box;
   width: 1em;
   height: 1.4125em;
-  margin-left: -10px;
   border-radius: 0.05em;
   /* In the same light as the faces: see `.card::before`. */
   background:
