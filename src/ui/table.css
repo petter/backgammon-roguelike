@@ -105,15 +105,7 @@
         #fff1da28 88%
       )
       0 0 / 100% var(--fold) no-repeat,
-    linear-gradient(
-        114deg,
-        #fff1da0a 26%,
-        #fff1da2b 43% 47%,
-        #fff1da08 47.8% 51%,
-        #fff1da1f 51.8% 55%,
-        #fff1da0a 55.8%
-      )
-      var(--glint, 0 0 / 140% 100%);
+    url("./stock/film.webp") var(--glint, 100% 0 / 100% 100%);
   mix-blend-mode: screen;
   opacity: var(--film-shine, 1);
 }
@@ -181,19 +173,19 @@
 
 /* No two of them lie quite flat, so the lamp crosses each of them elsewhere, here wide, there not. */
 .table-card:nth-child(even) {
-  --glint: 70% 0 / 140% 100%;
+  --glint: 80% 0 / 225% 135%;
 }
 
 .table-card:nth-child(3n) {
-  --glint: 35% 0 / 170% 100%;
+  --glint: 66% 100% / 170% 200%;
 }
 
 .table-side[data-near="false"] .table-card:nth-child(odd) {
-  --glint: 88% 0 / 185% 100%;
+  --glint: 76% 0 / 205% 104%;
 }
 
 .table-side[data-near="false"] .table-card:nth-child(even) {
-  --glint: 8% 0 / 230% 100%;
+  --glint: 100% 78% / 128% 210%;
 }
 
 /* The far edge of the table is the furthest from the lamp. */
@@ -307,7 +299,7 @@
 
 /*
  * Held up to be read, so never quite square to the window, and still in its sleeve: the same two
- * sheets as on the table, so near that the welds down their sides show.
+ * sheets as on the table, so near that the welds along their edges show.
  */
 .table-zoom-card {
   --rim: 0.3em;
@@ -335,12 +327,15 @@
 
 .table-zoom-card::before {
   z-index: -1;
-  background: linear-gradient(
-    148deg,
-    color-mix(in srgb, var(--film), #ffe9c4 16%),
-    var(--film) 45%,
-    color-mix(in srgb, var(--film), #000 18%)
-  );
+  /* Coloured film has a fine grain to it, much like the tooth of paper. */
+  background:
+    url("./stock/tooth.webp") 0 0 / 3.4em,
+    linear-gradient(
+      148deg,
+      color-mix(in srgb, var(--film), #ffe9c4 16%),
+      var(--film) 45%,
+      color-mix(in srgb, var(--film), #000 18%)
+    );
   box-shadow:
     inset 0.02em 0.02em 0.015em color-mix(in srgb, var(--film), #fff0d4 45%),
     0.02em 0.03em 0 color-mix(in srgb, var(--film), #000 50%),
@@ -348,7 +343,7 @@
     2.8em 1.15em 2.6em -0.4em #00000085;
 }
 
-/* The clear sheet. It stops short of the other at the mouth, and is welded to it at the sides. */
+/* The clear sheet. It stops short of the other at the mouth, and is welded to it all round else. */
 .table-zoom-card::after {
   inset: calc(var(--high) - var(--rim) * 1.2) calc(var(--wide) - var(--rim))
     calc(var(--high) - var(--rim));
@@ -368,14 +363,15 @@
     linear-gradient(#0000 10%, #fff1da26 30% 50%, #0000 80%) calc(100% - 0.09em) 0 / 0.025em 100%
       no-repeat,
     linear-gradient(
-      114deg,
-      #fff1da08 38%,
-      #fff1da24 59%,
-      #fff1da2e 63%,
-      #fff1da0a 63.4% 66%,
-      #fff1da1c 66.4% 69%,
-      #fff1da08 69.4%
-    );
+        90deg,
+        #0000 2%,
+        #fff1da47 9% 26%,
+        #fff1da17 41% 55%,
+        #fff1da3d 68% 77%,
+        #0000 96%
+      )
+      0 calc(100% - 0.09em) / 100% 0.025em no-repeat,
+    url("./stock/film.webp") 0 0 / 100% 100%;
   mix-blend-mode: screen;
   pointer-events: none;
 }
@@ -386,10 +382,13 @@
   pointer-events: none;
 }
 
-/* Between the two sheets it throws no shadow but the dark line where it lies on the one. */
+/* Between the two sheets it throws no shadow but into the gap all round it, where they part. */
 .table-zoom-card > * {
   --coat: 0.18;
-  box-shadow: 0.012em 0.02em 0.03em #0000008c;
+  --shine: 70% 35%;
+  box-shadow:
+    0 0 0.05em 0.014em #000000ad,
+    0.07em 0.075em 0.15em #0000009e;
 }
 
 .table-zoom-back {

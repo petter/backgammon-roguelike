@@ -17,6 +17,7 @@ describe("card art", () => {
       ...Object.keys(RARITIES),
       "back",
       "varnish",
+      "film",
       "linen",
       "tooth",
       "foil",

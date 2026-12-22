@@ -3,8 +3,8 @@ Draws the cards with Blender. Run from the root of the repository:
 
   blender -b --factory-startup -P art/render.py -- [names...] [--draft] [--out folder]
 
-A name is a card's id, a rarity, `back`, `varnish`, `linen`, `tooth`, `gleam`, `glare`, `prism`,
-`foil` or `gilt`; without any, everything is drawn. The pictures go straight into src/ui.
+A name is a card's id, a rarity, `back`, `varnish`, `linen`, `tooth`, `film`, `gleam`, `glare`,
+`prism`, `foil` or `gilt`; without any, everything is drawn. The pictures go straight into src/ui.
 `--draft` makes quick, rough ones, and `--out` puts them somewhere else.
 """
 
@@ -46,6 +46,8 @@ def paper(name, draft):
         return stock.linen()
     if name == "tooth":
         return stock.specks()
+    if name == "film":
+        return stock.film()
     if name in FOILED:
         return stock.foiled(FOILED[name])
     if name in ("varnish", "gleam", "glare", "prism"):
@@ -66,7 +68,7 @@ def main():
     scenes = {}
     for book in BOOKS:
         scenes.update(importlib.import_module(book).SCENES)
-    papers = [*press.STYLES, "back", "varnish", "linen", "tooth", "gleam", "glare", "prism", *FOILED]
+    papers = [*press.STYLES, "back", "varnish", "linen", "tooth", "film", "gleam", "glare", "prism", *FOILED]
     for name in [a for a in given if a != "--draft"] or [*papers, *scenes]:
         start = time.time()
         folder = os.path.join(out, "stock" if name in papers else "art")
