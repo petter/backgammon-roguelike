@@ -181,25 +181,6 @@ def grid(width, depth, nx, ny, height, mat, loc=(0, 0, 0), rot=(0, 0, 0)):
     return place(obj, loc, rot)
 
 
-def merged(obj):
-    """One mesh of a thing and all its parts, for making many of it cheaply. The thing is gone."""
-    parts = [obj, *obj.children_recursive]
-    graph = bpy.context.evaluated_depsgraph_get()
-    graph.update()
-    form = bmesh.new()
-    for part in parts:
-        copy = bpy.data.meshes.new_from_object(part.evaluated_get(graph))
-        copy.transform(part.matrix_world)
-        form.from_mesh(copy)
-    data = bpy.data.meshes.new("merged")
-    form.to_mesh(data)
-    form.free()
-    data.materials.append(obj.data.materials[0])
-    for part in parts:
-        bpy.data.objects.remove(part)
-    return data
-
-
 def fuse(parts, mat, voxel=0.03, rounds=8):
     """Melts overlapping lumps into one skin, as clay would be."""
     first, *rest = parts
@@ -222,6 +203,31 @@ def fuse(parts, mat, voxel=0.03, rounds=8):
     obj.data.materials.clear()
     obj.data.materials.append(mat)
     obj.data.shade_smooth()
+    return obj
+
+
+def melded(a, b, reach):
+    """Two fields of distances run together as drops do, filling in where both are within `reach`."""
+    near = ((b - a) / reach / 2 + 0.5).clip(0, 1)
+    return b + (a - b) * near - reach * near * (1 - near)
+
+
+def liquid(distance, low, high, step, mat):
+    """
+    The skin of a liquid. `distance(x, y, z)` tells for every spot in the box from `low` to
+    `high` how far it is from the surface, less than nought inside.
+    """
+    import numpy as np
+    import openvdb
+
+    axes = [np.arange(a, b, step, dtype=np.float32) for a, b in zip(low, high)]
+    field = distance(*np.meshgrid(*axes, indexing="ij"))
+    volume = openvdb.FloatGrid(3 * step)
+    volume.copyFromArray(np.clip(field, -3 * step, 3 * step).astype(np.float32))
+    verts, faces = volume.convertToQuads()
+    obj = mesh("liquid", verts * step + np.array(low), faces.tolist(), mat)
+    modify(obj, "SMOOTH", factor=0.5, iterations=8)
+    bake(obj).data.shade_smooth()
     return obj
 
 

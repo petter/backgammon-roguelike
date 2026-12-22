@@ -1,11 +1,10 @@
 """The game's own pieces, modelled as the board shows them: dice, checkers, coins, chains."""
 
 import math
-import random
 
 import materials as M
 from nodes import material
-from shapes import ball, box, cut, lathe, link, look, merged, place, slab, smooth, tube
+from shapes import ball, box, cut, lathe, look, place, slab, smooth, tube
 
 # Pips on a 3 by 3 grid, per face value.
 PIPS = {
@@ -130,16 +129,6 @@ def coin(mat, loc=(0, 0, 0), rot=(0, 0, 0), scale=1.0, face="crown", thick=0.13)
     for part in parts[1:]:
         part.parent = body
     return place(body, loc, rot, scale)
-
-
-def hoard(mat, count, height, spread, seed=1, size=0.21):
-    """Coins heaped up: `height(x, y)` is the lie of the heap, `spread` how far it reaches."""
-    rng = random.Random(seed)
-    struck = merged(coin(mat))
-    for _ in range(count):
-        x, y = rng.uniform(-1, 1) * spread[0], rng.uniform(-1, 1) * spread[1]
-        lean = [rng.gauss(0, 17), rng.gauss(0, 17), rng.uniform(0, 360)]
-        place(link("coin", struck), (x, y, height(x, y) + rng.uniform(-0.05, 0.05)), lean, size * rng.uniform(0.9, 1.1))
 
 
 def link_ring(mat, length=0.36, width=0.24, bar=0.05):

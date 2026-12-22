@@ -5,11 +5,11 @@ import random
 
 import materials as M
 from mathutils import Euler, Vector
-from nature import bokeh, breeze, leaf, plant, rock, scatter, sunburst
+from nature import bokeh, breeze, leaf, plant, rock, scatter, splash
 from nodes import glow, material
-from pieces import coin, die, hoard
+from pieces import coin, die
 from shapes import ball, bezier, box, cut, grid, group, lathe, mesh, place, slab, tube
-from studio import camera, glint, lamp, mirrored, plain, room, sky, spark
+from studio import camera, glint, lamp, mirrored, plain, reserve, room, sky, spark
 
 
 def arrow(points, width, mat, head=2.4, thick=0.05):
@@ -35,44 +35,45 @@ def arrow(points, width, mat, head=2.4, thick=0.05):
 
 
 def loaded():
-    """A die of solid gold, a six on every face, bursting out of a heap of winnings."""
-    # Gold has only the colour of what it mirrors: warm light round it, a night sky behind it.
+    """A die of solid gold bursting out of a pool of the molten metal, with a crown of it thrown up round."""
     plain("Khronos PBR Neutral")
-    sky((0.008, 0.030, 0.26), (0.002, 0.007, 0.075), 1.0, ambient=(0.50, 0.39, 0.11), low=-0.12, high=0.34)
-    metal = M.gold((1.0, 0.76, 0.14), rough=0.05, worn=0.05)
+    # Gold has only the colour of what it mirrors: black behind, for the pool to fade into, and a
+    # golden room above and before it. One gives way to the other abruptly: every shade between is brown.
+    sky((0.004, 0.003, 0.002), (0.004, 0.003, 0.002), axis=(0, -0.15, 1),
+        ambient=[(0.6, (0.004, 0.003, 0.002)), (0.64, (0.85, 0.635, 0.115)), (0.8, (1.15, 0.885, 0.22)), (1.0, (1.5, 1.21, 0.58))])
+    tone, six = (1.0, 0.80, 0.16), {side: 6 for side in ("top", "front", "right", "bottom", "back", "left")}
+    molten = material("molten", Base_Color=tone, Metallic=1.0, Roughness=0.04)
     enamel = material("enamel", Base_Color=(0.001, 0.001, 0.003), Roughness=0.16, Specular_IOR_Level=0.05)
-    six = {side: 6 for side in ("top", "front", "right", "bottom", "back", "left")}
-    at, turn, eye = (0, 0, 1.3), (20, -13, -36), (0, -7.4, 1.75)
-    die(6, 6, 6, metal, enamel, loc=at, rot=turn, scale=1.12, faces=six, collar=metal)
+    at, turn, eye = Vector((0.02, 0, 1.46)), (0, 33, -34.5), (0, -9.6, 2.95)
+    # Satin, to look solid beside the liquid.
+    cube = die(6, 6, 6, M.gold(tone, rough=0.16, worn=0.05), enamel, loc=at, rot=turn, scale=1.19, faces=six, collar=molten)
     spin = Euler([math.radians(a) for a in turn]).to_matrix()
-    for normal, power, size in (((-0.06, -1, 0.16), 25, (1.6, 2.0)), ((0.10, -1, -0.10), 9, (0.16, 3.2)),
-                                ((1, 0, 0.2), 7, (0.8, 1.7)), ((1, 0.12, -0.02), 9, (0.14, 3.0)),
-                                ((0, 0, 1), 34, (2.2, 1.1))):
-        mirrored(at, spin @ Vector(normal), power, size, 3.8, (1, 0.95, 0.84), eye)
-    # The rounded edges mirror these.
-    lamp((-0.9, -7.6, 4.4), at, (0.5, 5.0), 150, (1, 0.95, 0.84))
-    room(15, (1, 0.92, 0.76), start=48)
-    sunburst((0, 2.4, 1.5), 4.6, (1.0, 0.62, 0.08), 1.35, seed=4)
-
-    coins = M.gold((1.0, 0.76, 0.14), rough=0.2, worn=0.15)
-    hoard(coins, 260, lambda x, y: 0.62 * math.exp(-(x * x * 0.12 + y * y * 0.4)) - 0.3, (4.2, 2.2), seed=5)
-    rng = random.Random(12)
-    for i in range(9):
-        a = math.pi * (0.06 + 0.88 * (i + rng.uniform(0.2, 0.8)) / 9)
-        far = rng.uniform(1.35, 2.3)
-        coin(coins, (math.cos(a) * far * 1.25, rng.uniform(-0.6, 1.4), 0.75 + math.sin(a) * far * 0.8),
-             [rng.uniform(0, 360) for _ in range(3)], rng.uniform(0.13, 0.19))
-    dust = glow("dust", (1.0, 0.5, 0.08), 3.0)
-    for i in range(110):
-        a, far = rng.uniform(0, 2 * math.pi), rng.uniform(1.05, 3.4)
-        ball(rng.choice([0.005, 0.007, 0.007, 0.012]), dust, (math.cos(a) * far, rng.uniform(-0.8, 1.2), 1.28 + math.sin(a) * far * 0.8),
-             (1, 1, rng.uniform(1, 5)), (0, 90 - math.degrees(a), 0), detail=2)
-    lamp((-3.4, -3.0, 4.6), (0, 0, 0.9), 1.6, 190, (1, 0.93, 0.8))
-    lamp((3.4, 3.4, 3.4), (0, 0, 1.0), 1.6, 220, (0.8, 0.75, 1.0))
-    spark((0, 1.6, 1.5), 90, (1, 0.62, 0.2), 0.5)
-    camera(eye, (0, 0, 1.14), lens=84, fstop=2.2, focus=(0, -0.6, 1.25))
-    shine = [(0.478, 0.212, 0.115), (0.612, 0.735, 0.10), (0.437, 0.9, 0.075), (0.09, 0.105, 0.06)]
-    return {"after": lambda a: glint(a, shine), "bloom": 0.2, "threshold": 0.85, "contrast": 1.18, "vignette": 0.26, "saturation": 1.12}
+    fingers = [(6, 0.8, 0.78, 0.15), (40, 1.02, 0.66, 0.12), (141, 1.14, 0.72, 0.135), (175, 0.92, 0.8, 0.18),
+               (213, 0.46, 0.52, 0.13), (254, 0.28, 0.32, 0.11), (312, 0.44, 0.44, 0.14)]
+    # The strand wraps the round of the lowest corner.
+    splash(molten, fingers, at + spin @ Vector((0.4, -0.4, -0.4)) * 1.19)
+    for x, y, z, size in ((-1.5, 0.2, 1.74, 0.15), (-1.3, 0, 2.08, 0.05), (-1.66, 0, 1.5, 0.045), (1.34, 0.2, 1.68, 0.07), (1.58, 0.2, 1.98, 0.125)):
+        ball(size, molten, (x, y, z), (1, 1, 1.16), (0, math.degrees(math.atan2(x, z)), 0), detail=5)
+    # Sparks thrown out to both sides, behind the die so that none crosses it.
+    rng = random.Random(9)
+    hot = [glow("spark", (1.0, 0.62, 0.1), 1.5), glow("spark", (1.0, 0.45, 0.04), 1.1)]
+    for i in range(16):
+        a, far = math.radians(rng.uniform(8, 64)), rng.uniform(1.2, 2.3)
+        x, z = math.cos(a) * far * (-1) ** i, math.sin(a) * far * 0.95
+        ball(rng.choice([0.008, 0.011, 0.011, 0.017]), hot[i % 3 == 0], (x, rng.uniform(0.6, 2.0), 0.62 + z),
+             (1, 1, rng.uniform(1, 2.6)), (0, math.degrees(math.atan2(x, z)), 0), detail=2)
+    # Each face of the die has a light of its own, and so has its underside, which the crown mirrors.
+    boxes = [mirrored(at, spin @ Vector(normal), power, size, far, (1, 0.82, 0.5), eye)
+             for normal, power, size, far in (((-0.06, -1, 0.1), 16, (2.0, 2.4), 3.8), ((0.03, -1, 0), 5, (0.3, 4.0), 3.6),
+                                              ((1, 0, 0.1), 1.3, (1.2, 1.2), 1.1), ((-0.1, 0, 1), 24, (2.6, 2.2), 3.8))]
+    reserve([*boxes, lamp((-0.8, 0.24, 0.54), at + spin @ Vector((0, 0, -0.6)), 0.95, 2.4, (0.8, 1, 0.85))], cube)
+    lamp((-3.4, -3.6, 5.2), (0, 0, 0.8), 3.4, 210, (1, 0.93, 0.8))
+    # Edges of light, without which the drops look cut in half.
+    for x in (-4.6, 4.6):
+        lamp((x, 3.4, 2.6), (0, 0, 0.8), (1.4, 3.4), 13, (1, 0.78, 0.36))
+    camera(eye, (0, 0, 1.08), lens=84, fstop=1.2, focus=(0, -0.6, 1.25))
+    shine = [(0.578, 0.335, 0.09), (0.133, 0.213, 0.055), (0.868, 0.578, 0.05)]
+    return {"after": lambda a: glint(a, shine), "bloom": 0.4, "threshold": 0.72, "whole": True, "contrast": 1.18, "vignette": 0.12, "saturation": 1.12}
 
 
 def reroll():

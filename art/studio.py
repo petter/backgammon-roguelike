@@ -48,10 +48,12 @@ def plain(curve="Standard"):
     look.look = "None"
 
 
-def sky(horizon, zenith, strength=1.0, clouds=None, ambient=None, low=0.0, high=0.45, stars=0.0):
+def sky(horizon, zenith, strength=1.0, clouds=None, ambient=None, low=0.0, high=0.45, stars=0.0, axis=(0, 0, 1)):
     """
     The backdrop, and the light it sheds. `clouds` is (colour, scale, cover); `ambient`
-    replaces the light it sheds, where a picture wants a bright sky and a dark subject.
+    replaces the light it sheds, where a picture wants a bright sky and a dark subject. It may
+    also be a list of (place, colour) from 0 to 1 along `axis`, a room for metal to mirror that
+    is dark on one side and bright on the other.
     """
     tree = Tree(bpy.context.scene.world.node_tree)
     out = next(n for n in tree.tree.nodes if n.type == "OUTPUT_WORLD")
@@ -68,6 +70,9 @@ def sky(horizon, zenith, strength=1.0, clouds=None, ambient=None, low=0.0, high=
         color = tree.mix(1.0, color, tree.ramp(spots, [(0.0, stars), (0.07, 0.0)]), "ADD")
     seen = tree.node("ShaderNodeBackground", {"Color": color, "Strength": strength}).outputs[0]
     if ambient is not None:
+        if isinstance(ambient, list):
+            along = tree.node("ShaderNodeVectorMath", {0: vec, 1: Vector(axis).normalized()}, operation="DOT_PRODUCT").outputs["Value"]
+            ambient = tree.ramp(tree.math("MULTIPLY_ADD", along, 0.5, 0.5), ambient, "EASE")
         shed = tree.node("ShaderNodeBackground", {"Color": ambient, "Strength": 1.0}).outputs[0]
         eye = tree.node("ShaderNodeLightPath").outputs["Is Camera Ray"]
         seen = tree.node("ShaderNodeMixShader", {0: eye, 1: shed, 2: seen}).outputs[0]
@@ -101,6 +106,15 @@ def mirrored(at, normal, power, size=1.6, far=4.0, color=(1, 1, 1), eye=None):
     seen = (at - eye).normalized()
     away = seen - 2 * seen.dot(normal) * normal
     return lamp(at + away * far, at, size, power, color)
+
+
+def reserve(lamps, thing):
+    """Keeps lamps to one thing and its parts: nothing else is lit by them, or mirrors them."""
+    own = bpy.data.collections.new("own")
+    for part in (thing, *thing.children):
+        own.objects.link(part)
+    for one in lamps:
+        one.light_linking.receiver_collection = own
 
 
 def room(power=30, color=(1, 0.9, 0.78), far=6.0, count=5, start=20, height=2.4, size=(0.7, 4.0)):
@@ -208,11 +222,16 @@ def glint(a, spots, color=(1.0, 0.93, 0.74)):
     return 1 - (1 - np.clip(a, 0, 1)) * (1 - light)
 
 
-def develop(a, bloom=0.25, threshold=0.72, contrast=1.04, saturation=1.22, vignette=0.28):
-    """Glow around the brightest parts, a little grading, and corners that fall away."""
+def develop(a, bloom=0.25, threshold=0.72, contrast=1.04, saturation=1.22, vignette=0.28, whole=False):
+    """
+    Glow around the brightest parts, a little grading, and corners that fall away. With `whole`
+    a colour glows only if it is bright as a whole: gold is bright in red alone, and its glow
+    would be red.
+    """
     h, w, _ = a.shape
     if bloom:
-        bright = np.clip((a - threshold) / (1 - threshold), 0, 1) * a
+        level = (a @ np.array([0.3, 0.59, 0.11], dtype=np.float32))[..., None] if whole else a
+        bright = np.clip((level - threshold) / (1 - threshold), 0, 1) * a
         halo = blur(bright, w * 0.012) * 0.6 + blur(bright, w * 0.045) * 0.7
         a = 1 - (1 - a) * (1 - np.clip(halo * bloom * 2, 0, 1))
     grey = a @ np.array([0.3, 0.59, 0.11], dtype=np.float32)

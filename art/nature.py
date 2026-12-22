@@ -206,44 +206,52 @@ def bokeh(count, seed, spread, middle, colors, size=0.05, strength=14):
         lit.visible_glossy = False
 
 
-def sunburst(loc, radius, color, strength=3.0, count=17, seed=1):
+def splash(mat, fingers, drawn, around=0.85, step=0.02):
     """
-    Light breaking out from behind a thing in long rays: a sheet of bright air facing the
-    camera. It hides what is behind it rather than adding to it, or gold over blue goes grey.
+    A crown thrown up from a pool of thick liquid, round the origin. Each finger is (angle,
+    height, lean, drop): where on the ring it stands, how high and how far out it reaches, and
+    the size of the drop at its tip. `drawn` is the spot a last strand still clings to.
     """
     import numpy as np
-    from nodes import Tree
-    from studio import plate
+    from shapes import lathe, liquid, melded
 
-    n = 768
-    y, x = np.mgrid[0:n, 0:n] / (n / 2) - 1
-    turn, far = np.arctan2(y, x), np.hypot(x, y)
-    rng = np.random.default_rng(seed)
-    beams = np.zeros_like(far)
-    for i in range(count):
-        at, wide = 2 * math.pi * (i + rng.uniform(-0.3, 0.3)) / count, rng.uniform(0.03, 0.09)
-        off = np.angle(np.exp(1j * (turn - at)))
-        beams += rng.uniform(0.35, 1.0) * np.exp(-((off / wide) ** 2))
-    light = 0.9 * np.exp(-((far / 0.25) ** 2)) + beams * np.exp(-far * 3.1) * 0.8
-    light = np.clip(light * np.clip((1 - far) / 0.3, 0, 1), 0, 1)
-    # Whitest at the heart, deepening outward.
-    tint = np.array(color, dtype=np.float32) ** (1.5 - 1.05 * light[..., None])
-    mat = bpy.data.materials.new("sunburst")
-    mat.use_nodes = True
-    tree = Tree(mat.node_tree)
-    out = next(k for k in mat.node_tree.nodes if k.type == "OUTPUT_MATERIAL")
-    uv = tree.node("ShaderNodeTexCoord").outputs["UV"]
+    turns, highs, leans, _ = np.array(sorted(fingers)).T
+    turns, edge = np.radians(turns), around + max(leans)
+    ring = np.linspace(0, 2 * math.pi, 1441)
+    # Between each finger and the next the sheet hangs in a curve, like wet cloth.
+    near = np.abs(np.angle(np.exp(1j * (ring[:, None] - turns)))).min(axis=1) * len(fingers) / math.pi
+    rim = np.interp(ring, turns, highs, period=2 * math.pi) * (0.32 + 0.5 * np.exp(-((near * 2.8) ** 1.4)))
+    slant = np.gradient(rim, ring) / around
+    spread = np.interp(ring, turns, leans / highs**1.7, period=2 * math.pi)
 
-    def sheet(name, a):
-        return tree.node("ShaderNodeTexImage", {"Vector": uv}, image=plate(name, a.astype(np.float32), True)).outputs[0]
+    def ripple(far):
+        return 0.075 * np.cos((far - around) * 7) * np.exp(-np.abs(far - around) * 0.72)
 
-    shine = tree.node("ShaderNodeEmission", {"Color": sheet("rays", light[..., None] * tint), "Strength": strength}).outputs[0]
-    clear = tree.node("ShaderNodeBsdfTransparent", {"Color": sheet("gaps", np.clip(1 - light * 2.2, 0, 1))}).outputs[0]
-    mat.node_tree.links.new(tree.node("ShaderNodeAddShader", {0: shine, 1: clear}).outputs[0], out.inputs[0])
-    obj = mesh("sunburst", [(-radius, 0, -radius), (radius, 0, -radius), (radius, 0, radius), (-radius, 0, radius)], [(0, 1, 2, 3)], mat)
-    layer = obj.data.uv_layers.new(name="UVMap")
-    for loop, uv in zip(obj.data.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
-        layer.data[loop.index].uv = uv
-    obj.visible_glossy = obj.visible_diffuse = obj.visible_shadow = False
-    obj.location = loc
-    return obj
+    def flared(z, spread):
+        """How far out the sheet is at a height, and what its slope takes off a distance to it."""
+        return spread * z**1.7, 1 / np.sqrt(1 + (spread * 1.7 * z**0.7) ** 2)
+
+    def distance(x, y, z):
+        far, turn = np.hypot(x, y), np.arctan2(y, x) % (2 * math.pi)
+        top, steep, wide = (np.interp(turn, ring, a).astype(np.float32) for a in (rim, slant, spread))
+        out, slope = flared(z.clip(0, top), wide)
+        over = (z - top) / np.sqrt(1 + steep**2)
+        # Thickest along the rim.
+        skin = np.hypot((far - around - out) * slope, over.clip(0, None)) - 0.04 - 0.03 * np.exp(-((over / 0.1) ** 2))
+        for angle, high, lean, drop in fingers:
+            a = math.radians(angle)
+            along, side = x * math.cos(a) + y * math.sin(a) - around, y * math.cos(a) - x * math.sin(a)
+            out, slope = flared(z.clip(0, high), lean / high**1.7)
+            arm = np.hypot(np.hypot(along - out, side) * slope, (z - high).clip(0, None)) - 0.045 - 0.05 * (1 - z / high).clip(0, 1) ** 2
+            tip = np.sqrt((along - lean) ** 2 + side**2 + (z - high) ** 2) - drop
+            skin = melded(skin, melded(arm, tip, 0.08), 0.16)
+        # A mound that thins to a thread, then widens to wrap what it clings to.
+        up = (z / drawn[2]).clip(0, 1)
+        strand = np.hypot(np.hypot(x - drawn[0] * up, y - drawn[1] * up), (z - drawn[2]).clip(0, None))
+        skin = np.minimum(skin, strand - 0.03 - 0.3 * np.exp(-up * 8) - 0.102 * up**6)
+        # This patch of the pool sinks gently under the rest of it before the box ends.
+        return melded(skin, z - ripple(far) + 0.5 * (far - edge).clip(0, None) ** 2, 0.24)
+
+    liquid(distance, (-edge - 0.3, -edge - 0.3, -0.4), (edge + 0.3, edge + 0.3, max(highs) + 0.3), step, mat)
+    rings = [*np.linspace(edge - 0.1, 5, 300), *np.geomspace(5.05, 60, 60)]
+    lathe([(r, float(ripple(r)) - 0.0015) for r in rings], mat, 256, sharp=180)
