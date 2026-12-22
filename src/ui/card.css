@@ -58,9 +58,9 @@
 .card,
 .card-back {
   --edge: color-mix(in srgb, var(--room) 60%, #493100);
-  --underside: color-mix(in srgb, var(--room) 24%, #1f1304);
+  --underside: color-mix(in srgb, var(--room) 42%, #35271a);
   --paper: color-mix(in srgb, var(--room) 78%, #5a4a20);
-  --held-by-edge: linear-gradient(99deg, #ece8e2, #fff 25%, #faf8f5 48%, #d8d2ca);
+  --held-by-edge: linear-gradient(99deg, #f0ece6, #fff 25%, #fbf9f6 48%, #e2ddd6);
 }
 
 .card {
@@ -154,19 +154,19 @@
   --room: #dfd4bf;
   --fade: 18%;
   --lifted:
-    0.03em 0.05em 0 var(--edge), 1.1em 0.55em 1.2em -0.15em #0000008f,
+    0.026em 0.044em 0 var(--edge), 1.1em 0.55em 1.2em -0.15em #0000008f,
     2.8em 1.15em 2.6em -0.4em #00000085;
 }
 
 /* A card being played is out to the left, level with the lamp: the side by the board is the lit one. */
 :is(.card, .card-back):is(.reveal-face, .reveal-back) {
   --room: #d6cab1;
-  --underside: color-mix(in srgb, var(--room) 36%, #1f1304);
+  --underside: color-mix(in srgb, var(--room) 46%, #35271a);
   --from: -106deg;
-  --fade: 32%;
+  --fade: 20%;
   --held-by-edge: linear-gradient(-99deg, #f1ede7, #fff 25%, #faf8f5 48%, #e6e0d8);
   --lifted:
-    -0.034em 0.056em 0 var(--edge), -0.6em 1em 1.3em -0.1em #0000008f,
+    -0.029em 0.048em 0 var(--edge), -0.6em 1em 1.3em -0.1em #0000008f,
     -1.3em 2.2em 2.8em -0.2em #00000085;
 }
 

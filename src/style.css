@@ -394,8 +394,8 @@ kbd {
   --held-up: scale(calc(1 / var(--fine))) translate(var(--shift, 0px), calc(var(--lift) * -1))
     var(--leaning) rotate(calc(var(--tilt, 0deg) * 0.13 - 0.7deg));
   --lifted:
-    0.036em 0.06em 0 var(--edge), 1.5em 1.45em 1.25em -0.35em #0000008f,
-    3.4em 2.9em 3em -0.5em #0000004d;
+    0.03em 0.05em 0 var(--edge), 0.1em 0.28em 0.9em #00000026, 1.5em 1.45em 1.6em -0.3em #00000066,
+    3.4em 2.9em 3.2em -0.5em #00000042;
   /*
    * Out of the lamp's pool, which is on the board. By the side of the window the table is half as
    * bright as where the hand begins, and the last card always lies there: they darken with it.
@@ -444,7 +444,7 @@ kbd {
     --from: 174deg;
     --fade: 25%;
     --lifted:
-      0.036em 0.06em 0 var(--edge), 0.45em 2.3em 1.5em -0.35em #0000006b,
+      0.03em 0.05em 0 var(--edge), 0.45em 2.3em 1.5em -0.35em #0000006b,
       1em 4.9em 3.6em -0.2em #0000003a;
   }
 }
@@ -458,7 +458,7 @@ kbd {
   --coat: 0.3;
   --linen: 0.16;
   --room: #d3c8b3;
-  --fade: 23%;
+  --fade: 14%;
   z-index: 2;
   filter: none;
   transform: var(--held-up);
@@ -469,7 +469,7 @@ kbd {
     --coat: 0.3;
     --linen: 0.16;
     --room: #d3c8b3;
-    --fade: 23%;
+    --fade: 14%;
     z-index: 2;
     filter: none;
     transform: var(--held-up);
