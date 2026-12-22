@@ -72,11 +72,12 @@
    * those of the checkers do. A card lying flat has a hair of dark all round where it meets the
    * table, and a short shadow on the far side only: any on the lit side would make it hover. One
    * lifted touches nothing: its shadow is soft and falls clear of it to that side, and leaves the
-   * lit edges clean. The first of each is the thickness of the card.
+   * lit edges clean. The first of each is the thickness of the card, and `--off` how a bowed one
+   * stands off the table: see `cardStock.css`.
    */
   --lying:
-    0.022em 0.02em 0 var(--edge), 0 0 0.03em 0.01em #00000094, 0.09em 0.04em 0.07em #000000b8,
-    0.25em 0.08em 0.26em #00000066;
+    0.022em 0.02em 0 var(--edge), 0 0 0.03em 0.01em #00000099, 0.07em 0.035em 0.06em #000000b8,
+    var(--off, 0.15em 0.05em 0.15em #00000059);
   --lifted:
     0.025em 0.035em 0 var(--edge), 0.9em 0.6em 1.1em -0.1em #00000052, 2em 0.95em 1.9em #00000047,
     3.4em 1.3em 3.2em #00000040;
@@ -119,7 +120,7 @@
   --ink: #342d27;
   --tooth: url("./stock/tooth.webp");
   --run: 0 0 0.03em currentColor;
-  --creep: 0.016em #2a211899;
+  --creep: 0.009em #2a211880;
 }
 
 @media (hover: hover) {
@@ -127,7 +128,7 @@
     --ink: #342d27;
     --tooth: url("./stock/tooth.webp");
     --run: 0 0 0.03em currentColor;
-    --creep: 0.016em #2a211899;
+    --creep: 0.009em #2a211880;
   }
 }
 
@@ -157,9 +158,9 @@
 
 /* A card being played is out to the left, level with the lamp: the side by the board is the lit one. */
 :is(.card, .card-back):is(.reveal-face, .reveal-back) {
-  --room: #e4d9c4;
+  --room: #d6cab1;
   --from: -106deg;
-  --fade: 27%;
+  --fade: 32%;
   --held-by-edge: linear-gradient(-99deg, #f1ede7, #fff 25%, #faf8f5 48%, #e6e0d8);
   --lifted:
     -0.025em 0.035em 0 var(--edge), -0.6em 1em 1.3em -0.1em #0000008f,

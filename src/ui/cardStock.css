@@ -172,17 +172,31 @@
   --coat: 0.14;
 }
 
-/* And no two lie alike: a card that is played with is never dead flat. One way in four is. */
+/*
+ * And no two lie alike: a card that is played with is never dead flat. One way in four is. The
+ * others stand off the table by a hair at one corner on the far side or the other, or halfway
+ * between them, and there the shadow comes out from under them: `--off`, two shadows much smaller
+ * than the card and pushed out past its edge, so that it grows along it.
+ */
 :is(.card, .card-back):nth-child(4n + 2) {
   --lie: linear-gradient(97deg, #f1ece4, #fff 46%);
+  --off:
+    0.13em 0.045em 0.14em #0000004d, 1.2em -0.85em 0.3em -1.05em #0000004d,
+    3.26em -2.8em 0.55em -3.05em #00000066;
 }
 
 :is(.card, .card-back):nth-child(4n + 3) {
   --lie: linear-gradient(71deg, #fff 48%, #ebe5db);
+  --off:
+    0.13em 0.045em 0.14em #0000004d, 1.18em 1.12em 0.3em -1.05em #0000004d,
+    3.28em 3.17em 0.55em -3.05em #00000073;
 }
 
 :is(.card, .card-back):nth-child(4n) {
   --lie: linear-gradient(174deg, #fff 22%, #eee8df 68%, #f8f5f0);
+  --off:
+    0.12em 0.04em 0.13em #00000052, 2.14em 0.1em 0.35em -2em #0000004d,
+    4.69em 0.1em 0.6em -4.5em #00000066;
 }
 
 /* Turned to the lamp: it runs along the foil and over the picture, and stays off the words. */
