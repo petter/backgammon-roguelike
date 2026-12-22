@@ -83,6 +83,9 @@ export function createRevealView(): RevealView {
     show(reveal, delay) {
       const item = document.createElement("div");
       if (!reveal.card) item.className = "reveal-hidden";
+      // A trap turns over first. One played or biting is face up all along.
+      const turns = reveal.kind === "set" || (reveal.kind === "trap" && !prefersLessMotion());
+      if (reveal.card && !turns) item.className = "reveal-still";
 
       const back = document.createElement("span");
       back.className = "card-back reveal-back";
@@ -95,6 +98,10 @@ export function createRevealView(): RevealView {
         face.tabIndex = -1;
         spin.append(face);
       }
+      spin.addEventListener("animationend", (event) => {
+        if (reveal.kind === "trap" && event.animationName === "reveal-turn")
+          item.classList.add("reveal-still");
+      });
       const flipper = document.createElement("span");
       flipper.className = "reveal-flipper card-large";
       flipper.setAttribute("aria-hidden", "true");
