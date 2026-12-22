@@ -179,8 +179,10 @@ def front(rarity):
 
     edging(frame, 0.085)
     if style.get("foil") and not gold:
-        # Small print cannot be read off a mirror: the foil is left out under it, for flat ink.
-        sheet.lay(cover(box(LEFT, SMALL[0], RIGHT, SMALL[1], 0.07)), dark * 0.62)
+        # Small print cannot be read off a mirror, so the frame stands on a foot of flat ink.
+        foot = RULES[1] + 0.15 - Y
+        sheet.lay(cover(np.maximum(frame, foot)), base * 0.62)
+        sheet.stamp(cover(np.maximum(frame, np.abs(foot) - 0.022)), edge)
     name, rules = ticket(LEFT, *(NAME[0],), RIGHT, NAME[1], 0.2), ticket(LEFT, RULES[0], RIGHT, RULES[1], 0.24)
     for shape, k in ((name, 3), (rules, 5)):
         parchment(sheet, shape, seed + k)
@@ -234,7 +236,7 @@ def gem(sheet, color, edge, foil):
 def worn(sheet, seed):
     """A card that has been held: a trace of dirt on the cut, and flat right up to it."""
     rim = box(0, 0, WIDE, TALL, 0.58)
-    soil = np.exp(rim / 0.022) * (0.05 + 0.05 * fractal(seed + 9, 1.3))
+    soil = np.exp(rim / 0.05) * (0.06 + 0.05 * fractal(seed + 9, 1.3))
     sheet.ink *= np.clip(1 - np.clip(soil, 0, 0.3)[..., None] * np.array([0.8, 1.0, 1.3], dtype=np.float32), 0, 1)
 
 
