@@ -32,8 +32,8 @@ def scatter(count, seed, spread, low=(0, 0, 0)):
         yield rng, tuple(o + rng.uniform(-s, s) for o, s in zip(low, spread))
 
 
-def blades(count, area, height, mat, seed=1, width=0.03, ground=lambda x, y: 0.0, lean=0.5, keep=None, loc=(0, 0, 0)):
-    """Grass, or fur: thin blades that taper and bend, all in one mesh."""
+def blades(count, area, height, mat, seed=1, width=0.03, ground=lambda x, y: 0.0, lean=0.5, keep=None, loc=(0, 0, 0), wind=0.0):
+    """Grass, or fur: thin blades that taper and bend, all in one mesh. `wind` bends them all to the right."""
     rng = random.Random(seed)
     verts, faces = [], []
     for _ in range(count):
@@ -45,7 +45,7 @@ def blades(count, area, height, mat, seed=1, width=0.03, ground=lambda x, y: 0.0
         bend = rng.uniform(0.1, 1.0) * lean * h
         b = rng.uniform(0, 2 * math.pi)
         side = Vector((math.cos(a), math.sin(a), 0)) * width * rng.uniform(0.6, 1.2)
-        tip = Vector((math.cos(b), math.sin(b), 0)) * bend
+        tip = Vector((math.cos(b), math.sin(b), 0)) * bend + Vector((wind * h, 0, 0))
         root = Vector((x, y, ground(x, y)))
         start = len(verts)
         for t in (0.0, 0.35, 0.7):

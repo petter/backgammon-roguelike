@@ -15,34 +15,56 @@ VIOLET = (0.55, 0.16, 1.0)
 
 
 def lead_weight():
-    """A great iron weight sat on a die, driving it into the ground."""
-    sky((0.2, 0.18, 0.25), (0.03, 0.026, 0.05), 0.9, clouds=((0.33, 0.29, 0.37), 1.5, 0.45), ambient=(0.1, 0.1, 0.14), low=-0.05, high=0.3)
-    rng = random.Random(3)
-    ground = M.earth((0.17, 0.13, 0.12), lumps=0.9, scale=2.2)
-    grid(30, 30, 90, 90, lambda x, y: 0.05 * math.sin(x * 1.3) * math.cos(y * 1.1) - 0.02 - 0.12 * math.exp(-(x * x + y * y) * 1.1), ground)
-    for i in range(11):
-        a = 2 * math.pi * i / 11 + rng.uniform(-0.2, 0.2)
-        far = rng.uniform(0.92, 1.18)
-        wedge = [(0, -0.3), (rng.uniform(0.5, 0.85), -0.34), (rng.uniform(0.6, 0.95), 0.3), (0.05, 0.27)]
-        slab(wedge, 0.16, ground, bevel=0.02, loc=(math.cos(a) * far, math.sin(a) * far, 0.05), rot=(rng.uniform(-6, 6), -rng.uniform(12, 24), math.degrees(a)))
-    light = glow("hex", (0.42, 0.08, 1.0), 4.5)
-    for i in range(9):
-        a = 2 * math.pi * i / 9 + 0.3
-        path = [(math.cos(a) * r + rng.uniform(-0.08, 0.08), math.sin(a) * r + rng.uniform(-0.08, 0.08), 0.055 + 0.02 * r) for r in (0.7, 1.0, 1.4, 1.75, 2.2)]
-        tube(path, 0.02, light, sides=4, taper=lambda t: 1.1 - t)
-    die(3, 2, 1, loc=(0, 0, 0.37), rot=(0, 4, -40), scale=0.84)
-    metal = M.iron((0.07, 0.072, 0.082), 0.22, 0.5)
+    """An iron weight slams down on a die, and the floor shatters over violet light."""
+    sky((0.24, 0.09, 0.36), (0.01, 0.006, 0.03), 0.9, clouds=((0.02, 0.012, 0.045), 5.5, 0.56), ambient=(0.07, 0.065, 0.1), low=-0.03, high=0.26)
+    rng = random.Random(6)
+    stone = M.earth((0.25, 0.22, 0.24), lumps=0.7, scale=2.6)
+    count = 13
+    spokes = [2 * math.pi * i / count + rng.uniform(-0.13, 0.13) for i in range(count)]
+    rings = [0.5, 1.1, 1.85, 2.9, 4.6, 8.0]
+    spots = [[r * rng.uniform(0.88, 1.12) for _ in range(count)] for r in rings]
+    for k in range(len(rings) - 1):
+        lean = (22, 13, 6, 2, 0)[k]
+        for i in range(count):
+            j = (i + 1) % count
+            a, b = spokes[i], spokes[j] + (2 * math.pi if j == 0 else 0)
+            corners = [(spots[k][i], a), (spots[k + 1][i], a), (spots[k + 1][j], b), (spots[k][j], b)]
+            flat = [Vector((r * math.cos(t), r * math.sin(t), 0)) for r, t in corners]
+            middle, mid = sum(flat, Vector()) / 4, (a + b) / 2
+            gap = 0.9 + 0.012 * k
+            local = [((p - middle) * gap) for p in flat]
+            c, s = math.cos(-mid), math.sin(-mid)
+            outline = [(p.x * c - p.y * s, p.x * s + p.y * c) for p in local]
+            tilt = lean * rng.uniform(0.6, 1.25)
+            slab(outline, 0.2, stone, bevel=0.02, segments=2, loc=(middle.x, middle.y, -0.1 + 0.012 * tilt * (rings[k + 1] - rings[k]) + rng.uniform(-0.02, 0.03)),
+                 rot=(rng.uniform(-3, 3) * (k < 3), -tilt, math.degrees(mid)))
+    deep = material("deep", lambda t: {"Emission_Color": t.ramp(t.noise(1.4, detail=8, rough=0.7), [(0.35, (0.05, 0.0, 0.2)), (0.52, (0.36, 0.05, 1.0)), (0.7, (0.8, 0.45, 1.0))])},
+                    Base_Color=(0.01, 0.0, 0.02), Emission_Strength=7.0)
+    grid(14, 14, 1, 1, lambda x, y: -0.28, deep)
+    die(3, 2, 1, loc=(0, 0, 0.3), rot=(0, 4, -40), scale=0.84)
+    metal = M.iron((0.075, 0.075, 0.088), 0.16, 0.5)
     body = lathe([(0, 0), (0.86, 0), (0.93, 0.04), (0.95, 0.1), (0.7, 0.98), (0.64, 1.05), (0.4, 1.08), (0.36, 1.16), (0.2, 1.2), (0, 1.2)], metal, 6, sharp=20)
     modify(body, "BEVEL", width=0.035, segments=4, limit_method="ANGLE", angle_limit=math.radians(25))
     ring = lathe([(0.255 + 0.075 * math.cos(math.radians(a)), 0.075 * math.sin(math.radians(a))) for a in range(0, 361, 24)], metal, 64, (0, 0, 1.36), (90, 0, 24), 60)
-    group([body, ring], (0.02, 0, 0.77), (0, 5, 12), 0.86)
-    spark((0, -0.2, 0.14), 30, (0.45, 0.1, 1.0), 0.3)
-    haze((7, 4, 1.2), (0, 0.6, 0.35), 0.7, (0.62, 0.55, 0.72), 1.2, 0.45)
-    lamp((-3.6, -3.2, 4.4), (0, 0, 0.9), 1.2, 560, (1, 0.93, 0.84))
-    lamp((3.6, 3.2, 2.8), (0, 0, 0.9), 1.6, 520, (0.62, 0.5, 1.0))
-    room(22, (0.86, 0.88, 1.0))
-    camera((0, -8.6, 2.0), (0, 0, 0.92), lens=74, fstop=2.0, focus=(0, -0.6, 0.8))
-    return {"bloom": 0.24, "threshold": 0.7, "samples": 160}
+    # The hex it carries, burning on its face.
+    outer = [(0.2 * math.cos(a), 0.2 * math.sin(a)) for a in (math.radians(d) for d in range(42, 319, 6))]
+    inner = [(0.075 + 0.155 * math.cos(a), 0.155 * math.sin(a)) for a in (math.radians(d) for d in range(300, 59, -6))]
+    moon = slab([*outer, *inner], 0.03, glow("moon", (0.62, 0.2, 1.0), 7), bevel=0.004, loc=(0, -0.735, 0.52), rot=(90 - 13.9, 0, 0))
+    links = chain(bezier([(0, 0, 1.62), (0.05, 0.05, 2.1), (0.3, 0.1, 2.4), (0.75, 0.2, 3.4)], 24), metal, 0.42, 0.28, 0.075)
+    group([body, ring, moon, *links], (0.02, 0, 0.7), (0, 5, 9), 0.9)
+    spark((0, -0.3, 0.05), 60, (0.45, 0.12, 1.0), 0.3)
+    for i in range(46):
+        a, far = rng.uniform(0, 2 * math.pi), rng.uniform(0.8, 2.3)
+        at, turn = (math.cos(a) * far, math.sin(a) * far, 0.15 + rng.random() ** 1.5 * 1.1), [rng.uniform(0, 360) for _ in range(3)]
+        # None in front of the die, where it would pass for a pip.
+        if at[1] > 0 or abs(at[0]) > 0.85:
+            rock(rng.uniform(0.02, 0.1) * (1.5 - far * 0.4), stone, i, at, turn, rough=0.7, detail=2)
+    haze((7, 5, 1.6), (0, 0.6, 0.35), 0.55, (0.62, 0.5, 0.8), 1.3, 0.46)
+    lamp((-3.6, -3.2, 4.4), (0, 0, 0.9), 1.2, 520, (1, 0.93, 0.84))
+    lamp((3.6, 3.2, 2.8), (0, 0, 0.9), 1.6, 760, (0.6, 0.4, 1.0))
+    room(18, (0.86, 0.88, 1.0))
+    camera((0, -8.6, 2.5), (0.03, 0, 0.98), lens=72, fstop=2.2, focus=(0, -0.6, 0.8))
+    return {"bloom": 0.34, "threshold": 0.7, "samples": 160}
 
 
 def backstep():
@@ -133,7 +155,7 @@ def shackles():
     lamp((0, -6, 3.4), (0, 0, 0.5), (4.0, 0.7), 110, (1, 0.86, 0.62))
     room(40, (1, 0.92, 0.66))
     camera(eye, (0, 0, 0.6), lens=68, fstop=2.2, focus=(0, -0.7, 0.7))
-    shine = [(0.516, 0.275, 0.10), (0.872, 0.505, 0.075), (0.36, 0.70, 0.06)]
+    shine = [(0.516, 0.275, 0.065), (0.872, 0.505, 0.05)]
     return {"after": lambda a: glint(a, shine), "bloom": 0.24, "threshold": 0.74}
 
 
