@@ -112,21 +112,23 @@
 
 /* Put down by hand, so never quite square to the board. */
 .table-card:nth-child(odd) {
-  rotate: 0.8deg;
+  rotate: 1.2deg;
 }
 
 .table-card:nth-child(even) {
-  rotate: -0.6deg;
+  rotate: -0.9deg;
+  translate: 1px 3px;
 }
 
 /* Nor does the other player put theirs down just as you do. */
 .table-side[data-near="false"] .table-card:nth-child(odd) {
-  rotate: -0.3deg;
+  rotate: -0.7deg;
+  translate: 0 1px;
 }
 
 .table-side[data-near="false"] .table-card:nth-child(even) {
-  rotate: 1.1deg;
-  translate: 0 2px;
+  rotate: 1.6deg;
+  translate: 0 -2px;
 }
 
 .table-side .table-card:nth-child(3n) {
