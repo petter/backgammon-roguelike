@@ -149,10 +149,10 @@
 .table-card .card-frame {
   inset: 0 auto auto 0;
   box-sizing: border-box;
-  width: 11.54em;
-  height: 16.3em;
-  border-radius: 0.58em;
-  font-size: 13px;
+  width: calc(11.54em / var(--print));
+  height: calc(16.3em / var(--print));
+  border-radius: calc(0.58em / var(--print));
+  font-size: calc(13px * var(--print));
   transform: scale(var(--table-k, 0.3466));
   transform-origin: 0 0;
 }

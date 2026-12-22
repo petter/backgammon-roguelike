@@ -73,7 +73,10 @@
 :is(.rarity-rare, .rarity-epic, .rarity-legendary) .card-frame::before {
   content: "";
   position: absolute;
-  inset: 0;
+  top: var(--print-y);
+  left: var(--print-x);
+  width: 11.54em;
+  height: 16.3em;
   border-radius: inherit;
   background:
     url("./stock/linen.webp") 0 0 / 6.7em,

@@ -27,6 +27,10 @@ export function createCard(
   const button = document.createElement("button");
   button.type = "button";
   button.className = `card rarity-${rarity}${large ? " card-large" : ""}`;
+  // No knife cuts a printed sheet quite true: how far off centre each card came out of it.
+  const nth = CARD_IDS.indexOf(card);
+  button.style.setProperty("--cut-x", `${(((nth * 5) % 13) - 6) / 100}em`);
+  button.style.setProperty("--cut-y", `${(((nth * 7) % 11) - 5) / 100}em`);
 
   const art = part("span", "card-art");
   art.append(cardArt(card));
@@ -44,7 +48,7 @@ export function createCard(
   type.append(kindLabel, part("span", "card-rarity", RARITIES[rarity].name));
 
   const foot = part("span", "card-foot");
-  const number = `${CARD_IDS.indexOf(card) + 1}/${CARD_IDS.length}`;
+  const number = `${nth + 1}/${CARD_IDS.length}`;
   foot.append(part("span", "", "Core set"), part("span", "", number));
 
   const frame = part("span", "card-frame");
