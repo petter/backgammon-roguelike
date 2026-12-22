@@ -12,7 +12,7 @@ describe("card art", () => {
     expect(names("art")).toEqual(CARD_IDS.map((id) => `${id}.webp`).toSorted());
   });
 
-  it("has card stock for every rarity, the back, the finish and the foil", () => {
+  it("has card stock for every rarity, the back, the finish, the foil and the seal", () => {
     const stock = [
       ...Object.keys(RARITIES),
       "back",
@@ -23,6 +23,7 @@ describe("card art", () => {
       "gilt",
       "gleam",
     ];
-    expect(names("stock")).toEqual(stock.map((name) => `${name}.webp`).toSorted());
+    const files = [...stock.map((name) => `${name}.webp`), "seal.svg"];
+    expect(names("stock")).toEqual(files.toSorted());
   });
 });

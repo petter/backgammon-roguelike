@@ -46,8 +46,16 @@
   }
 }
 
+/* The cut edge of the stock, in whatever light the card is in. */
+.card,
+.card-back {
+  --edge: color-mix(in srgb, var(--room) 49%, #493100);
+}
+
 .card {
   --ink: #2a2118;
+  /* Ink runs a hair wider than the type. */
+  --run: 0 0 0.02em color-mix(in srgb, currentColor 55%, transparent);
   /*
    * Lit by the lamp over the board, which stands to the left: a shadow falls to the right, as
    * those of the checkers do. A card lying flat has a hair of dark all round where it meets the
@@ -57,10 +65,10 @@
    * each is the thickness of the card.
    */
   --lying:
-    0.022em 0.02em 0 #a2967e, 0 0 0.03em 0.01em #00000094, 0.09em 0.04em 0.07em #000000b8,
+    0.022em 0.02em 0 var(--edge), 0 0 0.03em 0.01em #00000094, 0.09em 0.04em 0.07em #000000b8,
     0.25em 0.08em 0.26em #00000066;
   --lifted:
-    0.035em 0.03em 0 #a2967e, 0 0.1em 0.8em #00000040, 0.6em 0.24em 0.7em #00000026,
+    0.035em 0.03em 0 var(--edge), 0 0.1em 0.8em #00000040, 0.6em 0.24em 0.7em #00000026,
     1.4em 0.5em 1.1em #00000040, 2.8em 0.9em 2.4em #00000066;
   position: relative;
   /* Varnish and linen are blended with the card alone, not with what it lies on. */
@@ -94,19 +102,19 @@
 
 /*
  * Near enough to see how it is printed: paper shows through the ink, which is no blacker than
- * that of the rail, and has run a hair wider than the type.
+ * that of the rail, and how far it has run.
  */
 .card:is(.card-large, .card-raised, :focus-visible, .reveal-face, .table-zoom-card > *) {
   --ink: #342d27;
   --tooth: url("./stock/tooth.webp");
-  text-shadow: 0 0 0.03em currentColor;
+  --run: 0 0 0.03em currentColor;
 }
 
 @media (hover: hover) {
   .card:hover:not(:disabled) {
     --ink: #342d27;
     --tooth: url("./stock/tooth.webp");
-    text-shadow: 0 0 0.03em currentColor;
+    --run: 0 0 0.03em currentColor;
   }
 }
 
@@ -121,12 +129,12 @@
 }
 
 /*
- * Held up in the room, a card gets less of the lamp than the board does, and warmer. It is so
- * far over the table that its shadow falls well clear of it there, wide and pale.
+ * Held up in the room, a card is nearly as light as the checkers under the lamp. It is so far
+ * over the table that its shadow falls well clear of it there, wide and pale.
  */
 .card:is(.reveal-face, .table-zoom-card > *) {
-  --room: #d2c8b8;
-  --lifted: 0.035em 0.03em 0 #a2967e, 4.6em 1.5em 3.4em -0.4em #000000a6;
+  --room: #e7ddcb;
+  --lifted: 0.035em 0.03em 0 var(--edge), 4.6em 1.5em 3.4em -0.4em #000000a6;
 }
 
 /*
@@ -283,6 +291,12 @@
   mix-blend-mode: multiply;
 }
 
+/* Dark words only: pale ones are bare paper, and ink that runs would close on them. */
+.card-name,
+.card-text {
+  text-shadow: var(--run);
+}
+
 .card-name {
   grid-row: 1;
   align-self: center;
@@ -349,13 +363,12 @@
   padding: 0.11em;
   border-radius: 50%;
   /*
-   * A little seal, printed flat like the gem at the other end: a disc and a hairline ring, cut
-   * from the ink by one picture. An outline would be rounded to whole dots, and look heavy on a
-   * small card.
+   * A little seal, engraved like the gem at the other end: a disc and a hairline ring, cut from
+   * the ink by one picture. An outline would be rounded to whole dots, and look heavy on a small
+   * card.
    */
   background: var(--kind-ink, #ddd0b4);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 152 152'%3E%3Ccircle cx='76' cy='76' r='65'/%3E%3Ccircle cx='76' cy='76' r='73.2' fill='none' stroke='%23000' stroke-opacity='.55' stroke-width='4.5'/%3E%3C/svg%3E")
-    0 0 / 100% 100%;
+  mask: url("./stock/seal.svg") 0 0 / 100% 100%;
   color: var(--ink);
 }
 
@@ -402,9 +415,9 @@
 
 .card-rarity {
   color: var(--rarity-ink);
-  font-size: 0.5em;
+  font-size: 0.475em;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.045em;
   text-transform: uppercase;
 }
 
@@ -540,7 +553,7 @@
   background-blend-mode: multiply, normal;
   /* `--lying`, in em of the back's own width. */
   box-shadow:
-    0.002em 0.0017em 0 #a2967e,
+    0.002em 0.0017em 0 var(--edge),
     0 0 0.0026em 0.0009em #00000094,
     0.008em 0.0035em 0.006em #000000b8,
     0.022em 0.007em 0.0225em #00000066;

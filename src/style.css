@@ -343,6 +343,7 @@ kbd {
   box-shadow:
     0.005em 0.002em 0.006em #000000d1,
     -0.004em 0.002em 0.012em #000000b3,
+    -0.02em 0.006em 0.07em #00000080,
     0.045em 0.012em 0.06em #00000080;
   font-size: var(--back);
   transform: translateY(calc(var(--drop, 0px) * -0.3)) rotate(calc(var(--tilt, 0deg) * -0.9));
@@ -353,6 +354,15 @@ kbd {
   margin-left: 0;
 }
 
+/* Fanned out, no two of them face the lamp alike. */
+#opponent-hand .card-back:nth-child(3n + 2) {
+  --room: #9c9386;
+}
+
+#opponent-hand .card-back:nth-child(3n) {
+  --room: #b5ac9d;
+}
+
 /* In hand, cards sit small along the bottom edge and grow when pointed at or focused. */
 #hand .card {
   /* Letters this small have no contrast to spare for a reflection. */
@@ -360,10 +370,10 @@ kbd {
   --linen: 0.05;
   /*
    * Held together, each on top of the one to its left. The lamp is to the left too, so a card
-   * darkens the one under it only along the crease between them, and throws its shadow away.
+   * throws its shadow away from the one under it, and only darkens the crease between them.
    */
   --lying:
-    0.04em 0.04em 0 #ab9f87, 0 0 0.05em 0.015em #000000b3, -0.04em 0.02em 0.1em #00000080,
+    0.04em 0.04em 0 var(--edge), 0 0 0.05em 0.015em #000000b3, -0.1em 0.03em 0.32em #0000008c,
     0.5em 0.12em 0.4em #00000080, 1.8em 0.3em 1.6em #00000080;
   /* Held up to be read, never quite square to the window. */
   --held-up: translate(var(--shift, 0px), -8px) rotate(calc(var(--tilt, 0deg) * 0.13 - 0.7deg));
@@ -386,7 +396,7 @@ kbd {
 #hand .card:is(.card-raised, :focus-visible) {
   --coat: 0.3;
   --linen: 0.08;
-  --room: #dfd6c7;
+  --room: #e7ddcb;
   z-index: 2;
   filter: none;
   transform: var(--held-up);
@@ -396,7 +406,7 @@ kbd {
   #hand .card:hover {
     --coat: 0.3;
     --linen: 0.08;
-    --room: #dfd6c7;
+    --room: #e7ddcb;
     z-index: 2;
     filter: none;
     transform: var(--held-up);

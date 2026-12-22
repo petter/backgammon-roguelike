@@ -15,6 +15,8 @@ that model, light and shoot it. Nothing here ships. The results do, as WebP file
   `gilt` for Legendary. The game slides the one behind the other, so that no two cards shine
   alike and a tilted card flashes.
 
+One piece of the stock is drawn by hand: `src/ui/stock/seal.svg`, the disc behind a card's kind.
+
 ## Drawing
 
 Needs [Blender](https://www.blender.org) 5.3 or later. From the root of the repository, with

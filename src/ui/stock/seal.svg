@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 152">
+  <!-- The disc behind a card's kind: engraved as the gem is, with hatching on the side away from the lamp. -->
+  <mask id="cuts">
+    <path fill="#fff" d="M0 0h152v152H0z" />
+    <path stroke="#000" stroke-opacity=".7" stroke-width="2.6" d="M125 45L133 43M127 51L136 48M128 58L138 54M128 65L140 60M128 72L141 67M126 79L142 73M124 86L142 80M121 94L141 87M41 129L139 95M45 134L136 102M54 138L132 111M65 141L125 120M83 142L112 132" />
+  </mask>
+  <circle cx="76" cy="76" r="65" mask="url(#cuts)" />
+  <circle cx="76" cy="76" r="73.2" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="4.5" />
+</svg>
