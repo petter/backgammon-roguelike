@@ -280,7 +280,7 @@ def printed(a):
     on the picture too, so it fades to the lower right just as the paper round it does. Paper
     and lamp are measured off the photographs of the stock.
     """
-    paper = np.array([0.972, 0.930, 0.833], dtype=np.float32) * 0.95
+    paper = np.array([0.960, 0.904, 0.777], dtype=np.float32) * 0.95
     black = np.array([0.154, 0.136, 0.124], dtype=np.float32)
     h, w, _ = a.shape
     y, x = np.mgrid[0:h, 0:w]

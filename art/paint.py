@@ -10,7 +10,7 @@ GREY = np.array([0.3, 0.59, 0.11], dtype=np.float32)
 
 # Each pass: how wide the brush is, in pixels of the finished picture; how far off the canvas
 # must be before it touches it again; and how unevenly the paint on it is mixed.
-PASSES = ((14, 0.0, 0.05), (7, 0.03, 0.04), (3.5, 0.045, 0.03), (1.8, 0.065, 0.015))
+PASSES = ((15, 0.0, 0.07), (7.5, 0.045, 0.06), (3.8, 0.075, 0.05), (2.0, 0.105, 0.03))
 
 
 def soft(a, radius):
@@ -94,7 +94,7 @@ def stroke(canvas, relief, path, half, color, hairs, grain):
     relief[y0:y1, x0:x1] += cover * (ridge - relief[y0:y1, x0:x1])
 
 
-def painted(a, times=2, grain=0.05, thick=0.06, seed=1):
+def painted(a, times=2, grain=0.035, thick=0.05, seed=1):
     """
     `a` is a render `times` the finished size. `grain` is how far the hairs of the brush part,
     `thick` how much the paint stands out.
