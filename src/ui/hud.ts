@@ -291,10 +291,18 @@ export function createHud(): Hud {
   };
   /** The hand card a touch has raised to be read, and the hand it belongs to. */
   let raised: { index: number; hand: string } | null = null;
-  /** What kind of pointer last pressed a hand card: "touch", "pen", "mouse" or nothing. */
-  let pressedWith = "";
+  /** The last press on a hand card, until it has become a click. */
+  let pressed: PointerEvent | null = null;
+  // A raised card has risen off the spot where it was tapped. That stays its own all the same, so
+  // that a finger need not follow it to tap again and play it.
+  const spot = document.createElement("span");
+  spot.id = "hand-spot";
+  spot.hidden = true;
+  spot.addEventListener("click", () => hand.querySelector<HTMLElement>(".card-raised")?.click());
+  hand.after(spot);
   const lower = () => {
     raised = null;
+    spot.hidden = true;
     for (const card of hand.children) card.classList.remove("card-raised");
   };
   let noticeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -359,6 +367,7 @@ export function createHud(): Hud {
       if (concealed) raised = null;
       const handKey = view.hand.join(",");
       if (raised && raised.hand !== handKey) raised = null;
+      spot.hidden = !raised;
       hand.replaceChildren(
         ...(concealed ? [] : view.hand).map((card, index) => {
           // Why this card cannot be played now, if it cannot. Such a card still takes
@@ -373,13 +382,15 @@ export function createHud(): Hud {
           const button = createCard(card, () => {
             // A finger cannot point at a card without pressing it, so the first tap only
             // raises the card to be read; the second one plays it.
-            const touched = pressedWith === "touch" || pressedWith === "pen";
-            pressedWith = "";
-            if (touched && raised?.index !== index) {
+            const touch = pressed?.pointerType === "mouse" ? null : pressed;
+            pressed = null;
+            if (touch && raised?.index !== index) {
               lower();
               raised = { index, hand: handKey };
               keepOnScreen(button);
               button.classList.add("card-raised");
+              spot.style.translate = `${touch.clientX}px ${touch.clientY}px`;
+              spot.hidden = false;
               return;
             }
             if (blocked) hud.actions?.onBlocked(blocked);
@@ -387,14 +398,14 @@ export function createHud(): Hud {
           });
           fanCard(button, index, view.hand.length);
           button.addEventListener("pointerdown", (event) => {
-            pressedWith = event.pointerType;
+            pressed = event;
           });
           // A press that never becomes a click must not colour the next key press.
           button.addEventListener("pointercancel", () => {
-            pressedWith = "";
+            pressed = null;
           });
           button.addEventListener("keydown", () => {
-            pressedWith = "";
+            pressed = null;
           });
           if (raised?.index === index) button.classList.add("card-raised");
           button.addEventListener("pointerenter", () => keepOnScreen(button));
@@ -448,7 +459,7 @@ export function createHud(): Hud {
       syncHudSpace();
       offer.hidden = true;
       gameOver.hide();
-      raised = null;
+      lower();
       lastModel = null;
       notice.hidden = true;
       isOffline = false;
@@ -466,8 +477,8 @@ export function createHud(): Hud {
   claimVictory.addEventListener("click", () => hud.actions?.onClaimVictory());
   // A tap anywhere else puts a raised card back.
   document.addEventListener("pointerdown", (event) => {
-    if (raised && !(event.target instanceof Element && event.target.closest("#hand .card")))
-      lower();
+    const kept = "#hand .card, #hand-spot";
+    if (raised && !(event.target instanceof Element && event.target.closest(kept))) lower();
   });
   return hud;
 }

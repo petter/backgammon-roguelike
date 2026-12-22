@@ -46,12 +46,21 @@ async function run(page: Page, seed: number, card: CardId) {
   const pick = applyCommand(start, p, { type: "pickCard", index }).state;
   const turn = applyCommand(pick, p, { type: "roll" }).state;
   await diceDown(page);
-  const play = async () => {
-    // Read the raised card before committing it on a touch screen.
-    await page.tap("#hand .card");
-    await page.tap("#hand .card-raised");
+  // On a touch screen the first tap raises a card to be read, and the second one plays it: on the
+  // card, or where the finger already is, though the card has risen off that spot.
+  const play = async (again: "on the card" | "on the spot") => {
+    // Let it settle in the hand.
+    await sleep(300);
+    const box = await page.locator("#hand .card").boundingBox();
+    assert.ok(box);
+    const spot = [box.x + box.width / 2, box.y + box.height * 0.7] as const;
+    await page.touchscreen.tap(...spot);
+    await page.waitForSelector("#hand .card-raised");
+    await sleep(300);
+    if (again === "on the card") await page.tap("#hand .card-raised");
+    else await page.touchscreen.tap(...spot);
   };
-  await play();
+  await play("on the card");
   if (card === "coldFeet") {
     await page.waitForSelector(".table-trap.table-back");
     assert.equal(await page.locator("#hand .card").count(), 0);
@@ -87,7 +96,7 @@ async function run(page: Page, seed: number, card: CardId) {
     await page.waitForSelector("#aim");
     assert.equal(await page.innerText("#aim-name"), name);
     await page.tap("#aim-cancel");
-    await play();
+    await play("on the spot");
     await page.waitForSelector("#aim");
     // Let the board settle into the space above the targeting controls.
     await sleep(300);

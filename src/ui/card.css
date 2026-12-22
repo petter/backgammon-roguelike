@@ -13,21 +13,36 @@
 }
 
 /*
- * A card shown up close leans back from us a little, as one held in the hand does. Only on a
- * screen twice as fine as the plainest: a thing seen in perspective is drawn first and stretched
- * after, and small print would blur. So that it does not, it is drawn `--fine` times its size
- * and then shrunk, which on a phone does not help.
+ * A card shown up close leans back from us, as one held in the hand does, and as near the eye as
+ * that its far end is plainly smaller. Only on a screen twice as fine as the plainest: a thing
+ * seen in perspective is drawn first and stretched after, and small print would blur. So that it
+ * does not, it is drawn `--fine` times its size and then shrunk. Chrome counts in whole dots when
+ * it draws one, so that is half as many again as the screen has; Safari draws them all anyway.
  */
 :root {
   --leaning: rotate(0deg);
   --fine: 1;
 }
 
-@media (min-resolution: 2dppx) and (max-resolution: 2.5dppx) {
+@media (min-resolution: 2dppx) {
   @supports (zoom: 3) {
     :root {
-      --leaning: perspective(54em) rotateX(5deg) rotateY(-2deg);
+      --leaning: perspective(36em) rotateX(9deg) rotateY(-4deg);
       --fine: 3;
+    }
+  }
+}
+
+@media (min-resolution: 2.51dppx) {
+  @supports (zoom: 3) {
+    :root {
+      --fine: 4.5;
+    }
+  }
+
+  @supports (zoom: 3) and (-webkit-touch-callout: none) {
+    :root {
+      --fine: 2;
     }
   }
 }
@@ -41,7 +56,7 @@
 .card,
 .card-back {
   --edge: color-mix(in srgb, var(--room) 60%, #493100);
-  --underside: color-mix(in srgb, var(--room) 38%, #2e2008);
+  --underside: color-mix(in srgb, var(--room) 50%, #4a320f);
   --paper: color-mix(in srgb, var(--room) 78%, #5a4a20);
   --held-by-edge: linear-gradient(99deg, #ece8e2, #fff 25%, #faf8f5 48%, #d8d2ca);
 }
@@ -61,7 +76,7 @@
     0.022em 0.02em 0 var(--edge), 0 0 0.03em 0.01em #00000094, 0.09em 0.04em 0.07em #000000b8,
     0.25em 0.08em 0.26em #00000066;
   --lifted:
-    0.04em 0.06em 0 var(--edge), 0.9em 0.6em 1.1em -0.1em #00000052, 2em 0.95em 1.9em #00000047,
+    0.07em 0.09em 0 var(--edge), 0.9em 0.6em 1.1em -0.1em #00000052, 2em 0.95em 1.9em #00000047,
     3.4em 1.3em 3.2em #00000040;
   position: relative;
   /* Varnish and linen are blended with the card alone, not with what it lies on. */
@@ -127,13 +142,22 @@
 
 /*
  * Held up beside the lamp's own circle, a card is a little dimmer than the checkers in it. Its
- * shadow falls on the table some way under it: to the side, soft, and wider still further out.
+ * shadow falls on the table some way under it: soft, and wider still further out.
  */
 .card:is(.reveal-face, .table-zoom-card > *) {
   --room: #d8cebb;
   --lifted:
-    0.04em 0.06em 0 var(--edge), 1.1em 0.55em 1.2em -0.15em #0000008f,
+    0.07em 0.09em 0 var(--edge), 1.1em 0.55em 1.2em -0.15em #0000008f,
     2.8em 1.15em 2.6em -0.4em #00000085;
+}
+
+/* A card being played is out to the left, level with the lamp: the side by the board is the lit one. */
+.card.reveal-face {
+  --from: -148deg;
+  --held-by-edge: linear-gradient(-99deg, #ece8e2, #fff 25%, #faf8f5 48%, #dcd6ce);
+  --lifted:
+    0.07em 0.09em 0 var(--edge), 0.1em 1em 1.3em -0.1em #0000008f,
+    0.1em 2.3em 2.8em -0.2em #00000085;
 }
 
 /*
@@ -149,7 +173,11 @@
   border-radius: inherit;
   background:
     var(--bend, linear-gradient(#fff, #fff)),
-    linear-gradient(148deg, var(--room) 12%, color-mix(in srgb, var(--room), #1a1108 8%));
+    linear-gradient(
+      var(--from, 148deg),
+      var(--room) 12%,
+      color-mix(in srgb, var(--room), #1a1108 8%)
+    );
   background-blend-mode: multiply;
   mix-blend-mode: multiply;
   pointer-events: none;

@@ -112,7 +112,7 @@
  */
 #offer-cards .card {
   --lifted:
-    0.04em 0.06em 0 var(--edge), 0.3em 0.24em 0.34em -0.04em #0000007a,
+    0.07em 0.09em 0 var(--edge), 0.3em 0.24em 0.34em -0.04em #0000007a,
     0.75em 0.36em 0.7em -0.05em #00000066, 1.4em 0.6em 1.4em #0000004d;
 }
 #offer-cards .card:focus-visible {
