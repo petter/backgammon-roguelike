@@ -111,6 +111,16 @@
   font-size: var(--table-w, 52px);
 }
 
+/* The lamp catches each of them elsewhere, and hardly at all on the far side of the board. */
+.table-back:nth-child(odd) .card-back {
+  --shine: 34% 74%;
+}
+
+.table-side[data-near="false"] .card-back {
+  --shine: 96% 88%;
+  --coat: 0.1;
+}
+
 .table-hex {
   --ring: #5b477a;
 }
@@ -213,15 +223,19 @@
   display: flex;
   flex: none;
   rotate: -0.8deg;
+  zoom: var(--fine);
+  scale: calc(1 / var(--fine));
   transform: var(--leaning);
 }
 
+/* What it grows by is taken off its sides again, so that the words beside it stay put. */
 .table-zoom-card .card {
+  margin: calc(16.3em * (1 / var(--fine) - 1) / 2) calc(11.54em * (1 / var(--fine) - 1) / 2);
   pointer-events: none;
 }
 
 .table-zoom-back {
-  margin: 0;
+  margin: calc(1.4125em * (1 / var(--fine) - 1) / 2) calc(1em * (1 / var(--fine) - 1) / 2);
   font-size: 196px;
 }
 

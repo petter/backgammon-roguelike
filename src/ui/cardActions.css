@@ -100,6 +100,15 @@
 #offer-cards .card:nth-child(3n) {
   --room: #d9d2c6;
 }
+/* Lifted towards the lamp. */
+#offer-cards .card:focus-visible {
+  --room: #fbf5ea;
+}
+@media (hover: hover) {
+  #offer-cards .card:hover {
+    --room: #fbf5ea;
+  }
+}
 /* Dealt by hand, so never quite square to the table. */
 #offer-cards .card:nth-child(3n + 1) {
   rotate: -0.8deg;

@@ -22,16 +22,27 @@
 }
 
 /*
- * A card held up leans back from us a little, as one in the hand does. Seen in perspective its
- * words lose their edge, so only on a screen with dots to spare.
+ * A card shown up close leans back from us a little, as one held in the hand does. Only on a
+ * screen with dots to spare: a thing seen in perspective is drawn first and stretched after, and
+ * small print would blur. For the same reason it is drawn `--fine` times its size, then shrunk.
+ * A phone has so many dots that there is nothing to gain.
  */
 :root {
   --leaning: rotate(0deg);
+  --fine: 1;
 }
 
 @media (min-resolution: 2dppx) {
   :root {
     --leaning: perspective(54em) rotateX(5deg) rotateY(-2deg);
+  }
+}
+
+@media (min-resolution: 2dppx) and (max-resolution: 2.5dppx) {
+  @supports (zoom: 3) {
+    :root {
+      --fine: 3;
+    }
   }
 }
 
@@ -41,15 +52,16 @@
    * Lit by the lamp over the board, which stands to the left: a shadow falls to the right, as
    * those of the checkers do. A card lying flat has a hair of dark all round where it meets the
    * table, and a short shadow on the far side only: any on the lit side would make it hover. One
-   * lifted throws a longer, softer shadow, to that side alone. The first of each is the
-   * thickness of the card.
+   * lifted touches nothing: its shadow is soft and falls clear of it to that side, with only a
+   * breath of dark all round, where it keeps the room's light off what is under it. The first of
+   * each is the thickness of the card.
    */
   --lying:
     0.022em 0.02em 0 #a2967e, 0 0 0.03em 0.01em #00000094, 0.09em 0.04em 0.07em #000000b8,
     0.25em 0.08em 0.26em #00000066;
   --lifted:
-    0.035em 0.03em 0 #a2967e, 0.07em 0.05em 0.06em #000000a6, 0.5em 0.16em 0.5em #00000059,
-    1.4em 0.4em 1.1em #00000073, 2.8em 0.6em 2.4em #00000073;
+    0.035em 0.03em 0 #a2967e, 0 0.1em 0.8em #00000040, 0.6em 0.24em 0.7em #00000026,
+    1.4em 0.5em 1.1em #00000040, 2.8em 0.9em 2.4em #00000066;
   position: relative;
   /* Varnish and linen are blended with the card alone, not with what it lies on. */
   isolation: isolate;
@@ -71,6 +83,7 @@
     transform 0.16s ease-out,
     box-shadow 0.16s ease-out,
     filter 0.16s,
+    --room 0.16s,
     --shine 0.55s ease-out;
 }
 
@@ -113,8 +126,7 @@
  */
 .card:is(.reveal-face, .table-zoom-card > *) {
   --room: #d2c8b8;
-  --lifted:
-    0.035em 0.03em 0 #a2967e, 0.07em 0.05em 0.06em #000000a6, 5.2em -0.4em 3.4em -0.4em #000000a6;
+  --lifted: 0.035em 0.03em 0 #a2967e, 4.6em 1.5em 3.4em -0.4em #000000a6;
 }
 
 /*
@@ -481,13 +493,16 @@
   --coat: 0.14;
 }
 
+/* Turned to the lamp: it runs along the foil and over the picture, and stays off the words. */
 .card:is(.card-raised, :focus-visible) {
-  --shine: 98% 6%;
+  --shine: 58% 92%;
+  --coat: 0.32;
 }
 
 @media (hover: hover) {
   .card:hover {
-    --shine: 98% 6%;
+    --shine: 58% 92%;
+    --coat: 0.32;
   }
 }
 

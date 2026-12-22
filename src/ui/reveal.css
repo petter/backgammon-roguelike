@@ -111,6 +111,10 @@
 
 /* With no turn left to make, a card is drawn flat, or its words would be soft, and leans back. */
 .reveal-still .reveal-flipper {
+  zoom: var(--fine);
+  scale: calc(1 / var(--fine));
+  /* What it grows by is taken off its sides again, so that nothing round it moves. */
+  margin: calc(16.3em * (1 / var(--fine) - 1) / 2) calc(11.54em * (1 / var(--fine) - 1) / 2);
   perspective: none;
   transform: var(--leaning);
   transition: transform 0.4s ease-out;
