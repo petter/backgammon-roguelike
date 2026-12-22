@@ -183,26 +183,35 @@ def charm():
         near = t.node("ShaderNodeTexCoord").outputs["UV"]
         out = t.node("ShaderNodeSeparateXYZ", {0: near})
         along, across = out.outputs["Y"], t.math("ABSOLUTE", t.math("SUBTRACT", out.outputs["X"], 0.5))
-        rib = t.ramp(across, [(0.0, 1.0), (0.025, 0.0)])
-        lean = t.math("SUBTRACT", along, t.math("MULTIPLY", across, 1.3))
-        vein = t.ramp(t.math("SINE", t.math("MULTIPLY", lean, 52.0)), [(0.55, 0.0), (1.0, 1.0)])
-        band = t.math("ADD", along, t.math("MULTIPLY", across, 0.9))
-        pale = t.ramp(band, [(0.52, 0.0), (0.6, 1.0), (0.66, 0.9), (0.72, 0.0)], "EASE")
+        square = t.math("MULTIPLY", across, across)
+        rib = t.ramp(across, [(0.0, 1.0), (0.022, 0.0)], "EASE")
+        # Side veins leave the rib at a slant, fine and a little uneven, and bend toward the tip.
+        stray = t.math("MULTIPLY", t.noise(5, near, detail=2), 0.07)
+        lean = t.math("ADD", t.math("SUBTRACT", along, t.math("MULTIPLY", across, 1.05)), t.math("ADD", square, stray))
+        vein = t.ramp(t.math("SINE", t.math("MULTIPLY", lean, 120.0)), [(0.5, 0.0), (1.0, 1.0)], "EASE")
+        # The pale crescent a clover wears across each leaf, ragged at both edges.
+        ragged = t.math("MULTIPLY", t.noise(13, near, detail=4), 0.16)
+        band = t.math("ADD", along, t.math("ADD", t.math("MULTIPLY", square, 2.1), ragged))
+        pale = t.ramp(band, [(0.46, 0.0), (0.6, 1.0), (0.66, 0.8), (0.8, 0.0)], "EASE")
         body = t.ramp(t.noise(3, detail=5), [(0.35, (0.012, 0.13, 0.018)), (0.7, (0.04, 0.29, 0.03))])
-        marked = t.mix(t.math("MULTIPLY", pale, 0.42), body, (0.36, 0.7, 0.3))
-        lined = t.mix(t.math("MULTIPLY", vein, 0.14), marked, (0.2, 0.5, 0.14))
-        return {"Base_Color": t.mix(t.math("MULTIPLY", rib, 0.55), lined, (0.36, 0.62, 0.24)),
-                "Normal": t.bump(t.math("ADD", t.math("MULTIPLY", vein, -0.25), t.math("MULTIPLY", rib, -1.0)), 0.3, 0.02)}
+        marked = t.mix(t.math("MULTIPLY", pale, 0.3), body, (0.3, 0.62, 0.26))
+        lined = t.mix(t.math("MULTIPLY", vein, 0.22), marked, (0.14, 0.46, 0.1))
+        return {"Base_Color": t.mix(t.math("MULTIPLY", rib, 0.5), lined, (0.3, 0.58, 0.2)),
+                "Normal": t.bump(t.math("ADD", t.math("MULTIPLY", vein, -0.07), t.math("MULTIPLY", rib, -1.0)), 0.25, 0.02)}
 
-    green = material("clover", blade, Roughness=0.34, Subsurface_Weight=0.25, Subsurface_Radius=(0.3, 1.0, 0.12),
-                     Subsurface_Scale=0.08, Coat_Weight=0.3, Coat_Roughness=0.18)
+    def clover_green(name, **finish):
+        return material(name, blade, Subsurface_Weight=0.25, Subsurface_Radius=(0.3, 1.0, 0.12), Subsurface_Scale=0.08, **finish)
+
+    green = clover_green("clover", Roughness=0.38, Coat_Weight=0.25, Coat_Roughness=0.2)
+    # Those behind are dull: a shine out of focus is only a white patch.
+    dull = clover_green("clover behind", Roughness=0.75, Specular_IOR_Level=0.15)
     dew = material("dew", Base_Color=(1, 1, 1), Roughness=0.0, IOR=1.25, Transmission_Weight=1.0)
     outline = heart()
 
     def surface(x, y):
         return 0.34 * abs(x) ** 1.25 + 0.20 * y * y - 0.12 * y - 0.5 * max(0, abs(x) - 0.3) ** 2
 
-    def leaflet(turn, seed, beads):
+    def leaflet(turn, seed, beads, mat):
         rings, m = 18, len(outline)
         verts = [(x * k / rings, y * k / rings) for k in range(rings + 1) for x, y in outline]
         faces = []
@@ -210,7 +219,7 @@ def charm():
             for j in range(m - 1):
                 a = k * m + j
                 faces.append((a, a + 1, a + m + 1, a + m))
-        obj = mesh("leaflet", [(x, y + 0.03, surface(x, y)) for x, y in verts], faces, green)
+        obj = mesh("leaflet", [(x, y + 0.03, surface(x, y)) for x, y in verts], faces, mat)
         layer = obj.data.uv_layers.new(name="UVMap")
         for loop in obj.data.loops:
             x, y = verts[loop.vertex_index]
@@ -227,12 +236,12 @@ def charm():
             drop.parent = obj
         return obj
 
-    def clover(count, loc, rot, scale, seed, beads=0):
-        parts = [leaflet(360 / count * i + 45, seed + i, beads) for i in range(count)]
-        parts.append(tube([(0, 0, 0.02), (0.02, -0.05, -0.6), (-0.1, -0.25, -1.4), (-0.3, -0.5, -2.6)], 0.04, green))
+    def clover(count, loc, rot, scale, seed, beads=0, mat=dull):
+        parts = [leaflet(360 / count * i + 45, seed + i, beads, mat) for i in range(count)]
+        parts.append(tube([(0, 0, 0.02), (0.02, -0.05, -0.6), (-0.1, -0.25, -1.4), (-0.3, -0.5, -2.6)], 0.04, mat))
         return group(parts, loc, rot, scale)
 
-    clover(4, (0.0, 0, 0.16), (64, 8, 4), 1.04, 3, 12)
+    clover(4, (0.0, 0, 0.16), (64, 8, 4), 1.04, 3, 12, green)
     rng = random.Random(8)
     for i in range(18):
         x = rng.choice([-1, 1]) * rng.uniform(1.1, 3.2)
@@ -242,7 +251,7 @@ def charm():
         clover(3, (rng.uniform(-2.4, 2.4), rng.uniform(0.9, 2.0), rng.uniform(-1.9, -1.35)), (rng.uniform(10, 40), 0, rng.uniform(0, 90)), 0.75, 60 + i)
     moon = glow("moon", (1.0, 0.92, 0.72), 5)
     ball(0.6, moon, (3.35, 11, 2.3), detail=5)
-    bokeh(22, 3, (3.6, 1.5, 1.6), (0, 6, 0.4), [(0.9, 1.0, 0.4), (0.7, 0.95, 0.5)], 0.03, 9)
+    bokeh(22, 3, (3.6, 1.5, 1.6), (0, 6, 0.4), [(0.75, 0.9, 0.16), (0.5, 0.85, 0.2)], 0.03, 1.1)
     lamp((-2.4, -2.6, 4.2), (0, 0, 0.2), 1.0, 210, (0.88, 0.95, 1.0))
     lamp((2.8, 3.4, 3.0), (0, 0, 0.2), 1.6, 420, (0.6, 0.76, 1.0))
     camera((0, -6.9, 0.9), (0.05, 0, 0.14), lens=80, fstop=1.8, focus=(0, -0.2, 0.2))
