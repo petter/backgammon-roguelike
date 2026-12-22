@@ -102,24 +102,33 @@ def gleam(samples, scale):
     return np.minimum(shot, 0.55 + (shot - 0.55) * 0.62)
 
 
+# What gold shows of a room with more in it than silver does: lamps, a window, pale walls, and the
+# dark between them. Where each hangs, how wide it is and how strong.
+ROOM = [(-25, 3, 1800), (-17, 0.8, 900), (-12.5, 2.6, 2600), (-7.5, 0.5, 500), (-3.6, 1.6, 900), (1.2, 0.6, 420), (5.2, 2.2, 1500), (9.6, 0.6, 700), (13.5, 1.6, 1500), (18, 3, 2600), (25, 1.4, 1500)]
+# The tones of gold from its darkest to a glint, as hard light over gold that is lit evenly: deep
+# bronze, never black, and champagne, never white. Any redder, and it turns to copper.
+GOLD = [(0.0, (0.10, 0.08, 0.04)), (0.2, (0.22, 0.19, 0.11)), (0.47, (0.46, 0.44, 0.38)), (0.75, (0.65, 0.60, 0.52)), (1.0, (0.92, 0.87, 0.74))]
+
+
 def glare(samples, scale):
     """
-    What gold mirrors on top of that, being polished higher: the lamps themselves, two thin lines
-    so bright that hardly any gold is left in them. Pressed into linen every thread tips the foil
-    another way, so a line breaks up into a crowd of short ones. The threads are too fine to be
-    photographed: the reflection is, and each dot of it is then fetched from where its bit of
-    thread looks. As wide as the threads of `linen`, at the size the browser shows this.
+    What gold mirrors, polished higher than silver: a whole room, in bands of light and shade right
+    across a card. Pressed into linen every thread tips the foil another way, so the edge of a band
+    breaks up into a crowd of short lines. The threads are too fine to be photographed: the
+    reflection is, and each dot of it is then fetched from where its bit of thread looks. As wide
+    as the threads of `linen`, at the size the browser shows this.
     """
-    mirrored(0.08, 0.0, [(-11, 0.5, 300), (8.5, 0.5, 300)])
-    shot = shoot(samples, scale, 0.0, SIZE)
-    h, w, _ = shot.shape
+    mirrored(0.12, 0.05, ROOM)
+    light = shoot(samples, scale, -1.0, SIZE).mean(axis=-1)
+    h, w = light.shape
     threads = round(h / w * WIDE * LARGER * 112 / 6.7)
     height = weave(h, threads, np.random.default_rng(11))[:, :w]
-    reach = 40 * scale
+    reach = 20 * scale
     slopes = [np.roll(height, -1, axis) - np.roll(height, 1, axis) for axis in (0, 1)]
     y, x = np.round(np.mgrid[0:h, 0:w] + reach * np.array(slopes)).astype(int)
-    shot = shot[np.clip(y, 0, h - 1), np.clip(x, 0, w - 1)]
-    return np.clip(shot * 1.2, 0, 1) * np.array([1.0, 0.965, 0.86], dtype=np.float32)
+    light = np.clip((light[np.clip(y, 0, h - 1), np.clip(x, 0, w - 1)] - 0.42) / 0.6, 0, 1)
+    at, tones = zip(*GOLD)
+    return np.stack([np.interp(light, at, tone) for tone in zip(*tones)], axis=-1).astype(np.float32)
 
 
 def splinters(h, w, step, rng):
@@ -286,15 +295,15 @@ def varnish(samples, scale):
     The varnish by itself: the reflection of two lamps in a clear coat over nothing at all. The
     browser adds this light on top of picture and words alike, so they share one surface. They
     are two of those the foil mirrors in `gleam`, so that both coats shine in the same places.
-    Narrow and fairly sharp, with dark ink close on either side: a wide soft light only makes a
-    print look faded.
+    Narrow and sharp, with dark ink close on either side: a wide soft light only makes a print
+    look faded.
     """
     reset()
     plain()
     room_light(0.0)
-    sheet(lambda t: {}, Base_Color=(0, 0, 0), Roughness=0.11, Specular_IOR_Level=0.5)
+    sheet(lambda t: {}, Base_Color=(0, 0, 0), Roughness=0.08, Specular_IOR_Level=0.5)
     overhead()
-    hang(-8.5, 11.5, 3.2, 20, 2240, (1, 1, 1), -32)
-    hang(7.0, -4.6, 2.8, 9, 700, (1, 1, 1), -32)
+    hang(-8.5, 11.5, 1.5, 20, 1050, (1, 1, 1), -32)
+    hang(7.0, -4.6, 1.4, 9, 350, (1, 1, 1), -32)
     a = shoot(samples, scale, 0.0, SIZE).mean(axis=-1, keepdims=True)
     return np.repeat(a / a.max(), 3, axis=-1)

@@ -83,7 +83,8 @@ def rays(cx, cy, inner, outer, count, turn=0.0):
 def teeth(edge, pitch, deep, low):
     """
     A row of small points all round the inside of a rectangle, tips inward. Along the bottom
-    they are only `low`, clear of the small print above them.
+    they are only `low`, clear of the small print above them. Gives the distance to them, whether
+    each dot is on every second point, and whether it is on the half that looks at the lamp.
     """
     x0, y0, x1, y1 = edge
     dx, dy = np.minimum(X - x0, x1 - X), np.minimum(Y - y0, y1 - Y)
@@ -91,7 +92,7 @@ def teeth(edge, pitch, deep, low):
     along = np.where(dx < dy, (Y - y0) / ((y1 - y0) / round((y1 - y0) / pitch)), (X - x0) / ((x1 - x0) / round((x1 - x0) / pitch)))
     into = np.minimum(dx, dy)
     slope = 1 - np.abs(2 * (along % 1) - 1)
-    return (into - deep * slope) * 0.6, np.floor(along).astype(int) % 2
+    return (into - deep * slope) * 0.6, np.floor(along).astype(int) % 2, along % 1 < 0.5
 
 
 class Sheet:
@@ -157,7 +158,7 @@ def front(rarity):
     cloth = np.clip(0.5 + 0.17 * fractal(seed, 1.9) + 0.1 * fractal(seed + 1, 0.7), 0, 1)[..., None]
     base = dark + (light - dark) * cloth
     shine = tone(style.get("shine", "#000000"))
-    row, odd = teeth(rect, 0.427, 0.3, 0.15)
+    row, odd, sunny = teeth(rect, 0.427, 0.3, 0.15)
     point = np.where(odd[..., None] == 1, light * 1.22, dark * 0.72)
     sheet.lay(cover(frame), base)
     if not gold:
@@ -166,11 +167,14 @@ def front(rarity):
     # What is below the rules is kept clear for small print.
     foot = RULES[1] + 0.15 - Y
     if gold:
-        # Engraving: the points are cut into the gold, and every edge catches light.
+        # Engraving: every other point is cut to a ridge, one side bright and the other in shade.
         carved = cover(np.maximum(frame, -foot))
-        sheet.turned = carved * cover(row) * (odd == 1)
-        sheet.relief -= sheet.turned * 0.03
-        sheet.lay(carved * cover(np.abs(row) - 0.016), tone("#5a3208"), 0.62)
+        cut = carved * cover(row) * (odd == 1)
+        sheet.relief -= cut * 0.03
+        sheet.ink *= 1 + (cut * np.where(sunny, 0.12, -0.5))[..., None]
+        # The foot is stamped less smooth than the rest, or a dark band would drown the small print.
+        sheet.turned = np.maximum(cut * 0.9, cover(np.maximum(frame, foot)) * 0.65)
+        sheet.lay(carved * cover(np.abs(row) - 0.013), tone("#4a2c08"), 0.55)
         sheet.lay(cover(np.maximum(frame, np.abs(foot) - 0.016)), tone("#5a3208"), 0.62)
     elif style.get("foil"):
         # Every other point is foil of the frame's own colour, seen only where light falls on it.

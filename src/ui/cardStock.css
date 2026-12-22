@@ -71,27 +71,21 @@
   pointer-events: none;
 }
 
-/* Holographic foil is broken up like thin ice, and every splinter has colours of its own. */
-.rarity-epic .card-frame::before {
+/*
+ * These two mirror more than plain light and shade, so theirs is one picture with the colours in
+ * it, already as dark as foil in shadow. Holographic foil is broken up like thin ice, and every
+ * splinter has colours of its own.
+ */
+:is(.rarity-epic, .rarity-legendary) .card-frame::before {
   background:
     url("./stock/linen.webp") 0 0 / 6.7em,
     url("./stock/prism.webp") var(--shine) / 165% 165%;
   background-blend-mode: soft-light, normal;
 }
 
-/*
- * Gold is yellow enough to stay gold in shade: any redder and it turns to copper. It is polished
- * higher than silver: the light in it is narrower, and at its heart the lamp itself is seen, too
- * bright to look like gold, in `glare`.
- */
+/* Gold, polished higher than silver, shows a whole room: bronze where that is dark, and glints. */
 .rarity-legendary .card-frame::before {
-  background:
-    url("./stock/linen.webp") 0 0 / 6.7em,
-    url("./stock/glare.webp") var(--shine) / 165% 165%,
-    linear-gradient(#e0cc85, #e0cc85),
-    url("./stock/gleam.webp") var(--shine) / 165% 165%,
-    #494012;
-  background-blend-mode: soft-light, screen, multiply, screen, normal;
+  background-image: url("./stock/linen.webp"), url("./stock/glare.webp");
   mask-image: url("./stock/gilt.webp");
 }
 
@@ -119,7 +113,7 @@
 .rarity-common,
 .rarity-uncommon,
 .card-back {
-  --satin: linear-gradient(118deg, #0000 28%, #fff6e436 47%, #fff6e436 52%, #0000 74%);
+  --satin: linear-gradient(118deg, #0000 28%, #fff6e42c 47%, #fff6e42c 52%, #0000 74%);
 }
 
 /*
