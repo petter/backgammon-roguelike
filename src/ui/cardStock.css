@@ -126,11 +126,14 @@
   pointer-events: none;
 }
 
-/* With no foil to outshine it, the coat itself is seen to be satin: a wide, soft band of light. */
-.rarity-common,
-.rarity-uncommon,
+/* The coat itself is satin: a wide, soft band of light, though foil outshines the most of it. */
+.card,
 .card-back {
   --satin: linear-gradient(118deg, #0000 28%, #fff6e42c 47%, #fff6e42c 52%, #0000 74%);
+}
+
+:is(.rarity-rare, .rarity-epic, .rarity-legendary) {
+  --satin: linear-gradient(118deg, #0000 28%, #fff6e41e 47%, #fff6e41e 52%, #0000 74%);
 }
 
 /*
