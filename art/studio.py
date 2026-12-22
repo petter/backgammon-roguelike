@@ -8,6 +8,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 from nodes import Tree
+from press import ART, LEFT, RIGHT, TALL, WIDE
 
 # The picture window on a card is this shape. See `.card-art` in src/ui/card.css.
 WIDTH, HEIGHT = 624, 384
@@ -35,6 +36,16 @@ def reset():
     scene.world = bpy.data.worlds.new("world")
     scene.world.use_nodes = True
     return scene
+
+
+def plain(curve="Standard"):
+    """
+    Colours just as they are, where film would soften them: for foil, and for gold.
+    "Khronos PBR Neutral" keeps them too, and stops the brightest from turning lemon yellow.
+    """
+    look = bpy.context.scene.view_settings
+    look.view_transform = curve
+    look.look = "None"
 
 
 def sky(horizon, zenith, strength=1.0, clouds=None, ambient=None, low=0.0, high=0.45, stars=0.0):
@@ -178,6 +189,25 @@ def blur(a, radius):
     return out.astype(np.float32)
 
 
+def glint(a, spots, color=(1.0, 0.93, 0.74)):
+    """
+    The little stars a lens draws round points of light on polished metal. Each spot is
+    (across, down, reach), as parts of the picture's width and height and of its width.
+    """
+    h, w, _ = a.shape
+    y, x = np.mgrid[0:h, 0:w]
+    light = np.zeros((h, w), dtype=np.float32)
+    for u, v, reach in spots:
+        dx, dy = np.abs(x / w - u) / reach, np.abs(y / h - v) * h / w / reach
+        # Arms that thin out to nothing, the upright one longest, and a bright heart.
+        for along, across, long in ((dy, dx, 1.0), (dx, dy, 0.72)):
+            arm = np.clip(1 - along / long, 0, 1)
+            light += arm ** 2 * np.exp(-((across / (0.010 + 0.022 * arm)) ** 2))
+        light += 0.55 * np.exp(-((dx**2 + dy**2) / 0.012))
+    light = np.clip(light, 0, 1)[..., None] * np.array(color, dtype=np.float32)
+    return 1 - (1 - np.clip(a, 0, 1)) * (1 - light)
+
+
 def develop(a, bloom=0.25, threshold=0.72, contrast=1.04, saturation=1.22, vignette=0.28):
     """Glow around the brightest parts, a little grading, and corners that fall away."""
     h, w, _ = a.shape
@@ -196,15 +226,19 @@ def develop(a, bloom=0.25, threshold=0.72, contrast=1.04, saturation=1.22, vigne
 
 def printed(a):
     """
-    What ink on card stock can show: white is the paper itself, and the deepest black is
-    still a dark brown that gives back a little light. The lamp that lights the card in
-    stock.py falls on the picture too, so it fades the same way to the lower right.
+    What ink on card stock can show: white is the bare paper, never brighter, and the deepest
+    black is still a dark brown that gives back a little light. The lamp that lights the card
+    in stock.py falls on the picture too, so it fades to the lower right just as the paper
+    round it does. Paper and lamp are measured off the photographs of the stock.
     """
-    paper = np.array([0.975, 0.950, 0.890], dtype=np.float32)
-    black = np.array([0.098, 0.088, 0.086], dtype=np.float32)
+    paper = np.array([0.972, 0.930, 0.833], dtype=np.float32)
+    black = np.array([0.128, 0.112, 0.102], dtype=np.float32)
     h, w, _ = a.shape
     y, x = np.mgrid[0:h, 0:w]
-    lamp = 0.985 - 0.06 * x / w - 0.05 * y / h
+    # Across and down the whole card, of which the picture is a part.
+    u = (LEFT + x / w * (RIGHT - LEFT)) / WIDE
+    v = (ART[0] + y / h * (ART[1] - ART[0])) / TALL
+    lamp = 1 - 0.128 * u - 0.144 * v + 0.044 * u * v
     return (black + a * (paper - black)) * lamp[..., None].astype(np.float32)
 
 
@@ -226,11 +260,12 @@ def shrink(a, times):
 
 
 def save(a, path, quality=91):
-    h, w, _ = a.shape
-    image = bpy.data.images.new("print", w, h, alpha=False)
+    """Writes a picture. A fourth channel, if there is one, is how solid it is."""
+    h, w, c = a.shape
+    image = bpy.data.images.new("print", w, h, alpha=c == 4)
     image.colorspace_settings.name = "sRGB"
     flat = np.ones((h, w, 4), dtype=np.float32)
-    flat[:, :, :3] = np.clip(a, 0, 1)[::-1]
+    flat[:, :, :c] = np.clip(a, 0, 1)[::-1]
     image.pixels.foreach_set(flat.ravel())
     image.file_format = "WEBP" if path.endswith(".webp") else "PNG"
     image.save(filepath=path, quality=quality)

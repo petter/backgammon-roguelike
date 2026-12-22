@@ -7,10 +7,11 @@ import math
 
 import bpy
 import numpy as np
+import press
 from nodes import material
-from press import TALL, THREAD, WIDE, weave
+from press import TALL, WIDE
 from shapes import mesh
-from studio import lamp, plate, reset, shoot
+from studio import lamp, plain, plate, reset, shoot, shrink
 
 # The size of a finished card. Enough for the largest card on a sharp screen.
 SIZE = (739, 1043)
@@ -18,7 +19,7 @@ SIZE = (739, 1043)
 ABOVE = 46.0
 
 
-def sheet(build, **inputs):
+def sheet(build, bow=1.0, **inputs):
     """A card lying on the table, with the slight bow every real one has."""
     cols, rows = 48, 68
     verts, faces, uvs = [], [], []
@@ -26,7 +27,7 @@ def sheet(build, **inputs):
         for i in range(cols + 1):
             u, v = i / cols, j / rows
             x, y = (u - 0.5) * WIDE, (v - 0.5) * TALL
-            verts.append((x, y, -0.10 * (2 * u - 1) ** 2 - 0.07 * (2 * v - 1) ** 2 + 0.03 * (2 * u - 1) * (2 * v - 1)))
+            verts.append((x, y, bow * (-0.10 * (2 * u - 1) ** 2 - 0.07 * (2 * v - 1) ** 2 + 0.03 * (2 * u - 1) * (2 * v - 1))))
             uvs.append((u, v))
     for j in range(rows):
         for i in range(cols):
@@ -50,7 +51,7 @@ def overhead():
     bpy.context.scene.camera = obj
 
 
-def hang(x, y, wide, long, power, color, turn=-38):
+def hang(x, y, wide, long, power, color=(1, 1, 1), turn=-38):
     """A lamp beside the camera. Foil at (x, y) mirrors whatever hangs at twice that."""
     strip = lamp((x, y, ABOVE), (x, y, 0), (wide, long), power, color)
     strip.rotation_euler = (0, 0, math.radians(turn))
@@ -59,14 +60,42 @@ def hang(x, y, wide, long, power, color, turn=-38):
 
 def light():
     """
-    One warm lamp high on the left, as over the board. The strips are there for the foil alone:
-    what it mirrors is what makes it read as metal.
+    One warm lamp high on the left, as over the board. The pale ceiling is there for the foil
+    alone, which mirrors it and so shines all over. Where a card's foil is dark and where it
+    flashes depends on how the card lies, so that is laid on in the browser, from `gleam`.
     """
     lamp((-38, 35, 46), (0, 0, 0), 12, 47500, (1.0, 0.968, 0.905))
     room_light(0.42)
-    hang(-10, 10, 3.0, 40, 6400, (1, 0.97, 0.92))
-    hang(-4.2, 4.2, 0.8, 40, 1100, (1, 0.97, 0.92))
-    hang(9.0, -9.0, 2.6, 40, 3600, (0.92, 0.96, 1.0))
+    hang(0, 0, 62, 72, 21500, (1, 0.985, 0.95), 0)
+
+
+def gleam(samples, scale):
+    """
+    What foil mirrors: strips of light in a dim room, in a sheet of plain foil that is never
+    quite flat. White leaves the foil as bright as it can be.
+    """
+    reset()
+    plain()
+    room_light(0.075)
+
+    def build(t):
+        at = t.node("ShaderNodeTexCoord").outputs["Object"]
+        return {"Normal": t.bump(t.noise(0.2, at, detail=2, rough=0.4), 1.0, 0.1)}
+
+    sheet(build, 2.2, Base_Color=(1, 1, 1), Metallic=1.0, Roughness=0.17)
+    overhead()
+    hang(-11, 11, 5.0, 60, 4600)
+    hang(-3.6, 3.6, 1.0, 60, 560)
+    hang(8.5, -8.5, 3.6, 60, 3000)
+    hang(18, -18, 1.4, 60, 760)
+    shot = shoot(samples, scale, 0.0, (SIZE[0] // 2, SIZE[1] // 2))
+    return np.clip((shot - 0.24) / 0.76, 0, 1)
+
+
+def foiled(rarity):
+    """Where a card is foil, as the see-through part of a picture that is otherwise empty."""
+    foil = press.front(rarity).foil[..., None]
+    return shrink(np.concatenate([np.ones_like(foil)] * 3 + [foil], axis=-1), 2)
 
 
 def room_light(strength, color=(0.37, 0.355, 0.34)):
@@ -82,9 +111,8 @@ def tooth(t):
 
 def lit(art, samples, scale):
     """Photographs one side of a card. `art` is a press.Sheet."""
-    scene = reset()
-    scene.view_settings.view_transform = "Standard"
-    scene.view_settings.look = "None"
+    reset()
+    plain()
     maps = {"ink": plate("ink", art.ink), "foil": plate("foil", art.foil, True), "relief": plate("relief", art.relief * 4 + 0.6, True)}
 
     def build(t):
@@ -105,23 +133,42 @@ def lit(art, samples, scale):
     return shoot(samples, scale, 0.0, SIZE)
 
 
-def linen(dots=8, threads=32, scale=4):
+def linen(size=512, threads=112, seed=7):
     """
-    The linen finish by itself, as light and shade on a grey that changes nothing. One small
-    piece, repeated over a whole card, so picture, words and paper are all pressed alike.
+    The linen finish by itself, as light and shade on a grey that changes nothing. One piece,
+    repeated over a card, so picture, words and paper are all pressed alike. Threads differ
+    in weight, wander a little and are pressed unevenly: a perfect grid would look like a screen.
     """
-    n = dots * threads * scale
-    y, x = (np.mgrid[0:n, 0:n].astype(np.float32) + 0.5) / (dots * scale) * THREAD
-    rng = np.random.default_rng(7)
-    # No two threads are quite as thick.
-    uneven = 1 + 0.22 * rng.standard_normal((threads, threads)).repeat(dots * scale, 0).repeat(dots * scale, 1)
-    height = weave(x, y) * uneven
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[0:size, 0:size].astype(np.float32) + 0.5
+
+    def cloud(soft):
+        """Noise that joins up with itself at the edges, about -1 to 1."""
+        fy, fx = np.fft.fftfreq(size)[:, None], np.fft.rfftfreq(size)[None, :]
+        keep = np.exp(-((np.hypot(fy, fx) * soft) ** 2))
+        keep[0, 0] = 0
+        noise = np.fft.irfft2(np.fft.rfft2(rng.standard_normal((size, size))) * keep, s=(size, size))
+        return noise / noise.std() / 2
+
+    def strands(at):
+        """Which thread each dot is on, how far across it, and how heavy that thread is."""
+        wide = np.clip(1 + 0.24 * rng.standard_normal(threads), 0.5, 1.6)
+        edges = np.concatenate([[0], np.cumsum(wide)]) * size / wide.sum()
+        spot = np.interp(at % size, edges, np.arange(threads + 1))
+        index = np.minimum(spot.astype(int), threads - 1)
+        return index, spot - index, np.clip(1 + 0.24 * rng.standard_normal(threads), 0.4, 1.6)[index]
+
+    stray = size / threads * 0.4
+    i, u, heavy = strands(x + cloud(60) * stray)
+    j, v, thick = strands(y + cloud(60) * stray)
+    over = (i + j) % 2 == 0
+    along, across = np.where(over, u, v), np.where(over, v, u)
+    height = np.sqrt(np.clip(1 - (2 * across - 1) ** 2, 0, 1)) * (0.5 + 0.5 * np.sin(math.pi * along))
+    height = height * np.where(over, thick, heavy) * np.clip(0.85 + 0.45 * cloud(150), 0.2, 1.6)
     # The lamp is up on the left: a thread is bright on that side and dark on the other.
-    slope = sum(np.roll(height, -1, axis) - np.roll(height, 1, axis) for axis in (0, 1)) * dots * scale / 2
-    shade = slope.reshape(n // scale, scale, n // scale, scale).mean(axis=(1, 3))
-    speck = rng.standard_normal(shade.shape)
-    shade = 0.5 + 0.04 * shade + 0.018 * speck
-    return np.repeat(np.clip(shade, 0, 1)[..., None], 3, axis=-1).astype(np.float32)
+    shade = sum(np.roll(height, -1, axis) - np.roll(height, 1, axis) for axis in (0, 1))
+    shade = np.clip(0.5 + 0.17 * shade + 0.02 * rng.standard_normal(shade.shape), 0, 1)
+    return np.repeat(shade[..., None], 3, axis=-1).astype(np.float32)
 
 
 def varnish(samples, scale):
@@ -129,9 +176,8 @@ def varnish(samples, scale):
     The varnish by itself: the reflection of a window in a clear coat over nothing at all. The
     browser adds this light on top of picture and words alike, so they share one surface.
     """
-    scene = reset()
-    scene.view_settings.view_transform = "Standard"
-    scene.view_settings.look = "None"
+    reset()
+    plain()
     room_light(0.0)
     sheet(lambda t: {}, Base_Color=(0, 0, 0), Roughness=0.17, Specular_IOR_Level=0.5)
     overhead()

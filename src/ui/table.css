@@ -43,7 +43,7 @@
   margin: 0;
   padding: 0;
   cursor: zoom-in;
-  filter: brightness(0.88);
+  filter: brightness(0.78);
   pointer-events: auto;
 }
 
@@ -100,7 +100,7 @@
   --ring: #f2bf4f;
 }
 
-/* A hex waiting to bite breathes, so it is not missed. */
+/* A hex waiting to bite breathes, so it is not missed: its rim pales and darkens again. */
 .table-hex.card {
   animation: table-breathe 2.4s ease-in-out infinite;
 }
@@ -136,8 +136,7 @@
 @keyframes table-breathe {
   50% {
     box-shadow:
-      0 0 0 2px var(--ring),
-      0 0 14px 3px color-mix(in srgb, var(--ring) 55%, transparent),
+      0 0 0 2px color-mix(in srgb, var(--ring) 45%, #f6ecff),
       var(--lying);
   }
 }

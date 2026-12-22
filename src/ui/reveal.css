@@ -42,7 +42,7 @@
   --glow: #a46bff;
 }
 
-/* A card being played glows in the gold of the table's metal. */
+/* A card being played flashes in the gold of the table's metal. */
 .reveal-play {
   --ink: #ffd27a;
   --glow: #f2bf4f;
@@ -88,7 +88,7 @@
     reveal-glow 0.9s calc(var(--delay) + 0.5s) ease-out both;
 }
 
-/* Played: face up from the start, glowing as it comes in. */
+/* Played: face up from the start, flashing as it comes in. */
 .reveal-play .reveal-spin {
   animation: reveal-glow 0.9s calc(var(--delay) + 0.1s) ease-out both;
 }
@@ -123,6 +123,7 @@
 .reveal-face {
   transform: rotateY(180deg);
   pointer-events: none;
+  animation: reveal-tilt 1s calc(var(--delay) + 0.2s) ease-out both;
 }
 
 .reveal-caption {
@@ -175,6 +176,7 @@
   }
 }
 
+/* A flash as it acts, gone within the second: a card held up to be read gives no light. */
 @keyframes reveal-glow {
   from {
     box-shadow: 0 0 0 0 var(--glow);
@@ -183,7 +185,17 @@
     box-shadow: 0 0 36px 10px var(--glow);
   }
   to {
-    box-shadow: 0 0 18px 2px color-mix(in srgb, var(--glow) 40%, transparent);
+    box-shadow: 0 0 36px 10px transparent;
+  }
+}
+
+/* Held up and turned a little, so the lamp runs across its varnish and foil. */
+@keyframes reveal-tilt {
+  from {
+    --shine: 0% 0%;
+  }
+  to {
+    --shine: 84% 70%;
   }
 }
 
@@ -202,6 +214,7 @@
       reveal-fade 0.3s calc(var(--delay) + var(--hold)) reverse forwards;
   }
 
+  .reveal-face,
   .reveal-spin,
   .reveal:is(.reveal-trap, .reveal-play, .reveal-set) .reveal-spin {
     animation: none;

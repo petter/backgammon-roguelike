@@ -288,11 +288,8 @@ kbd {
 
 /* In hand, cards sit small along the bottom edge and grow when pointed at or focused. */
 #hand .card {
-  /* Where a card touches the one it lies on. The lamp is on the left, so no shadow falls there. */
-  --touch: drop-shadow(0 1px 1.5px #00000080);
-  --linen: 0.3;
+  --linen: 0.25;
   margin-left: -62px;
-  filter: var(--touch);
   transform: translateY(var(--drop, 0px)) rotate(var(--tilt, 0deg)) scale(0.66);
   transform-origin: bottom center;
 }
@@ -307,14 +304,14 @@ kbd {
  * It straightens as it rises; `--shift` is set from script to keep it inside the window.
  */
 #hand .card:is(.card-raised, :focus-visible) {
-  --linen: 0.7;
+  --linen: 0.5;
   z-index: 2;
   transform: translate(var(--shift, 0px), -8px) scale(1);
 }
 
 @media (hover: hover) {
   #hand .card:hover {
-    --linen: 0.7;
+    --linen: 0.5;
     z-index: 2;
     transform: translate(var(--shift, 0px), -8px) scale(1);
   }
@@ -326,7 +323,8 @@ kbd {
     transform 0.16s ease-out,
     translate 0.16s ease-out,
     box-shadow 0.16s ease-out,
-    filter 0.16s;
+    filter 0.16s,
+    --shine 0.55s ease-out;
 }
 
 /* A card that is itself raised stays where it was put, so it cannot be pushed off screen. */
@@ -342,17 +340,17 @@ kbd {
 
 /* A card that cannot be played now looks faded, as if set aside; point at it to read it. */
 #hand .card-blocked {
-  filter: saturate(0.35) brightness(0.72) var(--touch);
+  filter: saturate(0.35) brightness(0.72);
   cursor: not-allowed;
 }
 
 #hand .card-blocked:is(.card-raised, :focus-visible) {
-  filter: var(--touch);
+  filter: none;
 }
 
 @media (hover: hover) {
   #hand .card-blocked:hover {
-    filter: var(--touch);
+    filter: none;
   }
 }
 

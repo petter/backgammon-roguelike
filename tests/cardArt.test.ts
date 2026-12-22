@@ -12,8 +12,8 @@ describe("card art", () => {
     expect(names("art")).toEqual(CARD_IDS.map((id) => `${id}.webp`).toSorted());
   });
 
-  it("has card stock for every rarity, the back and the finish", () => {
-    const stock = [...Object.keys(RARITIES), "back", "varnish", "linen"];
+  it("has card stock for every rarity, the back, the finish and the foil", () => {
+    const stock = [...Object.keys(RARITIES), "back", "varnish", "linen", "foil", "gilt", "gleam"];
     expect(names("stock")).toEqual(stock.map((name) => `${name}.webp`).toSorted());
   });
 });

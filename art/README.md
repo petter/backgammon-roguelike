@@ -8,6 +8,10 @@ that model, light and shoot it. Nothing here ships. The results do, as WebP file
   `src/ui/card.css` sets the words over it as text.
 - `src/ui/stock/varnish.webp` and `linen.webp`: the finish, laid over paper, picture and words
   alike. Varnish is the lamp's reflection; linen is a small tile of the pressed threads.
+- `src/ui/stock/gleam.webp`, `foil.webp` and `gilt.webp`: the light in the foil. `gleam` is what
+  foil mirrors. The other two are maps of where a card is foil, `foil` for Rare and Epic and
+  `gilt` for Legendary. The game slides the one behind the other, so that no two cards shine
+  alike and a tilted card flashes.
 
 ## Drawing
 
@@ -28,7 +32,8 @@ The very first run is slower while Blender prepares the graphics card.
 
 - `press.py`: the flat print. Ink, foil and relief for each rarity and the back, in the same em
   measures as `src/ui/card.css`. Move a panel in one and it has to move in the other.
-- `stock.py`: that print as paper and foil under a lamp, and the varnish and linen by themselves.
+- `stock.py`: that print as paper and foil under a lamp, and the varnish, linen and light in
+  the foil by themselves.
 - `scenes/`: one function for each card's picture, listed in `SCENES` at the foot of each file.
 - `studio.py`: sky, lamps, camera, developing. `materials.py`, `pieces.py`, `nature.py`,
   `shapes.py` and `nodes.py`: what the scenes are built from.

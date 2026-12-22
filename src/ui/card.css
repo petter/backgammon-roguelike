@@ -1,23 +1,33 @@
 /*
  * Cards are photographs of printed card stock, one for each rarity and one for the back,
  * made by the scripts in `art/`. The picture and the words are laid over the stock here, to
- * the measures in `art/press.py`, and one coat of varnish shines over all of it.
+ * the measures in `art/press.py`, and one coat of varnish shines over all of it. What foil and
+ * varnish mirror depends on how a card lies: `--shine` moves both.
  * Everything is sized in em, so one font-size scales a whole card.
  *
  * Rarity names and colours follow the familiar loot scale. Rare is edged in silver foil,
  * Epic in holographic foil, and Legendary is stamped in gold.
  */
+@property --shine {
+  syntax: "<percentage>+";
+  inherits: true;
+  initial-value: 36% 30%;
+}
+
 .card {
   --ink: #221911;
   /*
    * Lit from the upper left, as the board is. A card lying flat casts hardly any shadow, only
    * a dark line where it meets the table; one held up throws a longer, softer one. The first
-   * shadow of each is the thickness of the card itself.
+   * shadow of each is the thickness of the card itself; the last, faint and all round, is the
+   * light of the room it keeps off what lies close behind it.
    */
   --lying:
     0.015em 0.03em 0 #a89c85, 0.035em 0.06em 0.07em #000000d1, 0.1em 0.16em 0.2em #00000085,
-    0.2em 0.32em 0.6em #00000040;
-  --lifted: 0.015em 0.03em 0 #a89c85, 0.2em 0.3em 0.4em #00000073, 1em 1.7em 2.4em #0000008c;
+    0.2em 0.32em 0.6em #00000040, 0 0 0.45em #0000008c;
+  --lifted:
+    0.015em 0.03em 0 #a89c85, 0.2em 0.3em 0.4em #00000073, 1em 1.7em 2.4em #0000008c,
+    0 0 0.8em #000000a6;
   position: relative;
   /* Varnish and linen are blended with the card alone, not with what it lies on. */
   isolation: isolate;
@@ -38,7 +48,8 @@
   transition:
     transform 0.16s ease-out,
     box-shadow 0.16s ease-out,
-    filter 0.16s;
+    filter 0.16s,
+    --shine 0.55s ease-out;
 }
 
 /* The pick is the moment to look at a card properly, so it is shown larger. */
@@ -132,6 +143,54 @@
 
 .rarity-legendary .card-frame {
   background-image: url("./stock/legendary.webp");
+}
+
+/*
+ * What the foil mirrors, laid over the stock where the stock is foil. The photographs show it
+ * shining all over; this darkens it, but for the flashes, toward `--deep`, the foil's own colour
+ * in shadow. Holographic foil splits the light into `--hues` as well.
+ */
+:is(.rarity-rare, .rarity-epic, .rarity-legendary) .card-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    url("./stock/linen.webp") 0 0 / 6.7em,
+    var(--hues, linear-gradient(#fff, #fff)) var(--shine) / 260% 260%,
+    url("./stock/gleam.webp") var(--shine) / 210% 210%,
+    var(--deep);
+  background-blend-mode: overlay, multiply, screen, normal;
+  mask: url("./stock/foil.webp") 0 0 / 100% 100%;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.rarity-rare {
+  --deep: #2b3646;
+}
+
+.rarity-epic {
+  --deep: #3a3050;
+  --hues: repeating-linear-gradient(
+    124deg,
+    #ffa6cf,
+    #ffd9a0 4%,
+    #f4ffa8 8%,
+    #a4ffcb 12%,
+    #9beaff 17%,
+    #a9b4ff 22%,
+    #eaa4ff 27%,
+    #ffa6cf 31%
+  );
+}
+
+.rarity-legendary {
+  --deep: #5c3308;
+}
+
+.rarity-legendary .card-frame::before {
+  mask-image: url("./stock/gilt.webp");
 }
 
 /* Ink darkens the paper it is printed on and lets its grain show. */
@@ -284,26 +343,46 @@
 
 /*
  * The varnish: the reflection of a lamp in the clear coat, lying over picture, words and
- * paper alike. It slides as a card is pointed at, as a reflection does when a card is tilted.
+ * paper alike, and broken up by the threads pressed into it. It slides as a card is pointed
+ * at, as a reflection does when a card is tilted.
  */
-.card-gloss {
+.card-gloss,
+.card-back::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: url("./stock/varnish.webp") var(--shine, 36% 30%) / 150% 150%;
+  background:
+    url("./stock/linen.webp") 0 0 / 6.7em,
+    url("./stock/varnish.webp") var(--shine) / 150% 150%;
+  background-blend-mode: overlay;
   mix-blend-mode: screen;
-  opacity: 0.24;
+  opacity: 0.32;
   pointer-events: none;
-  transition: background-position 0.55s ease-out;
 }
 
-/* No two cards lie quite alike under the lamp. */
-:is(.card, .card-back):nth-child(3n + 2) {
-  --shine: 58% 14%;
+/* No two cards lie quite alike under the lamp. Seven ways, so neighbours always differ. */
+:is(.card, .card-back):nth-child(7n + 2) {
+  --shine: 62% 12%;
 }
 
-:is(.card, .card-back):nth-child(3n) {
-  --shine: 14% 44%;
+:is(.card, .card-back):nth-child(7n + 3) {
+  --shine: 14% 48%;
+}
+
+:is(.card, .card-back):nth-child(7n + 4) {
+  --shine: 78% 40%;
+}
+
+:is(.card, .card-back):nth-child(7n + 5) {
+  --shine: 48% 62%;
+}
+
+:is(.card, .card-back):nth-child(7n + 6) {
+  --shine: 4% 16%;
+}
+
+:is(.card, .card-back):nth-child(7n) {
+  --shine: 92% 22%;
 }
 
 .card:is(.card-raised, :focus-visible) {
@@ -317,9 +396,9 @@
 }
 
 /*
- * The linen finish pressed into playing cards, over picture, words and paper alike. In soft
- * light it leaves the paper clean and shows most in the dark inks, as it does on a real card.
- * `--linen` fades it where a card is small: from that far off, threads are too fine to see.
+ * The linen finish pressed into playing cards, over picture, words and paper alike. Away from
+ * the lamp's reflection it is only just there. `--linen` fades it where a card is small: from
+ * that far off, threads are too fine to see.
  */
 .card::after,
 .card-back::before {
@@ -327,9 +406,9 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: url("./stock/linen.webp") 0 0 / 3.68em;
+  background: url("./stock/linen.webp") 0 0 / 6.7em;
   mix-blend-mode: soft-light;
-  opacity: var(--linen, 0.85);
+  opacity: var(--linen, 0.5);
   transition: opacity 0.16s;
   pointer-events: none;
 }
@@ -349,21 +428,19 @@
     0.0015em 0.003em 0 #a89c85,
     0.003em 0.005em 0.006em #000000d1,
     0.009em 0.014em 0.017em #00000085,
-    0.017em 0.028em 0.052em #00000040;
+    0.017em 0.028em 0.052em #00000040,
+    0 0 0.045em #00000099;
   font-size: 34px;
 }
 
 /* The same threads, in em of the back's own width. */
 .card-back::before {
-  background-size: 0.319em;
+  background-size: 0.58em;
 }
 
 .card-back::after {
   content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: url("./stock/varnish.webp") var(--shine, 36% 30%) / 150% 150%;
-  mix-blend-mode: screen;
-  opacity: 0.3;
+  background-size:
+    0.58em,
+    150% 150%;
 }

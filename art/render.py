@@ -3,9 +3,9 @@ Draws the cards with Blender. Run from the root of the repository:
 
   blender -b --factory-startup -P art/render.py -- [names...] [--draft] [--out folder]
 
-A name is a card's id, a rarity, `back`, `varnish` or `linen`; without any, everything is
-drawn. The pictures go straight into src/ui. `--draft` makes quick, rough ones, and `--out`
-puts them somewhere else.
+A name is a card's id, a rarity, `back`, `varnish`, `linen`, `gleam`, `foil` or `gilt`;
+without any, everything is drawn. The pictures go straight into src/ui. `--draft` makes quick,
+rough ones, and `--out` puts them somewhere else.
 """
 
 import importlib
@@ -23,6 +23,8 @@ import stock
 import studio
 
 BOOKS = ("scenes.dice", "scenes.board", "scenes.hexes", "scenes.gambits")
+# Which rarity each map of foil is taken from. Rare and Epic are stamped alike.
+FOILED = {"foil": "rare", "gilt": "legendary"}
 
 
 def picture(scene, draft):
@@ -40,8 +42,10 @@ def paper(name, draft):
     samples, times = (40, 1) if draft else (96, 2)
     if name == "linen":
         return stock.linen()
-    if name == "varnish":
-        shot = stock.varnish(samples, times)
+    if name in FOILED:
+        return stock.foiled(FOILED[name])
+    if name in ("varnish", "gleam"):
+        shot = getattr(stock, name)(samples, times)
     else:
         shot = stock.lit(press.back() if name == "back" else press.front(name), samples, times)
     return studio.shrink(shot, times)
@@ -58,13 +62,14 @@ def main():
     scenes = {}
     for book in BOOKS:
         scenes.update(importlib.import_module(book).SCENES)
-    papers = [*press.STYLES, "back", "varnish", "linen"]
+    papers = [*press.STYLES, "back", "varnish", "linen", "gleam", *FOILED]
     for name in [a for a in given if a != "--draft"] or [*papers, *scenes]:
         start = time.time()
         folder = os.path.join(out, "stock" if name in papers else "art")
         os.makedirs(folder, exist_ok=True)
         shot = paper(name, draft) if name in papers else picture(scenes[name], draft)
-        studio.save(shot, os.path.join(folder, f"{name}.webp"))
+        # Threads are seen so faintly that they can be packed small.
+        studio.save(shot, os.path.join(folder, f"{name}.webp"), 60 if name == "linen" else 91)
         print(f"[{name}] {time.time() - start:.1f}s", flush=True)
 
 

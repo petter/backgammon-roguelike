@@ -15,9 +15,6 @@ LEFT, RIGHT = 0.9, WIDE - 0.9
 NAME, ART, RAIL, RULES = (0.88, 2.48), (2.72, 8.72), (8.72, 10.02), (10.24, 14.92)
 GEM = (RIGHT - 0.62, sum(RAIL) / 2)
 
-# The linen finish: how far apart its threads are.
-THREAD = 0.115
-
 DOTS = 100
 W, H = round(WIDE * DOTS), round(TALL * DOTS)
 Y, X = (np.mgrid[0:H, 0:W].astype(np.float32) + 0.5) / DOTS
@@ -82,14 +79,6 @@ def rays(cx, cy, inner, outer, count, turn=0.0):
     return np.maximum(np.maximum(aside - half, inner - far), far - outer), index.astype(int) % count
 
 
-def weave(x, y):
-    """The linen finish pressed into a playing card: threads over and under each other, 0 to 1."""
-    u, v = x / THREAD, y / THREAD
-    over = (np.floor(u) + np.floor(v)) % 2 == 0
-    along, across = np.where(over, u, v) % 1, np.where(over, v, u) % 1
-    return np.sqrt(1 - (2 * across - 1) ** 2) * (0.5 + 0.5 * np.sin(math.pi * along))
-
-
 def teeth(edge, pitch, deep, low):
     """
     A row of small points all round the inside of a rectangle, tips inward. Along the bottom
@@ -136,17 +125,10 @@ PAPER = tone("#efe7d6")
 STYLES = {
     "common": {"frame": ("#6c675d", "#8b8578"), "rail": "#2c2823", "edge": "#ded6c4", "gem": "#e9e6df"},
     "uncommon": {"frame": ("#214a29", "#3a7140"), "rail": "#17261a", "edge": "#b9d3a6", "gem": "#3fc03a"},
-    "rare": {"frame": ("#163765", "#2a5d9f"), "rail": "#121e30", "edge": "#dfe3ea", "gem": "#1c78d6", "foil": True, "metal": 0.5, "shine": "#2d5a9b"},
-    "epic": {"frame": ("#3e2160", "#6d3aa2"), "rail": "#221632", "edge": "#d9cdf0", "gem": "#a13ce6", "foil": True, "metal": 0.55, "shine": "#6a3fa8"},
-    "legendary": {"frame": ("#c08a34", "#dba74a"), "rail": "#2c1a0b", "edge": "#f0c264", "gem": "#ff8412", "foil": True, "metal": 1.0},
+    "rare": {"frame": ("#163765", "#2a5d9f"), "rail": "#121e30", "edge": "#dfe3ea", "gem": "#1c78d6", "foil": True, "metal": 0.5, "shine": "#3f77c4"},
+    "epic": {"frame": ("#43246a", "#7440ac"), "rail": "#221632", "edge": "#e6e4ec", "gem": "#a13ce6", "foil": True, "metal": 0.5, "shine": "#8f5bd2"},
+    "legendary": {"frame": ("#cb9c4a", "#e0b660"), "rail": "#2c1a0b", "edge": "#f3d48c", "gem": "#ff8412", "foil": True, "metal": 1.0},
 }
-
-
-def rainbow(turns=3.0, pale=0.66):
-    """The shifting colours of holographic foil, laid in slanting bands."""
-    t = (X * 0.9 + Y * 0.55) / WIDE * turns + fractal(77, 2.4) * 0.06
-    bands = np.stack([0.5 + 0.5 * np.cos(2 * math.pi * (t + k)) for k in (0.0, 0.33, 0.67)], axis=-1)
-    return (pale + (0.96 - pale) * bands).astype(np.float32)
 
 
 def parchment(sheet, shape, seed):
@@ -164,7 +146,7 @@ def front(rarity):
     seed = 100 + 10 * list(STYLES).index(rarity)
     sheet = Sheet(PAPER, seed)
     dark, light = (tone(c) for c in style["frame"])
-    edge = rainbow() if rarity == "epic" else tone(style["edge"])
+    edge = tone(style["edge"])
     gold = rarity == "legendary"
 
     rect = (BORDER, BORDER, WIDE - BORDER, TALL - BORDER)
@@ -172,10 +154,6 @@ def front(rarity):
     cloth = np.clip(0.5 + 0.17 * fractal(seed, 1.9) + 0.1 * fractal(seed + 1, 0.7), 0, 1)[..., None]
     base = dark + (light - dark) * cloth
     shine = tone(style.get("shine", "#000000"))
-    if rarity == "epic":
-        # The violet is printed over holographic foil, which shines through it.
-        base = base * (0.84 + 0.3 * rainbow(1.6, 0.2))
-        shine = shine * (0.45 + 0.75 * rainbow(4.0, 0.3))
     row, odd = teeth(rect, 0.427, 0.3, 0.15)
     point = np.where(odd[..., None] == 1, light * 1.22, dark * 0.72)
     sheet.lay(cover(frame), base)
@@ -233,16 +211,19 @@ def gem(sheet, color, edge, foil):
         sheet.lay(cover(stone - 0.05), INK)
         sheet.lay(cover(line(stone, 0.03, -0.05)), edge, 0.6)
     table = (np.abs(dx) + np.abs(dy)) / math.sqrt(2) - 0.13
-    lit = np.where(dy < 0, np.where(dx < 0, 1.5, 1.12), np.where(dx < 0, 0.8, 0.52))
+    # Eight facets round a flat top, each turned a little further from the lamp on the left.
+    facing = np.floor(np.arctan2(dy, dx) / (math.pi / 4)).astype(int) % 8
+    lit = np.array([0.62, 0.46, 0.66, 0.92, 1.28, 1.72, 1.2, 0.84], dtype=np.float32)[facing]
     facet = color * lit[..., None] + np.maximum(lit - 1.05, 0)[..., None] * 0.55
-    facet = np.where((table < 0)[..., None], color * 1.1 + 0.12, facet)
+    top = 1.16 - 0.9 * (dx + dy)
+    facet = np.where((table < 0)[..., None], color * top[..., None] + 0.1, facet)
     sheet.lay(cover(stone), np.clip(facet, 0, 1))
 
 
 def worn(sheet, seed):
-    """A card that has been held: the cut edge a touch darker and softer than the middle."""
+    """A card that has been held: a trace of dirt on the cut, and flat right up to it."""
     rim = box(0, 0, WIDE, TALL, 0.58)
-    soil = np.exp(rim / 0.09) * (0.1 + 0.05 * fractal(seed + 9, 1.3))
+    soil = np.exp(rim / 0.03) * (0.1 + 0.05 * fractal(seed + 9, 1.3))
     sheet.ink *= np.clip(1 - np.clip(soil, 0, 0.3)[..., None] * np.array([0.8, 1.0, 1.3], dtype=np.float32), 0, 1)
 
 
