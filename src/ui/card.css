@@ -436,6 +436,11 @@
   text-transform: uppercase;
 }
 
+/* The longest of them, beside the longest kinds: set closer, so the two keep apart. */
+.rarity-uncommon .card-rarity {
+  letter-spacing: 0.01em;
+}
+
 .card-text {
   grid-row: 6;
   align-self: center;
