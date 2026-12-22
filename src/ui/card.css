@@ -297,10 +297,22 @@
   text-shadow: var(--run);
 }
 
+/*
+ * Words stand in the middle of their panels, by their capitals. Left to itself, a browser rounds
+ * where a line stands to whole pixels, and small print on a phone is only six of them high.
+ */
+.card-name,
+.card-kind-word,
+.card-rarity,
+.card-text,
+.card-foot > span {
+  text-box: trim-both cap alphabetic;
+}
+
 .card-name {
   grid-row: 1;
   align-self: center;
-  padding: 0.06em 0.46em 0;
+  padding: 0 0.46em;
   font-size: 0.98em;
   font-weight: 700;
   font-variant-caps: small-caps;
@@ -423,8 +435,7 @@
 
 .card-text {
   grid-row: 6;
-  display: grid;
-  align-content: center;
+  align-self: center;
   padding: 0 0.48em;
   font-size: 0.8em;
   line-height: 1.24;

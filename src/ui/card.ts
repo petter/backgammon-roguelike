@@ -37,7 +37,10 @@ export function createCard(
 
   const type = part("span", "card-type");
   const kindLabel = part("span", `card-kind kind-${kind.toLowerCase()}`);
-  kindLabel.append(glyph(KIND_GLYPH[kind], "card-kind-glyph"), kind);
+  kindLabel.append(
+    glyph(KIND_GLYPH[kind], "card-kind-glyph"),
+    part("span", "card-kind-word", kind),
+  );
   type.append(kindLabel, part("span", "card-rarity", RARITIES[rarity].name));
 
   const foot = part("span", "card-foot");
