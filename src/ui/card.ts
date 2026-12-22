@@ -52,7 +52,9 @@ export function createCard(
   foot.append(part("span", "", "Core set"), part("span", "", number));
 
   const frame = part("span", "card-frame");
-  frame.append(plate, art, type, part("span", "card-text", text), foot);
+  // The last two words keep together: no line holds one word alone.
+  const rules = part("span", "card-text", text.replace(/ (?=\S+$)/, "\u00a0"));
+  frame.append(plate, art, type, rules, foot);
   button.append(frame, part("span", "card-gloss"));
   if (onClick) button.addEventListener("click", onClick);
   return button;

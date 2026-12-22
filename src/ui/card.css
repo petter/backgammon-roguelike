@@ -442,7 +442,8 @@
   padding: 0 0.48em;
   font-size: 0.8em;
   line-height: 1.24;
-  text-wrap: pretty;
+  /* Not `pretty`: Safari then ends lines this short far too soon, and the rules outgrow the panel. */
+  text-wrap: wrap;
 }
 
 /* The collector line: the set and the card's number, in plain small print. */
