@@ -68,21 +68,21 @@ def lead_weight():
 
 
 def spectre():
-    """What a ghost is made of: dark within, and lit where its skin turns away from us."""
+    """What the hand of a hex is made of: old bone gone violet, with a little light of its own where it turns from us."""
 
     def build(t):
-        rim = t.node("ShaderNodeLayerWeight", {"Blend": 0.42}).outputs["Facing"]
-        vein = t.noise(3.0, detail=7, rough=0.65, warp=0.5)
-        lit = t.math("ADD", rim, t.math("MULTIPLY", t.math("SUBTRACT", vein, 0.5), 0.5))
-        return {"Emission_Color": t.ramp(lit, [(0.12, (0.012, 0.0, 0.05)), (0.42, (0.14, 0.015, 0.5)), (0.7, (0.5, 0.16, 1.0)), (0.92, (0.95, 0.75, 1.0))]),
-                "Alpha": t.ramp(lit, [(0.05, 0.62), (0.5, 0.95)])}
+        rim = t.node("ShaderNodeLayerWeight", {"Blend": 0.35}).outputs["Facing"]
+        mottle, fine = t.noise(3.0, detail=7, rough=0.65, warp=0.5), t.noise(16, detail=6, rough=0.7)
+        return {"Base_Color": t.ramp(mottle, [(0.34, (0.075, 0.035, 0.14)), (0.52, (0.21, 0.125, 0.32)), (0.7, (0.44, 0.33, 0.52))]),
+                "Emission_Color": t.ramp(rim, [(0.35, (0.0, 0.0, 0.0)), (0.95, (0.34, 0.12, 0.8))]),
+                "Normal": t.bump(t.math("ADD", mottle, t.math("MULTIPLY", fine, 0.35)), 0.5, 0.05)}
 
-    return material("spectre", build, Base_Color=(0.02, 0.004, 0.05), Roughness=0.35, Emission_Strength=2.6)
+    return material("spectre", build, Roughness=0.55, Emission_Strength=0.5)
 
 
 def claw(loc, rot, scale=1.0, curl=1.0, spread=1.0):
     """The hand of a hex, all bone and claw. It reaches to the left, with its back turned up."""
-    skin, nail = spectre(), glow("nail", (0.86, 0.7, 1.0), 2.6)
+    skin, nail = spectre(), material("nail", Base_Color=(0.62, 0.54, 0.43), Roughness=0.35)
     palm = [ball(0.52, skin, (0.12, 0, 0), (1.2, 1.06, 0.46)), ball(0.34, skin, (0.1, -0.36, -0.06), (1.2, 0.8, 0.6)), ball(0.3, skin, (0.62, 0, 0.03), (1.5, 1.1, 0.95))]
     lumps, nails = palm, []
 
@@ -111,16 +111,15 @@ def backstep():
     checker(True, (0.02, -0.56, 0.52), (10, -20, 6), 1.04)
     claw((1.72, -0.2, 1.05), (12, -14, 8), 1.18)
     for y, seed in ((-1.25, 3), (-0.68, 8), (-0.18, 12)):
-        breeze([(-2.6, y, 0.04), (-1.8, y, 0.05), (-1.0, y + 0.04, 0.06), (0.1, y + 0.1, 0.1)], 0.42, VIOLET, 2.4, 1.0, seed, face=(0, -0.2, 1))
+        breeze([(-2.6, y, 0.04), (-1.8, y, 0.05), (-1.0, y + 0.04, 0.06), (0.1, y + 0.1, 0.1)], 0.42, VIOLET, 1.1, 0.8, seed, face=(0, -0.2, 1))
     haze((5.0, 4.6, 3.0), (4.3, 0.8, 1.6), 1.0, (0.42, 0.2, 0.85), 1.9, 0.46, 0.35, 0.3)
-    spark((1.0, -0.6, 1.9), 50, VIOLET, 0.3)
-    spark((0.6, 0.9, 0.4), 40, VIOLET, 0.2)
-    lamp((-3.8, -3.0, 7.0), (0, 0, 0.6), 0.8, 330, (0.95, 0.95, 1.0))
+    spark((0.6, 0.9, 0.4), 30, VIOLET, 0.2)
+    lamp((-3.8, -3.0, 7.0), (0, 0, 0.6), 0.8, 560, (1.0, 0.95, 0.9))
     spotlight((-3.2, -1.0, 7), (-1.9, -0.6, 0), 1500, 30, 0.9, (1, 0.84, 0.62), 0.1)
     lamp((4.4, 4.2, 4.0), (0.2, 0, 0.8), 1.6, 600, (0.6, 0.4, 1.0))
     room(18, (0.9, 0.85, 1.0), far=8, height=4)
     camera((0.2, -9.4, 9.8), (0.2, -0.2, 0.5), lens=62, fstop=2.8, focus=(0.0, -0.7, 0.9))
-    return {"bloom": 0.36, "threshold": 0.7, "vignette": 0.26}
+    return {"bloom": 0.14, "threshold": 0.74, "vignette": 0.26}
 
 
 def shod():
@@ -156,7 +155,7 @@ def shod():
 
 def horseshoe():
     """The hand of a hex reaches for a horseshoe nailed to an old post, and gets no further than its light."""
-    sky((0.2, 0.11, 0.34), (0.012, 0.012, 0.05), 0.9, clouds=((0.02, 0.015, 0.05), 3.0, 0.5), ambient=(0.06, 0.06, 0.11), low=-0.05, high=0.3, stars=0.5)
+    sky((0.13, 0.085, 0.2), (0.012, 0.012, 0.045), 0.9, clouds=((0.02, 0.015, 0.045), 3.0, 0.5), ambient=(0.06, 0.06, 0.11), low=-0.05, high=0.3, stars=0.5)
     grid(60, 50, 60, 50, lambda x, y: -1.9 + 0.5 * math.sin(x * 0.18 + 0.7) + 0.35 * math.sin(y * 0.3 + x * 0.1), M.earth((0.05, 0.08, 0.04)), loc=(0, 27, 0))
     box((1.6, 0.5, 6.4), M.wood((0.3, 0.18, 0.1), (0.07, 0.038, 0.02), 0.0, along="Z", seed=3), (1, 0.34, 0), bevel=0.05)
     rng = random.Random(2)
@@ -166,31 +165,30 @@ def horseshoe():
         slab([(x, z), (x + 0.018, z + 0.3), (x + 0.004, z + 0.9), (x - 0.016, z + 0.32)], 0.02, dry, bevel=0, loc=(1, 0.085, 0), rot=(90, 0, 0))
     group(shod(), (1, 0, 0.05), (90, 0, -3), 1.1)
     middle, radius = Vector((1, -0.1, 0.05)), 1.62
-    ball(radius, ward((0.3, 0.62, 1.0), 2.6), tuple(middle), detail=6).visible_shadow = False
+    ball(radius, ward((0.34, 0.6, 0.9), 1.5), tuple(middle), detail=6).visible_shadow = False
     claw((-2.42, -1.12, 0.12), (68, 0, 171), 0.98, 0.35, 1.5)
     # Rings run out over the bubble from where it was struck.
     way = Vector((-0.86, -0.5, 0.06)).normalized()
     lean = [math.degrees(a) for a in way.to_track_quat("Z", "Y").to_euler()]
-    ripple = glow("ripple", (0.2, 0.56, 1.0), 3.4)
+    ripple = glow("ripple", (0.3, 0.58, 0.9), 1.7)
     for wide, thick in ((6, 0.017), (12.5, 0.013), (20, 0.0095), (28.5, 0.006)):
         a = math.radians(wide)
         ring = [(radius * math.sin(a) * math.cos(t), radius * math.sin(a) * math.sin(t), 0) for t in (2 * math.pi * i / 40 for i in range(40))]
         tube(ring, thick, ripple, closed=True, sides=4, loc=middle + way * radius * math.cos(a), rot=lean).visible_shadow = False
     hit = middle + way * (radius + 0.03)
-    ball(0.07, glow("hit", (0.85, 0.93, 1.0), 16), tuple(hit), detail=3)
+    ball(0.07, glow("hit", (0.85, 0.93, 1.0), 6), tuple(hit), detail=3)
     embers = glow("ember", (0.3, 0.68, 1.0), 4.5), glow("ember", (0.62, 0.3, 1.0), 5)
-    for i in range(30):
+    for i in range(16):
         fly = Vector((-1, rng.uniform(-0.7, 0.2), rng.uniform(-1.5, 1.5))).normalized()
         far = 0.25 + 1.5 * rng.random() ** 1.3
         ball(0.012 * (1.2 - far / 1.9), rng.choice(embers), tuple(hit + fly * far), (4.2, 1, 1), (0, math.degrees(math.atan2(fly.z, -fly.x)), 0), detail=2)
     spark((-0.8, -0.95, 0.1), 34, (0.6, 0.8, 1.0), 0.2)
-    spark((-2.4, -1.1, 0.6), 26, VIOLET, 0.3)
-    haze((4.0, 3.0, 3.6), (-3.6, 0.6, 0.2), 0.9, (0.42, 0.2, 0.85), 1.7, 0.46, 0.35, 0.3)
+    haze((4.0, 3.0, 3.6), (-3.6, 0.6, 0.2), 0.7, (0.36, 0.22, 0.6), 1.7, 0.46, 0.35, 0.2)
     lamp((-3.2, -2.2, 3.8), (1, 0, 0.1), 0.6, 1000, (1, 0.84, 0.62))
     lamp((5.0, -1.4, 1.4), (1, 0, 0), 2.0, 170, (0.5, 0.72, 1.0))
     room(20, (0.95, 0.92, 0.95))
     camera((0.1, -8.8, 0.35), (0.0, 0, 0.05), lens=64, fstop=2.0, focus=(0.6, -0.3, 0.1))
-    return {"bloom": 0.3, "threshold": 0.74, "vignette": 0.24}
+    return {"bloom": 0.12, "threshold": 0.78, "vignette": 0.24}
 
 
 def cuff(mat, loc, rot, scale=1.0):

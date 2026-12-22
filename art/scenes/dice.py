@@ -197,7 +197,7 @@ def heart(steps=40, width=0.86):
 
 
 def charm():
-    """A four-leaf clover, wet with dew, before a full moon."""
+    """A four-leaf clover before a full moon."""
     sky((0.03, 0.1, 0.16), (0.004, 0.014, 0.04), 1.0, clouds=((0.05, 0.13, 0.2), 8.0, 0.42), ambient=(0.035, 0.065, 0.11), low=-0.08, high=0.2)
 
     def blade(t):
@@ -211,25 +211,24 @@ def charm():
         lean = t.math("ADD", t.math("SUBTRACT", along, t.math("MULTIPLY", across, 1.05)), t.math("ADD", square, stray))
         vein = t.ramp(t.math("SINE", t.math("MULTIPLY", lean, 120.0)), [(0.5, 0.0), (1.0, 1.0)], "EASE")
         # The pale crescent a clover wears across each leaf, ragged at both edges.
-        ragged = t.math("MULTIPLY", t.noise(13, near, detail=4), 0.16)
+        ragged = t.math("MULTIPLY", t.noise(13, near, detail=4), 0.3)
         band = t.math("ADD", along, t.math("ADD", t.math("MULTIPLY", square, 2.1), ragged))
-        pale = t.ramp(band, [(0.46, 0.0), (0.6, 1.0), (0.66, 0.8), (0.8, 0.0)], "EASE")
+        pale = t.ramp(band, [(0.5, 0.0), (0.66, 1.0), (0.72, 0.8), (0.9, 0.0)], "EASE")
         body = t.ramp(t.noise(3, detail=5), [(0.35, (0.012, 0.13, 0.018)), (0.7, (0.04, 0.29, 0.03))])
-        marked = t.mix(t.math("MULTIPLY", pale, 0.3), body, (0.3, 0.62, 0.26))
-        lined = t.mix(t.math("MULTIPLY", vein, 0.13), marked, (0.14, 0.46, 0.1))
-        return {"Base_Color": t.mix(t.math("MULTIPLY", rib, 0.5), lined, (0.3, 0.58, 0.2)),
+        marked = t.mix(t.math("MULTIPLY", pale, 0.2), body, (0.34, 0.6, 0.28))
+        lined = t.mix(t.math("MULTIPLY", vein, 0.42), marked, (0.17, 0.48, 0.1))
+        return {"Base_Color": t.mix(t.math("MULTIPLY", rib, 0.8), lined, (0.42, 0.66, 0.26)),
                 "Normal": t.bump(t.math("ADD", t.math("MULTIPLY", vein, -0.07), t.math("MULTIPLY", rib, -1.0)), 0.25, 0.02)}
 
     def clover_green(name, **finish):
         return material(name, blade, Subsurface_Weight=0.25, Subsurface_Radius=(0.3, 1.0, 0.12), Subsurface_Scale=0.08, **finish)
 
-    green = clover_green("clover", Roughness=0.46, Coat_Weight=0.12, Coat_Roughness=0.25)
+    green = clover_green("clover", Roughness=0.6, Specular_IOR_Level=0.3)
     # Those behind are dull: a shine out of focus is only a white patch.
     dull = clover_green("clover behind", Roughness=0.75, Specular_IOR_Level=0.15)
-    dew = material("dew", Base_Color=(1, 1, 1), Roughness=0.0, IOR=1.25, Transmission_Weight=1.0)
     outline = heart()
 
-    def leaflet(turn, seed, beads, mat):
+    def leaflet(turn, seed, mat):
         # No two leaves of a clover are quite the same size, nor folded or curled alike.
         rng = random.Random(seed * 7 + 2)
         size, wide = rng.uniform(0.88, 1.06), rng.uniform(1.02, 1.2)
@@ -253,23 +252,14 @@ def charm():
             x, y = verts[loop.vertex_index]
             layer.data[loop.index].uv = (x + 0.5, y)
         obj.data.shade_smooth()
-        place(obj, rot=(0, 0, turn + rng.uniform(-7, 7)), scale=(size * wide, size, size))
-        rng = random.Random(seed)
-        for _ in range(beads):
-            y = rng.uniform(0.3, 0.86)
-            x = rng.uniform(-0.62, 0.62) * y * 0.5
-            size = rng.choice([0.018, 0.024, 0.032, 0.05])
-            drop = ball(size, dew, (x, y, surface(x, y) + size * 0.42), (1, 1, 0.72), detail=4)
-            drop.visible_shadow = False
-            drop.parent = obj
-        return obj
+        return place(obj, rot=(0, 0, turn + rng.uniform(-7, 7)), scale=(size * wide, size, size))
 
-    def clover(count, loc, rot, scale, seed, beads=0, mat=dull):
-        parts = [leaflet(360 / count * i + 45, seed + i, beads, mat) for i in range(count)]
+    def clover(count, loc, rot, scale, seed, mat=dull):
+        parts = [leaflet(360 / count * i + 45, seed + i, mat) for i in range(count)]
         parts.append(tube([(0, 0, 0.02), (0.02, -0.05, -0.6), (-0.1, -0.25, -1.4), (-0.3, -0.5, -2.6)], 0.04, mat))
         return group(parts, loc, rot, scale)
 
-    clover(4, (0.0, 0, 0.13), (62, 9, 7), 0.95, 3, 12, green)
+    clover(4, (0.0, 0, 0.13), (62, 9, 7), 0.95, 3, green)
     rng = random.Random(8)
     for i in range(18):
         x = rng.choice([-1, 1]) * rng.uniform(1.1, 3.2)
@@ -289,7 +279,7 @@ def charm():
     haze((11, 1.0, 1.5), (1.2, 12.0, -1.1), 0.9, (0.2, 0.34, 0.46), 1.6, 0.46)
     haze((9, 3.0, 1.6), (0, 3.6, -1.35), 1.2, (0.5, 0.72, 0.85), 1.1, 0.42)
     bokeh(26, 3, (3.4, 2.2, 1.3), (0, 4.6, -0.1), [(0.95, 0.9, 0.25), (0.7, 0.95, 0.3)], 0.03, 1.6)
-    lamp((-2.4, -2.8, 4.0), (0, 0, 0.2), 1.0, 170, (0.9, 0.96, 1.0))
+    lamp((-3.4, -2.0, 3.6), (0, 0, 0.2), 0.5, 300, (0.96, 0.98, 0.94))
     lamp((1.6, 4.4, 2.6), (0, 0, 0.2), 1.6, 760, (1.0, 0.92, 0.7))
     lamp((-3.4, 2.6, 1.0), (0, 0, 0), 1.6, 160, (0.45, 0.7, 1.0))
     lamp((4.2, -3.4, 1.6), (2.4, 1.2, -1.2), 1.4, 60, (0.7, 0.9, 1.0))
