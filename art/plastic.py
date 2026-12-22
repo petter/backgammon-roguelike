@@ -95,11 +95,12 @@ def sleeve(wide=640, seed=26):
     u, v = x - 22 * over, y - 22 * down
     c, s = math.cos(math.radians(24)), math.sin(math.radians(24))
     across, along = u * c + v * s, v * c - u * s
-    # The lamp, which ends above the words; the wall under it, and a window: hardly there. Then what
-    # only the slopes see, off to the left and above.
-    light = 0.72 * within(across, 11.9, 13.25, 0.05) * within(along, -9, 4.9, 0.09)
-    light += 0.075 * within(across, 12.2, 13.4, 0.04) * within(along, 5.5, 19, 0.05)
-    light += 0.26 * within(across, 15.6, 16.05, 0.045) * within(along, -9, 14.5, 0.06)
+    # The lamp, in one long sweep that runs off the sheet at both ends: brightest at the top, and
+    # dim before it gets to the words. A glow about it, and a window. Then what only the slopes
+    # see, off to the left and above.
+    fall = np.clip((along - 1) / 7, 0, 1)
+    light = within(across, 11.7, 13.4, 0.045) * (0.42 - 0.30 * fall * fall * (3 - 2 * fall))
+    light += 0.05 * within(across, 10.5, 14.6, 0.45) + 0.14 * within(across, 15.6, 16.05, 0.045)
     light += 0.55 * within(u, -4.6, -0.7, 0.07) * within(v, 1.0, 10.5, 0.3)
     light += 0.42 * within(v, -5.0, -0.7, 0.07) * within(u, 1.0, 9.0, 0.3)
     light *= 0.86 + 0.14 * slack(5, 3)
@@ -109,7 +110,8 @@ def sleeve(wide=640, seed=26):
 
     # Along the welds runs a groove with a ridge beside it. They and the cut edges glint here and there.
     ridges = np.maximum(0.30 * line(weld - 0.105, 0.012), 0.22 * line(weld - 0.012, 0.014)) * (0.55 + 0.45 * np.tanh(slack(3, 3)))
-    light = np.maximum(light, ridges) * within(lip, 0, 99, 0.012)
+    # And a little of the whole room, everywhere: under plastic, black is never quite black.
+    light = np.maximum(light + 0.04, ridges) * within(lip, 0, 99, 0.012)
     light = np.maximum(light, 0.5 * line(lip, 0.022) * (0.55 + 0.45 * np.tanh(1.5 * slack(0.5, 5))))
     # The gap round the card is dark, darkest against it and on the side away from the lamp.
     away = np.clip(0.8 * x / long + 0.6 * y / high - 0.2, 0, 1)

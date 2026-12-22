@@ -185,7 +185,7 @@ def prism(samples, scale):
     height = weave(h, round(h / w * WIDE * LARGER * 112 / 6.7), np.random.default_rng(11))[:, :w]
     slope = sum(np.roll(height, -1, axis) - np.roll(height, 1, axis) for axis in (0, 1))
     rng = np.random.default_rng(8)
-    which, (dy, dx), crack, count = splinters(h, w, 0.7 * em, rng)
+    which, (dy, dx), crack, count = splinters(h, w, 0.48 * em, rng)
     aside, hue, bright = rng.normal(0, 1.0 * em, (2, count)), rng.normal(0, 0.22, count), rng.normal(1, 0.1, count)
     tilt, tone, lone = rng.normal(0, 0.1, count), np.exp(rng.normal(0, 0.55, count)), rng.uniform(0, 1, count) < 0.02
 
