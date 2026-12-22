@@ -288,7 +288,7 @@ kbd {
     -0.03em 0.01em 0.06em #000000b3,
     0.02em 0.04em 0.06em #00000080;
   filter: brightness(0.76);
-  transform: translateY(calc(var(--drop, 0px) * -0.35)) rotate(calc(var(--tilt, 0deg) * -1.1));
+  transform: translateY(calc(var(--drop, 0px) * -0.3)) rotate(calc(var(--tilt, 0deg) * -0.9));
   transform-origin: top center;
 }
 
@@ -302,10 +302,10 @@ kbd {
     0.03em 0.05em 0 #ab9f87, 0 0 0.1em 0.01em #000000cc, -0.14em 0.07em 0.34em 0.03em #000000a6,
     0.12em 0.2em 0.4em #00000080;
   /* Held up to be read, never quite square to the window. Any perspective would blur its words. */
-  --held-up: translate(var(--shift, 0px), -8px) rotate(calc(var(--tilt, 0deg) * 0.2 - 0.7deg));
+  --held-up: translate(var(--shift, 0px), -8px) rotate(calc(var(--tilt, 0deg) * 0.13 - 0.7deg));
   /* Out of the lamp's pool, which is on the board. A card held up comes nearer the light. */
   --room: #cfcac1;
-  margin-left: -62px;
+  margin-left: -80px;
   transform: translateY(var(--drop, 0px)) rotate(var(--tilt, 0deg)) scale(0.66);
   transform-origin: bottom center;
 }
@@ -681,8 +681,8 @@ body:has(#opponent-away:not([hidden])) #offer .panel {
   }
 
   #hand .card {
-    margin-left: -84px;
-    transform: translateY(var(--drop, 0px)) rotate(var(--tilt, 0deg)) scale(0.5);
+    margin-left: -97px;
+    transform: translateY(calc(var(--drop, 0px) * 0.75)) rotate(var(--tilt, 0deg)) scale(0.5);
   }
 
   /*
@@ -939,8 +939,8 @@ body:has(#opponent-away:not([hidden])) #offer .panel {
   }
 
   #hand .card {
-    margin-left: -108px;
-    transform: translateY(var(--drop, 0px)) rotate(var(--tilt, 0deg)) scale(0.36);
+    margin-left: -117px;
+    transform: translateY(calc(var(--drop, 0px) * 0.55)) rotate(var(--tilt, 0deg)) scale(0.36);
   }
 
   #notice {

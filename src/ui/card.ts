@@ -52,11 +52,12 @@ export function createCard(
 }
 
 /**
- * Arranges a card as one of `count` held in a fan: the outer cards lean away from the
- * middle and sit a little lower. The styles of both hands read the two properties set here.
+ * Arranges a card as one of `count` held in a fan: all turn about the same point below the
+ * hand, so the outer cards lean away from the middle and sit lower, and their feet lie closer
+ * together than their names. The styles of both hands read the two properties set here.
  */
 export function fanCard(card: HTMLElement, index: number, count: number): void {
   const offset = index - (count - 1) / 2;
-  card.style.setProperty("--tilt", `${offset * 3.2}deg`);
-  card.style.setProperty("--drop", `${offset * offset * 2.2}px`);
+  card.style.setProperty("--tilt", `${offset * 5}deg`);
+  card.style.setProperty("--drop", `${offset * offset * 3}px`);
 }
