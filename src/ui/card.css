@@ -33,8 +33,8 @@
     0.012em 0.024em 0 #a2967e, 0 0 0.03em 0.01em #00000094, 0.05em 0.09em 0.07em #000000b8,
     0.13em 0.22em 0.26em #00000066;
   --lifted:
-    0.012em 0.024em 0 #a2967e, 0.16em 0.26em 0.3em #0000008c, 0.5em 0.85em 0.9em #00000080,
-    1.1em 1.9em 2.2em #00000080;
+    0.012em 0.024em 0 #a2967e, 0.2em 0.34em 0.44em #00000059, 0.6em 1em 1.1em #00000073,
+    1.2em 2em 2.4em #00000073;
   position: relative;
   /* Varnish and linen are blended with the card alone, not with what it lies on. */
   isolation: isolate;
@@ -76,26 +76,21 @@
 
 /* Held up in the room, a card gets less of the lamp than the board does, and warmer. */
 .card:is(.reveal-face, .table-zoom-card > *) {
-  --room: #e0dace;
+  --room: #d3ccbf;
 }
 
 /*
- * That light, laid over the whole card, and less of it the further from the lamp. Not a
- * `filter`: a card that is filtered and then seen in perspective is drawn at too few dots, and
- * its letters blur.
+ * That light, laid over the whole card, with a little less at the corner furthest from the
+ * lamp. Not a `filter`: a card that is filtered and then seen in perspective is drawn at too
+ * few dots, and its letters blur.
  */
-.card::before,
-.table-back::before {
+.card::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
   border-radius: inherit;
-  background: linear-gradient(
-    148deg,
-    var(--room) 12%,
-    color-mix(in srgb, var(--room), #1a1108 17%)
-  );
+  background: linear-gradient(148deg, var(--room) 12%, color-mix(in srgb, var(--room), #1a1108 8%));
   mix-blend-mode: multiply;
   pointer-events: none;
 }
@@ -133,29 +128,29 @@
 
 .rarity-common {
   --rarity: #ffffff;
-  --rarity-ink: #e6e0d4;
+  --rarity-ink: #ddd6c8;
 }
 
 /* The exact colours are kept for the gems. Lettering in them would glare off the dark rail
-   like a screen, so they are printed a shade calmer. */
+   like a screen, so it is bare paper with only a tint of them, as the kinds' words are. */
 .rarity-uncommon {
   --rarity: #1eff00;
-  --rarity-ink: #93cd77;
+  --rarity-ink: #bcd2a0;
 }
 
 .rarity-rare {
   --rarity: #0070dd;
-  --rarity-ink: #86bbf2;
+  --rarity-ink: #aec5da;
 }
 
 .rarity-epic {
   --rarity: #a335ee;
-  --rarity-ink: #cfa6f2;
+  --rarity-ink: #d0b8dc;
 }
 
 .rarity-legendary {
   --rarity: #ff8000;
-  --rarity-ink: #f0ae5a;
+  --rarity-ink: #e8c084;
 }
 
 .rarity-common .card-frame {
@@ -389,8 +384,7 @@
     0.05em 0 var(--deep),
     -0.05em 0 var(--deep),
     0 0.05em var(--deep),
-    0 -0.05em var(--deep),
-    0 0 0.24em var(--deep);
+    0 -0.05em var(--deep);
 }
 
 /* On gold, small print has to be dark. */
@@ -490,7 +484,11 @@
   height: 1.4125em;
   margin-left: -10px;
   border-radius: 0.05em;
-  background: #e3d9c3 url("./stock/back.webp") 0 0 / 100% 100%;
+  /* In the same light as the faces: see `.card::before`. */
+  background:
+    linear-gradient(148deg, var(--room) 12%, color-mix(in srgb, var(--room), #1a1108 8%)),
+    #e3d9c3 url("./stock/back.webp") 0 0 / 100% 100%;
+  background-blend-mode: multiply, normal;
   box-shadow:
     0.001em 0.002em 0 #a2967e,
     0.003em 0.005em 0.006em #000000d1,

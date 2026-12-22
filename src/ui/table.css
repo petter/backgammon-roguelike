@@ -50,7 +50,9 @@
   --sleeve:
     0 0 0.6px #0006, 0 0 0 calc(var(--rim) - 0.35px) var(--ring),
     0 0 0 var(--rim) color-mix(in srgb, var(--ring), #000 38%);
-  --on-table: 0.4px 0.3px 0.6px var(--rim) #000b, 1.1px 0.7px 1.6px var(--rim) #0006;
+  --on-table:
+    0.5px 0.5px 0.7px var(--rim) #000c, 1.4px 1.2px 1.8px var(--rim) #0009,
+    2.6px 2.4px 4px var(--rim) #0006;
   --linen: 0;
   --room: #a59e92;
   position: relative;
@@ -101,25 +103,26 @@
 }
 
 .table-back .card-back {
+  --coat: 0.16;
   display: block;
   margin: 0;
   font-size: var(--table-w, 52px);
 }
 
 .table-hex {
-  --ring: #8368b6;
+  --ring: #654e88;
 }
 
 .table-ward {
-  --ring: #8a9db1;
+  --ring: #64717d;
 }
 
 .table-trap {
-  --ring: #a04c2b;
+  --ring: #7a3a21;
 }
 
 .table-boon {
-  --ring: #bb964b;
+  --ring: #8a6c36;
 }
 
 /* A hex waiting to bite breathes, so it is not missed: its rim pales and darkens again. */
@@ -157,7 +160,7 @@
 
 @keyframes table-breathe {
   50% {
-    --ring: #a99ac5;
+    --ring: #8d7dab;
   }
 }
 
@@ -181,7 +184,8 @@
   gap: 20px;
   padding: 16px;
   overflow-y: auto;
-  background: #0c0a09d9;
+  /* The lamp is turned on the card: the table shows a little round it, and is lost beyond. */
+  background: radial-gradient(ellipse 62% 74% at 40% 44%, #2a1d12c4, #0c0a09e8);
   cursor: zoom-out;
   animation: table-zoom-in 0.2s ease-out;
 }

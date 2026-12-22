@@ -90,9 +90,15 @@
 #offer.cut #offer-cards {
   gap: 12px;
 }
-/* Down there they get less of the lamp than the board would. */
+/* One pool of light falls on all of them, brightest to the left, as on the walnut under them. */
 #offer-cards .card {
-  --room: #eae4d9;
+  --room: #eee8dd;
+}
+#offer-cards .card:nth-child(3n + 2) {
+  --room: #e6e0d5;
+}
+#offer-cards .card:nth-child(3n) {
+  --room: #d9d2c6;
 }
 /* Dealt by hand, so never quite square to the table. */
 #offer-cards .card:nth-child(3n + 1) {
