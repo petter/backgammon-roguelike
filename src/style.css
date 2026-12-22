@@ -350,7 +350,7 @@ kbd {
     0.0025em 0.002em 0 var(--edge),
     0.006em 0.003em 0.006em #000000d1,
     -0.006em 0.002em 0.02em #000000b3,
-    -0.03em 0.006em 0.08em #000000a6,
+    -0.018em 0.004em 0.05em #00000073,
     0.045em 0.012em 0.06em #00000080;
   font-size: var(--back);
   transform: translateY(calc(var(--drop, 0px) * -0.5)) rotate(calc(var(--tilt, 0deg) * -1.25));
@@ -382,7 +382,7 @@ kbd {
    */
   --lying:
     0.03em 0.03em 0.055em 0.01em var(--edge), 0 0 0.06em 0.02em #000000b3,
-    -0.06em 0.02em 0.2em #00000099, -0.3em 0.06em 0.75em #0000008c, 0.5em 0.12em 0.4em #00000080,
+    -0.05em 0.02em 0.16em #00000099, -0.14em 0.04em 0.42em #00000061, 0.5em 0.12em 0.4em #00000080,
     1.8em 0.3em 1.6em #00000080;
   /*
    * Drawn up out of the fan and brought half the way to the eye to be read, so it looks larger:
