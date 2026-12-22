@@ -161,10 +161,14 @@ def front(rarity):
     if not gold:
         sheet.lay(cover(frame) * cover(row), np.clip(point, 0, 1), 0.42)
     sheet.foil += cover(frame) * style.get("metal", 0.0)
+    # What is below the rules is kept clear for small print.
+    foot = RULES[1] + 0.15 - Y
     if gold:
         # Engraving: the points are cut into the gold, and every edge catches light.
-        sheet.relief -= cover(frame) * cover(row) * np.where(odd == 1, 0.03, 0.0)
-        sheet.lay(cover(frame) * cover(np.abs(row) - 0.016), tone("#5a3208"), 0.62)
+        carved = cover(np.maximum(frame, -foot))
+        sheet.relief -= carved * cover(row) * np.where(odd == 1, 0.03, 0.0)
+        sheet.lay(carved * cover(np.abs(row) - 0.016), tone("#5a3208"), 0.62)
+        sheet.lay(cover(np.maximum(frame, np.abs(foot) - 0.016)), tone("#5a3208"), 0.62)
     elif style.get("foil"):
         # Every other point is foil of the frame's own colour, seen only where light falls on it.
         sheet.stamp(cover(frame) * cover(row + 0.012) * (odd == 1), shine, 0.012)
@@ -180,7 +184,6 @@ def front(rarity):
     edging(frame, 0.085)
     if style.get("foil") and not gold:
         # Small print cannot be read off a mirror, so the frame stands on a foot of flat ink.
-        foot = RULES[1] + 0.15 - Y
         sheet.lay(cover(np.maximum(frame, foot)), base * 0.62)
         sheet.stamp(cover(np.maximum(frame, np.abs(foot) - 0.022)), edge)
     name, rules = ticket(LEFT, *(NAME[0],), RIGHT, NAME[1], 0.2), ticket(LEFT, RULES[0], RIGHT, RULES[1], 0.24)
