@@ -58,7 +58,7 @@
 .card,
 .card-back {
   --edge: color-mix(in srgb, var(--room) 60%, #493100);
-  --underside: color-mix(in srgb, var(--room) 38%, #2a1a05);
+  --underside: color-mix(in srgb, var(--room) 24%, #1f1304);
   --paper: color-mix(in srgb, var(--room) 78%, #5a4a20);
   --held-by-edge: linear-gradient(99deg, #ece8e2, #fff 25%, #faf8f5 48%, #d8d2ca);
 }
@@ -79,7 +79,7 @@
     0.022em 0.02em 0 var(--edge), 0 0 0.03em 0.01em #00000099, 0.07em 0.035em 0.06em #000000b8,
     var(--off, 0.15em 0.05em 0.15em #00000059);
   --lifted:
-    0.025em 0.035em 0 var(--edge), 0.9em 0.6em 1.1em -0.1em #00000052, 2em 0.95em 1.9em #00000047,
+    0.03em 0.05em 0 var(--edge), 0.9em 0.6em 1.1em -0.1em #00000052, 2em 0.95em 1.9em #00000047,
     3.4em 1.3em 3.2em #00000040;
   position: relative;
   /* Varnish and linen are blended with the card alone, not with what it lies on. */
@@ -152,7 +152,7 @@
   --room: #dfd4bf;
   --fade: 18%;
   --lifted:
-    0.025em 0.035em 0 var(--edge), 1.1em 0.55em 1.2em -0.15em #0000008f,
+    0.03em 0.05em 0 var(--edge), 1.1em 0.55em 1.2em -0.15em #0000008f,
     2.8em 1.15em 2.6em -0.4em #00000085;
 }
 
@@ -163,7 +163,7 @@
   --fade: 32%;
   --held-by-edge: linear-gradient(-99deg, #f1ede7, #fff 25%, #faf8f5 48%, #e6e0d8);
   --lifted:
-    -0.025em 0.035em 0 var(--edge), -0.6em 1em 1.3em -0.1em #0000008f,
+    -0.034em 0.056em 0 var(--edge), -0.6em 1em 1.3em -0.1em #0000008f,
     -1.3em 2.2em 2.8em -0.2em #00000085;
 }
 
@@ -245,9 +245,13 @@
 }
 
 /* Dark words run outward. Pale ones are bare paper, so the ink round them creeps in instead. */
-.card-name,
-.card-text {
+.card-name {
   text-shadow: var(--run);
+}
+
+/* These are set so small that they would soon close up, so theirs is kept thinner. */
+.card-text {
+  text-shadow: 0 0 0.02em color-mix(in srgb, currentColor 60%, transparent);
 }
 
 .card-kind-word,
@@ -443,8 +447,9 @@
 .rarity-legendary .card-foot::before {
   content: "";
   position: absolute;
-  inset: -0.12em 0 -0.22em;
-  background: url("./stock/linen.webp") -1.8em -30.12em / 13.4em;
+  inset: -0.12em -0.78em -0.22em;
+  border-radius: 0 0 0.42em 0.42em;
+  background: url("./stock/linen.webp") -1.02em -30.12em / 13.4em;
   mix-blend-mode: hard-light;
-  opacity: calc(var(--linen, 0.16) * 5.6);
+  opacity: calc(var(--linen, 0.16) * 3);
 }

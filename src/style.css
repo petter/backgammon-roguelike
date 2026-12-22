@@ -347,11 +347,11 @@ kbd {
   /* The lamp is to the left, so a card darkens the one it lies on only along the crease. */
   box-shadow:
     0.005em 0.002em 0.006em #000000d1,
-    -0.004em 0.002em 0.012em #000000b3,
-    -0.02em 0.006em 0.07em #00000080,
+    -0.006em 0.002em 0.02em #000000b3,
+    -0.03em 0.006em 0.08em #000000a6,
     0.045em 0.012em 0.06em #00000080;
   font-size: var(--back);
-  transform: translateY(calc(var(--drop, 0px) * -0.3)) rotate(calc(var(--tilt, 0deg) * -0.9));
+  transform: translateY(calc(var(--drop, 0px) * -0.5)) rotate(calc(var(--tilt, 0deg) * -1.25));
   transform-origin: top center;
 }
 
@@ -375,11 +375,13 @@ kbd {
   --linen: 0.02;
   /*
    * Held together, each on top of the one to its left. The lamp is to the left too, so a card
-   * throws its shadow away from the one under it, and only darkens the crease between them.
+   * throws its shadow away from the one under it. But it shuts the room out of the crease between
+   * them, which so is dark at the bottom and lighter further out.
    */
   --lying:
     0.03em 0.03em 0.055em 0.01em var(--edge), 0 0 0.06em 0.02em #000000b3,
-    -0.04em 0.02em 0.13em #0000009e, 0.5em 0.12em 0.4em #00000080, 1.8em 0.3em 1.6em #00000080;
+    -0.06em 0.02em 0.2em #00000099, -0.3em 0.06em 0.75em #0000008c, 0.5em 0.12em 0.4em #00000080,
+    1.8em 0.3em 1.6em #00000080;
   /*
    * Drawn up out of the fan and brought half the way to the eye to be read, so it looks larger:
    * well clear of the others, never quite square to the window, and leaning back. From that high
@@ -390,8 +392,8 @@ kbd {
   --held-up: scale(calc(1 / var(--fine))) translate(var(--shift, 0px), calc(var(--lift) * -1))
     var(--leaning) rotate(calc(var(--tilt, 0deg) * 0.13 - 0.7deg));
   --lifted:
-    0.028em 0.042em 0 var(--edge), 0.34em 0.4em 0.6em -0.2em #0000007a,
-    1.9em 1.7em 1.45em -0.4em #0000007d, 3.5em 2.9em 3em -0.5em #00000047;
+    0.036em 0.06em 0 var(--edge), 1.5em 1.45em 1.25em -0.35em #0000008f,
+    3.4em 2.9em 3em -0.5em #0000004d;
   /*
    * Out of the lamp's pool, which is on the board. By the side of the window the table is half as
    * bright as where the hand begins, and the last card always lies there: they darken with it.
@@ -440,8 +442,8 @@ kbd {
     --from: 174deg;
     --fade: 25%;
     --lifted:
-      0.028em 0.042em 0 var(--edge), 0.12em 0.5em 0.7em -0.2em #0000007a,
-      0.5em 2.7em 1.65em -0.35em #0000007d, 1em 4.9em 3.6em -0.2em #00000047;
+      0.036em 0.06em 0 var(--edge), 0.45em 2.3em 1.5em -0.35em #0000008f,
+      1em 4.9em 3.6em -0.2em #0000004d;
   }
 }
 
