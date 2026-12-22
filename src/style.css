@@ -308,8 +308,13 @@ kbd {
   justify-content: flex-end;
 }
 
-/* As tall as the small cards look, not as their unscaled boxes, so it packs tightly. */
+/*
+ * As tall as the small cards look, not as their unscaled boxes, so it packs tightly. Held from this
+ * side of the table, so the feet of the cards are over the edge of the window, but none of the words.
+ */
 #hand {
+  position: relative;
+  top: 33px;
   align-items: flex-end;
   height: 140px;
   padding: 0 10px 16px 0;
@@ -384,13 +389,14 @@ kbd {
   --held-up: scale(calc(1 / var(--fine))) translate(var(--shift, 0px), calc(var(--lift) * -1))
     var(--leaning) rotate(calc(var(--tilt, 0deg) * 0.13 - 0.7deg));
   --lifted:
-    0.08em 0.1em 0 var(--edge), 3em 2.6em 2.5em -0.5em #00000085, 5.8em 4.2em 4.2em -0.6em #00000066;
+    0.025em 0.035em 0 var(--edge), 3em 2.6em 2.5em -0.5em #00000085,
+    5.8em 4.2em 4.2em -0.6em #00000066;
   /* Out of the lamp's pool, which is on the board. A card held up comes nearer the light. */
   --room: #c9c0b1;
   /* How far it lies over the card before it, how small it is held, and how deep the fan curves. */
   --tuck: 80px;
   --held: 0.66;
-  --curve: 1;
+  --curve: 0.55;
   /* Drawn `--fine` times its size and shrunk, which takes nothing more of the row it is in. */
   --trim: calc(11.54em * (1 / var(--fine) - 1) / 2);
   zoom: var(--fine);
@@ -799,6 +805,7 @@ body:has(#opponent-away:not([hidden])) #offer .panel {
   }
 
   #hand {
+    top: 18px;
     justify-content: center;
     width: 100%;
     height: 108px;
@@ -807,7 +814,7 @@ body:has(#opponent-away:not([hidden])) #offer .panel {
   #hand .card {
     --tuck: 97px;
     --held: 0.5;
-    --curve: 0.75;
+    --curve: 0.45;
   }
 
   /*
@@ -1054,6 +1061,7 @@ body:has(#opponent-away:not([hidden])) #offer .panel {
   }
 
   #hand {
+    top: 11px;
     width: auto;
     justify-content: flex-end;
     height: 82px;
@@ -1063,7 +1071,7 @@ body:has(#opponent-away:not([hidden])) #offer .panel {
   #hand .card {
     --tuck: 117px;
     --held: 0.36;
-    --curve: 0.55;
+    --curve: 0.35;
     --lift: 3.6em;
   }
 

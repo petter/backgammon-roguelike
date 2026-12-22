@@ -21,13 +21,15 @@
  */
 :root {
   --leaning: rotate(0deg);
+  --facing-right: rotate(0deg);
   --fine: 1;
 }
 
 @media (min-resolution: 2dppx) {
   @supports (zoom: 3) {
     :root {
-      --leaning: perspective(36em) rotateX(9deg) rotateY(-4deg);
+      --leaning: perspective(36em) rotateX(9deg) rotateY(-2.5deg);
+      --facing-right: perspective(36em) rotateX(9deg) rotateY(3deg);
       --fine: 3;
     }
   }
@@ -76,7 +78,7 @@
     0.022em 0.02em 0 var(--edge), 0 0 0.03em 0.01em #00000094, 0.09em 0.04em 0.07em #000000b8,
     0.25em 0.08em 0.26em #00000066;
   --lifted:
-    0.07em 0.09em 0 var(--edge), 0.9em 0.6em 1.1em -0.1em #00000052, 2em 0.95em 1.9em #00000047,
+    0.025em 0.035em 0 var(--edge), 0.9em 0.6em 1.1em -0.1em #00000052, 2em 0.95em 1.9em #00000047,
     3.4em 1.3em 3.2em #00000040;
   position: relative;
   /* Varnish and linen are blended with the card alone, not with what it lies on. */
@@ -144,10 +146,10 @@
  * Held up beside the lamp's own circle, a card is a little dimmer than the checkers in it. Its
  * shadow falls on the table some way under it: soft, and wider still further out.
  */
-.card:is(.reveal-face, .table-zoom-card > *) {
+:is(.card, .card-back):is(.reveal-face, .reveal-back, .table-zoom-card > *) {
   --room: #d8cebb;
   --lifted:
-    0.07em 0.09em 0 var(--edge), 1.1em 0.55em 1.2em -0.15em #0000008f,
+    0.025em 0.035em 0 var(--edge), 1.1em 0.55em 1.2em -0.15em #0000008f,
     2.8em 1.15em 2.6em -0.4em #00000085;
 }
 
@@ -156,8 +158,8 @@
   --from: -148deg;
   --held-by-edge: linear-gradient(-99deg, #ece8e2, #fff 25%, #faf8f5 48%, #dcd6ce);
   --lifted:
-    0.07em 0.09em 0 var(--edge), 0.1em 1em 1.3em -0.1em #0000008f,
-    0.1em 2.3em 2.8em -0.2em #00000085;
+    -0.025em 0.035em 0 var(--edge), -0.6em 1em 1.3em -0.1em #0000008f,
+    -1.3em 2.2em 2.8em -0.2em #00000085;
 }
 
 /*

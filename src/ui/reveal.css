@@ -129,7 +129,7 @@
   /* What it grows by is taken off its sides again, so that nothing round it moves. */
   margin: calc(16.3em * (1 / var(--fine) - 1) / 2) calc(11.54em * (1 / var(--fine) - 1) / 2);
   perspective: none;
-  transform: var(--leaning);
+  transform: var(--facing-right);
   transition: transform 0.4s ease-out;
 }
 
