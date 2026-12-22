@@ -43,15 +43,15 @@
   /*
    * The lamp over the board stands to the left, and its light is thinner out here. The card
    * lies in a sleeve of its kind's colour, which shows as a hair of film all round it: the
-   * welded edge catches the light on one side and is a little darker on the other. Card and
+   * welded edge catches the light on one side and is dark on the other. Card and
    * sleeve together are thinner than a fingernail, so they lie flat on the table and hardly
    * throw a shadow.
    */
   --rim: calc(var(--table-w, 52px) * 0.03);
   --sleeve:
-    0 0 0.6px #0006, 0 0 0.3px calc(var(--rim) - 0.7px) var(--ring),
-    -0.25px -0.25px 0.2px calc(var(--rim) - 0.35px) color-mix(in srgb, var(--ring), #fff 28%),
-    0.1px 0.1px 0 calc(var(--rim) - 0.1px) color-mix(in srgb, var(--ring), #000 30%);
+    0 0 0.6px #0006, -0.3px -0.3px 0.4px calc(var(--rim) - 1.05px) var(--ring),
+    -0.4px -0.4px 0.25px calc(var(--rim) - 0.6px) color-mix(in srgb, var(--ring), #fff 20%),
+    0.15px 0.15px 0 calc(var(--rim) - 0.15px) color-mix(in srgb, var(--ring), #000 56%);
   --on-table:
     0.4px 0.2px 0.6px var(--rim) #000c, 0.8px 0.3px 1.2px var(--rim) #0005,
     1.2px 0.3px 2px var(--rim) #0002;
@@ -72,6 +72,21 @@
 
 .table-card:nth-child(even) {
   rotate: 0.9deg;
+}
+
+/* Nor does the other player put theirs down just as you do. */
+.table-side[data-near="false"] .table-card:nth-child(odd) {
+  rotate: 0.7deg;
+}
+
+.table-side[data-near="false"] .table-card:nth-child(even) {
+  rotate: -0.5deg;
+  translate: 0 2px;
+}
+
+.table-side .table-card:nth-child(3n) {
+  rotate: -0.3deg;
+  translate: 0 1px;
 }
 
 /* A card just laid down drops onto the table. */

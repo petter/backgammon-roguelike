@@ -192,7 +192,7 @@ def specks(size=280, seed=21):
         noise = np.fft.irfft2(np.fft.rfft2(rng.standard_normal((size, size))) * keep, s=(size, size))
         return noise / noise.std()
 
-    bare = 0.05 + 0.02 * cloud(0.06, 0.4) + 0.008 * cloud(0.006, 0.03)
+    bare = 0.06 + 0.034 * cloud(0.06, 0.4) + 0.012 * cloud(0.006, 0.03)
     # In few steps, or noise like this will not pack.
     bare = np.clip(np.round(bare * 255 / 4) * 4 / 255, 0, 1)
     paper = np.array([0.89, 0.85, 0.765])

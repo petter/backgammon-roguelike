@@ -38,12 +38,16 @@
 }
 
 /*
- * The cut edge of the stock, in whatever light the card is in. And how that light turns across a
- * card held by an edge, which is never quite flat.
+ * The cut edge of the stock and the paper itself, in whatever light the card is in. Of the paper
+ * only a hair is seen, where the photograph over it ends: left white, it gleams in dashes along
+ * the edge of a tilted card. Lifted, a card shows the edge on its underside, which is turned from
+ * the lamp. And how the light turns across a card held by an edge, which is never quite flat.
  */
 .card,
 .card-back {
   --edge: color-mix(in srgb, var(--room) 60%, #493100);
+  --underside: color-mix(in srgb, var(--room) 38%, #2e2008);
+  --paper: color-mix(in srgb, var(--room) 78%, #5a4a20);
   --held-by-edge: linear-gradient(99deg, #ece8e2, #fff 25%, #faf8f5 48%, #d8d2ca);
 }
 
@@ -55,16 +59,15 @@
    * Lit by the lamp over the board, which stands to the left: a shadow falls to the right, as
    * those of the checkers do. A card lying flat has a hair of dark all round where it meets the
    * table, and a short shadow on the far side only: any on the lit side would make it hover. One
-   * lifted touches nothing: its shadow is soft and falls clear of it to that side, and all round
-   * it is a breath of dark, where it keeps the room's light off what is under it. The first of
-   * each is the thickness of the card.
+   * lifted touches nothing: its shadow is soft and falls clear of it to that side, and leaves the
+   * lit edges clean. The first of each is the thickness of the card.
    */
   --lying:
     0.022em 0.02em 0 var(--edge), 0 0 0.03em 0.01em #00000094, 0.09em 0.04em 0.07em #000000b8,
     0.25em 0.08em 0.26em #00000066;
   --lifted:
-    0.035em 0.03em 0 var(--edge), 0 0.05em 0.5em 0.02em #00000066, 0.7em 0.28em 0.8em #0000002e,
-    1.5em 0.55em 1.4em #00000033, 2.6em 0.9em 2.6em #0000003d;
+    0.04em 0.06em 0 var(--edge), 0.2em 0.24em 0.42em -0.04em #0000005c,
+    0.7em 0.28em 0.8em #0000002e, 1.5em 0.55em 1.4em #00000033, 2.6em 0.9em 2.6em #0000003d;
   position: relative;
   /* Varnish and linen are blended with the card alone, not with what it lies on. */
   isolation: isolate;
@@ -75,7 +78,7 @@
   padding: 0;
   border: 0;
   border-radius: 0.58em;
-  background: #e3d9c3;
+  background: var(--paper);
   box-shadow: var(--lying);
   color: var(--ink);
   font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
@@ -97,12 +100,13 @@
 
 /*
  * Near enough to see how it is printed: paper shows through the ink, which is no blacker than
- * that of the rail, and how far it has run.
+ * that of the rail, and how far it has run, over the edges of pale letters too.
  */
 .card:is(.card-large, .card-raised, :focus-visible, .reveal-face, .table-zoom-card > *) {
   --ink: #342d27;
   --tooth: url("./stock/tooth.webp");
   --run: 0 0 0.03em currentColor;
+  --creep: 0.026em #2a211899;
 }
 
 @media (hover: hover) {
@@ -110,6 +114,7 @@
     --ink: #342d27;
     --tooth: url("./stock/tooth.webp");
     --run: 0 0 0.03em currentColor;
+    --creep: 0.026em #2a211899;
   }
 }
 
@@ -120,7 +125,8 @@
 
 .card:is(.card-raised, :focus-visible, .reveal-face, .table-zoom-card > *) {
   --bend: var(--held-by-edge);
-  background: #e3d9c3;
+  --edge: var(--underside);
+  background: var(--paper);
   box-shadow: var(--lifted);
 }
 
@@ -130,7 +136,7 @@
  */
 .card:is(.reveal-face, .table-zoom-card > *) {
   --room: #e7ddcb;
-  --lifted: 0.035em 0.03em 0 var(--edge), 4.6em 1.5em 3.4em -0.4em #000000a6;
+  --lifted: 0.04em 0.06em 0 var(--edge), 4.6em 1.5em 3.4em -0.4em #000000a6;
 }
 
 /*
@@ -156,7 +162,8 @@
 @media (hover: hover) {
   .card:hover:not(:disabled) {
     --bend: var(--held-by-edge);
-    background: #e3d9c3;
+    --edge: var(--underside);
+    background: var(--paper);
     box-shadow: var(--lifted);
   }
 }
@@ -205,10 +212,16 @@
   mix-blend-mode: multiply;
 }
 
-/* Dark words only: pale ones are bare paper, and ink that runs would close on them. */
+/* Dark words run outward. Pale ones are bare paper, so the ink round them creeps in instead. */
 .card-name,
 .card-text {
   text-shadow: var(--run);
+}
+
+.card-kind-word,
+.card-rarity,
+.card-foot {
+  -webkit-text-stroke: var(--creep, 0);
 }
 
 /*
@@ -378,7 +391,10 @@
   text-transform: uppercase;
 }
 
-/* On gold, small print has to be dark. */
+/* On gold, small print has to be dark: ink that the foil shines through, like other dark words. */
 .rarity-legendary .card-foot {
-  color: #2a1804;
+  color: #3a2408;
+  mix-blend-mode: multiply;
+  text-shadow: var(--run);
+  -webkit-text-stroke: 0;
 }

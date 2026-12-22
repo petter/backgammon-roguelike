@@ -53,7 +53,8 @@
  * What the foil mirrors, laid over the stock where the stock is foil. The photographs show it
  * shining evenly; this darkens it toward `--deep`, half the foil's own colour in shadow, and
  * where the lamp catches it makes it flash brighter than any paper. Middle grey changes
- * nothing. Foil is thinner than a thread, so every thread under it breaks the light up a little.
+ * nothing. Foil is thinner than a thread, so every thread under it breaks the light up, though
+ * no more than the paper beside it: the one is pressed as deep as the other.
  * Holographic foil splits it into `--hues` as well.
  */
 :is(.rarity-rare, .rarity-epic, .rarity-legendary) .card-frame::before {
@@ -66,7 +67,7 @@
     var(--hues, linear-gradient(#fff, #fff)) var(--shine) / 260% 260%,
     url("./stock/gleam.webp") var(--shine) / 210% 210%,
     var(--deep);
-  background-blend-mode: overlay, multiply, screen, normal;
+  background-blend-mode: soft-light, multiply, screen, normal;
   mask: url("./stock/foil.webp") 0 0 / 100% 100%;
   mix-blend-mode: hard-light;
   pointer-events: none;
@@ -91,13 +92,20 @@
   );
 }
 
-/* Yellow enough that gold in shade stays gold: any redder and it turns to copper. */
+/*
+ * Yellow enough that gold in shade stays gold: any redder and it turns to copper. Gold leaf is
+ * polished higher than the other foils, so the lamp is a narrower streak in it.
+ */
 .rarity-legendary {
   --deep: #46360f;
-  --hues: linear-gradient(#ffefc6, #ffefc6);
+  --hues: linear-gradient(#f5dfaa, #f5dfaa);
 }
 
 .rarity-legendary .card-frame::before {
+  background-size:
+    6.7em,
+    auto,
+    175% 175%;
   mask-image: url("./stock/gilt.webp");
 }
 
@@ -177,9 +185,9 @@
 }
 
 /*
- * The linen finish pressed into playing cards, over picture, words and paper alike. Away from
- * a lamp's reflection it is only just there: any more, and dark ink looks printed on cloth.
- * `--linen` fades it where a card is small: from that far off, threads are too fine to see.
+ * The linen finish pressed into playing cards, over picture, words and paper alike. `--linen`
+ * fades it where a card is small: from that far off, threads are too fine to see. Seen up close
+ * it is plain on the paper too, but any more, and dark ink looks printed on cloth.
  */
 .card::after,
 .card-back::before {
@@ -189,7 +197,7 @@
   border-radius: inherit;
   background: url("./stock/linen.webp") 0 0 / 6.7em;
   mix-blend-mode: soft-light;
-  opacity: var(--linen, 0.08);
+  opacity: var(--linen, 0.34);
   transition: opacity 0.16s;
   pointer-events: none;
 }
