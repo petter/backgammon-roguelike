@@ -393,8 +393,9 @@ kbd {
    * on its way. The edges turned to the lamp have none.
    */
   --lift: 1.9em;
-  --held-up: scale(calc(1 / var(--fine))) translate(var(--shift, 0px), calc(var(--lift) * -1))
-    var(--leaning) rotate(calc(var(--tilt, 0deg) * 0.13 - 0.7deg));
+  --held-up: scale(calc(1 / var(--fine)))
+    translate(calc(var(--shift, 0px) * var(--fine)), calc(var(--lift) * -1)) var(--leaning)
+    rotate(calc(var(--tilt, 0deg) * 0.13 - 0.7deg));
   --lifted:
     0.03em 0.05em 0 var(--edge), 0.1em 0.28em 0.9em #0000001e, 1.5em 1.45em 1.8em -0.3em #0000003a,
     3.4em 2.9em 3.4em -0.5em #0000002a;
@@ -417,14 +418,17 @@ kbd {
   --next: -18px;
   --after: 0px;
   --part: 5deg;
-  /* Drawn `--fine` times its size and shrunk, which takes nothing more of the row it is in. */
+  /*
+   * Drawn `--fine` times its size and shrunk, which takes nothing more of the row it is in. By its
+   * letters, which all of a card is measured in, and not by `zoom`: browsers do not agree on how
+   * much of a row a zoomed card takes, and on an iPhone the hand spread past both edges of it.
+   */
   --trim: calc(11.54em * (1 / var(--fine) - 1) / 2);
-  zoom: var(--fine);
-  margin: calc(16.3em * (1 / var(--fine) - 1)) var(--trim) 0
-    calc(var(--trim) - var(--tuck) / var(--fine));
+  margin: calc(16.3em * (1 / var(--fine) - 1)) var(--trim) 0 calc(var(--trim) - var(--tuck));
+  font-size: calc(13px * var(--fine));
   transform: scale(calc(1 / var(--fine)))
-    translateY(calc(var(--drop, 0px) * var(--curve) + var(--sunk, 0px))) rotate(var(--tilt, 0deg))
-    scale(var(--held));
+    translateY(calc((var(--drop, 0px) * var(--curve) + var(--sunk, 0px)) * var(--fine)))
+    rotate(var(--tilt, 0deg)) scale(var(--held));
   transform-origin: bottom center;
 }
 
@@ -510,36 +514,36 @@ kbd {
 
 /* A card that is itself raised stays where it was put, so it cannot be pushed off screen. */
 #hand .card:has(~ .card:is(.card-raised, :focus-visible)):not(.card-raised, :focus-visible) {
-  translate: calc(var(--before) / var(--fine)) 0;
+  translate: var(--before) 0;
   rotate: calc(var(--part) * -1);
 }
 
 #hand
   .card:is(.card-raised, :focus-visible):not(:first-child)
   ~ .card:not(.card-raised, :focus-visible) {
-  translate: calc(var(--after) / var(--fine)) 0;
+  translate: var(--after) 0;
   rotate: var(--part);
 }
 
 #hand
   .card:is(.card-raised, :focus-visible):not(:first-child)
   + .card:not(.card-raised, :focus-visible) {
-  translate: calc(var(--next) / var(--fine)) 0;
+  translate: var(--next) 0;
 }
 
 @media (hover: hover) {
   #hand .card:has(~ .card:hover):not(:hover, .card-raised, :focus-visible) {
-    translate: calc(var(--before) / var(--fine)) 0;
+    translate: var(--before) 0;
     rotate: calc(var(--part) * -1);
   }
 
   #hand .card:hover:not(:first-child) ~ .card:not(:hover, .card-raised, :focus-visible) {
-    translate: calc(var(--after) / var(--fine)) 0;
+    translate: var(--after) 0;
     rotate: var(--part);
   }
 
   #hand .card:hover:not(:first-child) + .card:not(:hover, .card-raised, :focus-visible) {
-    translate: calc(var(--next) / var(--fine)) 0;
+    translate: var(--next) 0;
   }
 }
 

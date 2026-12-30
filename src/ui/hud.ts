@@ -84,12 +84,12 @@ export interface Hud {
 function keepOnScreen(card: HTMLElement): void {
   // Held a little askew, its corners reach some pixels further out than its sides.
   const margin = 14;
-  const half = card.offsetWidth / 2;
-  // Layout position, which the scaling does not move: the card grows about this centre. Both
-  // are told in the card's own measure, which on a sharp screen is `--fine` times the window's.
+  // On a sharp screen a card is laid out `--fine` times as wide as it is shown.
   const fine = Number(getComputedStyle(card).getPropertyValue("--fine")) || 1;
+  const half = card.offsetWidth / fine / 2;
+  // Layout position, which the scaling does not move: the card grows about this centre.
   const origin = card.offsetParent?.getBoundingClientRect().left ?? 0;
-  const centre = origin + (card.offsetLeft + half) * fine;
+  const centre = origin + card.offsetLeft + card.offsetWidth / 2;
   const least = margin + half - centre;
   const most = window.innerWidth - margin - half - centre;
   card.style.setProperty("--shift", `${Math.max(least, Math.min(0, most))}px`);
